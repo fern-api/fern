@@ -7767,6 +7767,17 @@
             }
           ],
           "description": "If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:\nno script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent\nmanager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching\n`new Event(\"fern-analytics-consent\")` on `window`.\n\n@default: false"
+        },
+        "bare-path-catch-all-redirects": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, a redirect whose `source` ends in a zero-or-more catch-all (e.g. `/docs/:slug*`)\nalso matches the bare path (`/docs`), not only `/docs/` and `/docs/<anything>`. A one-or-more\ncatch-all (`:slug+`) is unchanged.\n\n@default: false"
         }
       },
       "additionalProperties": false
