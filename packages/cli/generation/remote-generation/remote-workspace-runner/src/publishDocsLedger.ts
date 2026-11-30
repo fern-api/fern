@@ -28,6 +28,7 @@ import { createHash } from "crypto";
 import { readFile } from "fs/promises";
 import * as mime from "mime-types";
 import { logFdrWarnings } from "./fdrWarnings.js";
+import { finishLedgerWithReattach } from "./finishLedgerWithReattach.js";
 import { mapDocsConfigToLedgerConfig } from "./mapDocsConfigToLedgerConfig.js";
 
 const UPLOAD_CONCURRENCY = 10;
@@ -437,7 +438,10 @@ export async function publishDocsViaLedger({
     // a single atomic transaction. Same input shape as register.
     context.logger.debug("[ledger] Finishing deployment...");
     const finishStart = performance.now();
-    const finishResult = await client.finish(publishInput);
+    const finishResult = await finishLedgerWithReattach({
+        finish: (signal) => client.finish(publishInput, { signal }),
+        logger: context.logger
+    });
     const finishTime = performance.now() - finishStart;
     context.logger.debug(
         `[ledger] Finished in ${finishTime.toFixed(0)}ms — deploymentId=${finishResult.deploymentId}, reused=${finishResult.reusedDeployment}`
