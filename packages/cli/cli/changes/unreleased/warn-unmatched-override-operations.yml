@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    An OpenAPI override for an operation the spec does not define is now ignored with a warning that
+    names the override file and the operation. Previously Fern created an empty endpoint from the
+    override alone, which failed with a pagination error when it set `x-fern-pagination` and added a
+    phantom SDK method otherwise. An override operation that declares `responses` is still treated as a
+    deliberate addition.
+  type: fix
