@@ -71,7 +71,8 @@ export async function finishLedgerWithReattach<T>({
     let droppedInARow = 0;
     for (let attempt = 1; ; attempt++) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
+        const remainingMs = Math.max(0, maxWaitMs - (now() - startedAt));
+        const timer = setTimeout(() => controller.abort(), Math.min(attemptTimeoutMs, remainingMs));
         try {
             return await finish(controller.signal);
         } catch (error) {
