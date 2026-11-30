@@ -4,6 +4,22 @@ info:
   version: 1.0.0
 paths:
   /a/{alpha}:
+    get:
+      summary: Get alpha
+      parameters:
+        - name: alpha
+          in: path
+          required: true
+          schema:
+            type: string
+      operationId: operation-id-get-alpha
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
     post:
       summary: Test summary
       description: Test description
