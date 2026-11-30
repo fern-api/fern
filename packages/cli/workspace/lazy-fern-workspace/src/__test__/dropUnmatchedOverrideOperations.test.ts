@@ -41,6 +41,19 @@ describe("dropUnmatchedOverrideOperations", () => {
         expect(warnings[0]).toContain("POST /sessions");
     });
 
+    it("keeps an operation that names an SDK method or group, and warns about it", () => {
+        const named = { "x-fern-sdk-method-name": "list" };
+        const { overrides, warnings } = drop(base, {
+            paths: { "/observations": { get: named }, "/sessions": { post: { "x-fern-sdk-group-name": ["sessions"] } } }
+        });
+        expect(overrides).toEqual({
+            paths: { "/observations": { get: named }, "/sessions": { post: { "x-fern-sdk-group-name": ["sessions"] } } }
+        });
+        expect(warnings).toHaveLength(2);
+        expect(warnings[0]).toContain("GET /observations");
+        expect(warnings[0]).toContain("generated from the override alone");
+    });
+
     it("keeps an operation that declares responses: that is a deliberate addition", () => {
         const added = { operationId: "createThing", responses: { "200": { description: "ok" } } };
         const { overrides, warnings } = drop(base, { paths: { "/things": { post: added } } });
@@ -74,7 +87,7 @@ describe("mergeWithOverrides with dropUnmatchedOperations", () => {
         await mkdir(tempDir, { recursive: true });
         await writeFile(
             join(tempDir, "overrides.yml"),
-            "paths:\n  /observations:\n    get:\n      x-fern-sdk-method-name: listObservations\n"
+            "paths:\n  /observations:\n    get:\n      x-fern-pagination:\n        cursor: $request.pageToken\n"
         );
     });
     afterEach(async () => {
@@ -96,7 +109,7 @@ describe("mergeWithOverrides with dropUnmatchedOperations", () => {
 
     it("still merges it when the option is off (AsyncAPI and OpenRPC)", async () => {
         expect((await merge()).paths["/observations"]).toEqual({
-            get: { "x-fern-sdk-method-name": "listObservations" }
+            get: { "x-fern-pagination": { cursor: "$request.pageToken" } }
         });
     });
 });
