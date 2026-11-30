@@ -9,6 +9,7 @@ import { ChangelogLayout } from "./ChangelogLayout.js";
 import { ContentAlignment } from "./ContentAlignment.js";
 import { HeaderPosition } from "./HeaderPosition.js";
 import { SearchbarPlacement } from "./SearchbarPlacement.js";
+import { StepsLayoutConfig } from "./StepsLayoutConfig.js";
 import { SwitcherPlacement } from "./SwitcherPlacement.js";
 import { TabMenuLayoutConfig } from "./TabMenuLayoutConfig.js";
 import { TabsPlacement } from "./TabsPlacement.js";
@@ -44,6 +45,7 @@ export const LayoutConfig: core.serialization.ObjectSchema<serializers.LayoutCon
             core.serialization.boolean().optional(),
         ),
         breadcrumbs: BreadcrumbsConfig.optional(),
+        steps: StepsLayoutConfig.optional(),
     });
 
 export declare namespace LayoutConfig {
@@ -68,5 +70,6 @@ export declare namespace LayoutConfig {
         "show-nav-availability-badges"?: boolean | null;
         "hide-webhook-method-badges"?: boolean | null;
         breadcrumbs?: BreadcrumbsConfig.Raw | null;
+        steps?: StepsLayoutConfig.Raw | null;
     }
 }

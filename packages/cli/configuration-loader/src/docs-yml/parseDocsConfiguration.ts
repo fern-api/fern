@@ -782,6 +782,11 @@ function convertLayoutConfig(
                       disableNonPageAncestors: layout.breadcrumbs.disableNonPageAncestors ?? false
                   }
                 : undefined,
+        // Opt-in (default off, resolved by the fern-platform companion PR):
+        // `steps.show-trailing-line` runs the steps connector line down the full
+        // height of the final step. Part of the `as unknown as` cast below until
+        // the published FDR SDK adds the field.
+        steps: layout.steps != null ? { showTrailingLine: layout.steps.showTrailingLine ?? false } : undefined,
         tabsAlignment: resolvedTabsAlignment
     } as unknown as docsYml.ParsedDocsConfiguration["layout"];
 }
