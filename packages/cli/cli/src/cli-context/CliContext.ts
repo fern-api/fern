@@ -64,6 +64,8 @@ export class CliContext {
     private readonly stdoutRedirector = new StdoutRedirector();
     private jsonMode = false;
     private readonly linesAfterTasks: string[] = [];
+    /** Put on every PostHog event of this run once set: the guest session a `--guest` run works under, and how far it got. */
+    private runTelemetryProperties: Record<string, unknown> = {};
 
     public static async create(
         stdout: NodeJS.WriteStream,
@@ -344,8 +346,41 @@ export class CliContext {
 
     public instrumentPostHogEvent(event: PosthogEvent): void {
         if (!this.isLocal) {
-            this.posthogManager.sendEvent(event);
+            this.posthogManager.sendEvent(
+                Object.keys(this.runTelemetryProperties).length === 0
+                    ? event
+                    : { ...event, properties: { ...this.runTelemetryProperties, ...event.properties } }
+            );
         }
+    }
+
+    /**
+     * Name the guest session a `--guest` run works under on every PostHog event from now on (the failure
+     * report included), so a run that stops can be tied to its session in analytics.
+     */
+    public setGuestSessionTelemetry({
+        sessionId,
+        organizationId,
+        work,
+        reused
+    }: {
+        sessionId: string;
+        organizationId: string;
+        work: "sdk" | "docs";
+        reused: boolean;
+    }): void {
+        this.runTelemetryProperties = {
+            ...this.runTelemetryProperties,
+            guestSessionId: sessionId,
+            guestOrganizationId: organizationId,
+            guestWork: work,
+            guestSessionReused: reused
+        };
+    }
+
+    /** How far a `--guest` run got, for its failure report: `session` (minting one), then `generate`. */
+    public setGuestStage(stage: "session" | "generate"): void {
+        this.runTelemetryProperties = { ...this.runTelemetryProperties, guestStage: stage };
     }
 
     public instrumentPostHogAutomationEvent(event: PosthogAutomationEvent): void {
