@@ -351,6 +351,10 @@ export const BreadcrumbsConfig = z.object({
     "disable-non-page-ancestors": z.boolean().optional()
 });
 
+export const StepsLayoutConfig = z.object({
+    "show-trailing-line": z.boolean().optional()
+});
+
 export const VariantsColumnHeight = z.union([z.number().int().positive(), z.literal("no-limit")]);
 
 export const TabMenuLayoutConfig = z.object({
@@ -378,7 +382,8 @@ export const LayoutConfig = z.object({
     "api-reference-expand-properties": z.boolean().optional(),
     "show-nav-availability-badges": z.boolean().optional(),
     "hide-webhook-method-badges": z.boolean().optional(),
-    breadcrumbs: BreadcrumbsConfig.optional()
+    breadcrumbs: BreadcrumbsConfig.optional(),
+    steps: StepsLayoutConfig.optional()
 });
 
 // ===== Settings =====

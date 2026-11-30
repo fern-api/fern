@@ -1260,6 +1260,19 @@ types:
         availability: in-development
         docs: Configures the breadcrumb trail rendered above the page title.
 
+      steps:
+        type: optional<StepsLayoutConfig>
+        availability: in-development
+        docs: Configures how `<Steps>` components are rendered.
+
+  StepsLayoutConfig:
+    properties:
+      show-trailing-line:
+        type: optional<boolean>
+        docs: |
+          If `show-trailing-line` is set to true, the vertical line connecting the steps continues
+          down the full height of the final step instead of stopping at its number. Defaults to false.
+
   BreadcrumbsConfig:
     properties:
       current-page:

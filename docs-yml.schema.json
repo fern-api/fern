@@ -7118,6 +7118,23 @@
       },
       "additionalProperties": false
     },
+    "docs.StepsLayoutConfig": {
+      "type": "object",
+      "properties": {
+        "show-trailing-line": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If `show-trailing-line` is set to true, the vertical line connecting the steps continues\ndown the full height of the final step instead of stopping at its number. Defaults to false."
+        }
+      },
+      "additionalProperties": false
+    },
     "docs.LayoutConfig": {
       "type": "object",
       "properties": {
@@ -7340,6 +7357,17 @@
             }
           ],
           "description": "Configures the breadcrumb trail rendered above the page title."
+        },
+        "steps": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.StepsLayoutConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configures how `<Steps>` components are rendered."
         }
       },
       "additionalProperties": false

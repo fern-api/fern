@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add `layout.steps.show-trailing-line` to `docs.yml`. When set to true, the vertical line
+    connecting `<Steps>` continues down the full height of the final step instead of stopping
+    at its number. Defaults to false.
+  type: feat

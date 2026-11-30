@@ -135,4 +135,6 @@ export interface LayoutConfig {
     hideWebhookMethodBadges?: boolean;
     /** Configures the breadcrumb trail rendered above the page title. */
     breadcrumbs?: FernDocsConfig.BreadcrumbsConfig;
+    /** Configures how `<Steps>` components are rendered. */
+    steps?: FernDocsConfig.StepsLayoutConfig;
 }

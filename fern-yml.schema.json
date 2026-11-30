@@ -3545,6 +3545,15 @@
                 }
               },
               "additionalProperties": false
+            },
+            "steps": {
+              "type": "object",
+              "properties": {
+                "show-trailing-line": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
