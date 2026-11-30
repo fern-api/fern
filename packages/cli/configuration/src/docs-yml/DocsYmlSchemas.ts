@@ -102,7 +102,7 @@ export const SearchbarPlacement = z.enum(["header", "header-tabs", "sidebar"]);
 
 export const TabsPlacement = z.enum(["header", "sidebar"]);
 
-export const SwitcherPlacement = z.enum(["header", "sidebar"]);
+export const SwitcherPlacement = z.enum(["header", "header-tabs", "sidebar"]);
 
 export const ContentAlignment = z.enum(["center", "left"]);
 

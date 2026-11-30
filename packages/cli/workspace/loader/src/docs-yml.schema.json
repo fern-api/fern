@@ -7046,9 +7046,17 @@
     },
     "docs.SwitcherPlacement": {
       "type": "string",
-      "enum": [
-        "header",
-        "sidebar"
+      "oneOf": [
+        {
+          "const": "header"
+        },
+        {
+          "const": "header-tabs",
+          "description": "The switchers will be placed in the header, but on the tabs row. If the tabs row is hidden, the switchers will be placed in the header instead."
+        },
+        {
+          "const": "sidebar"
+        }
       ]
     },
     "docs.ContentAlignment": {
@@ -7207,7 +7215,7 @@
               "type": "null"
             }
           ],
-          "description": "Set the placement of the version and language switcher\n\n@default: `header`\n\nNote: this setting is ignored when `disable-header` is set to true."
+          "description": "Set the placement of the product and version switchers\n\n@default: `header`\n\nNote: this setting is ignored when `disable-header` is set to true."
         },
         "content-alignment": {
           "oneOf": [

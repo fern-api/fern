@@ -1159,7 +1159,7 @@ types:
       switcher-placement:
         type: optional<SwitcherPlacement>
         docs: |
-          Set the placement of the version and language switcher
+          Set the placement of the product and version switchers
 
           @default: `header`
 
@@ -1591,6 +1591,10 @@ types:
   SwitcherPlacement:
     enum:
       - header
+      - value: header-tabs
+        name: header_tabs
+        docs: |
+          The switchers will be placed in the header, but on the tabs row. If the tabs row is hidden, the switchers will be placed in the header instead.
       - sidebar
 
   ContentAlignment:

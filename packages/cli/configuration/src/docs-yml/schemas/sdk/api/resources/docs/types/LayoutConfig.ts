@@ -63,7 +63,7 @@ export interface LayoutConfig {
      */
     tabsPlacement?: FernDocsConfig.TabsPlacement;
     /**
-     * Set the placement of the version and language switcher
+     * Set the placement of the product and version switchers
      *
      * @default: `header`
      *
