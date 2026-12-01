@@ -66,7 +66,14 @@ const NOT_A_SECRET = /^[$&*{[]/;
 const BLOCK_SCALAR = /^[|>]/;
 // The same key inside a flow mapping: `output: { token: abc, location: npm }` → `{ token: [redacted], location: npm }`
 const INLINE_SECRET_VALUE =
-    /([{,][ \t]*["']?[\w-]*(?:token|api[-_ ]?key|secret|password)[\w-]*["']?[ \t]*:[ \t]*)(?![$&*{[\s])[^,}\n]+/gi;
+    /([{,][ \t]*["']?[\w-]*(?:token|api[-_ ]?key|secret|password)[\w-]*["']?[ \t]*:[ \t]*)("[^"\n]*"|'[^'\n]*'|[^,}\n]+)/gi;
+
+function redactInlineSecrets(line: string): string {
+    return line.replace(INLINE_SECRET_VALUE, (whole, key: string, value: string) => {
+        const bare = value.replace(/^["']|["']$/g, "").trim();
+        return bare.length === 0 || NOT_A_SECRET.test(bare) ? whole : `${key}[redacted]`;
+    });
+}
 const MAPPING_OR_LIST_ENTRY = /^[ \t]*(?:-[ \t]|-$|["'\w-]+["']?[ \t]*:(?:[ \t]|$))/;
 
 function indentOf(line: string): number {
@@ -84,12 +91,12 @@ function redactConfigSecretLines(lines: string[]): string[] {
         const line = lines[i] ?? "";
         const match = CONFIG_SECRET_KEY.exec(line);
         if (match == null) {
-            out.push(line.replace(INLINE_SECRET_VALUE, "$1[redacted]"));
+            out.push(redactInlineSecrets(line));
             continue;
         }
         const [, key = "", value = ""] = match;
         if (value.length > 0 && NOT_A_SECRET.test(value)) {
-            out.push(line.replace(INLINE_SECRET_VALUE, "$1[redacted]"));
+            out.push(redactInlineSecrets(line));
             continue;
         }
         const keyIndent = indentOf(line);

@@ -132,12 +132,14 @@ describe("redactConfigText", () => {
         );
     });
 
-    it("takes out a secret inside a flow mapping", () => {
+    it("takes out a secret inside a flow mapping, keeping quoted references", () => {
         expect(
             redactConfigText(
-                'output: { location: npm, token: "npm abc", url: x }\nauth: {api-key: ${KEY}, password: p w}'
+                'output: { location: npm, token: "npm abc", url: x }\nauth: {api-key: ${KEY}, password: p w}\nnpm: { token: "${NPM_TOKEN}" }'
             )?.text
-        ).toBe("output: { location: npm, token: [redacted], url: x }\nauth: {api-key: ${KEY}, password: [redacted]}");
+        ).toBe(
+            'output: { location: npm, token: [redacted], url: x }\nauth: {api-key: ${KEY}, password: [redacted]}\nnpm: { token: "${NPM_TOKEN}" }'
+        );
     });
 
     it("takes out paths, emails and tokens", () => {
