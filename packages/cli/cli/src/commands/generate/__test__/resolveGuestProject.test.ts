@@ -56,6 +56,24 @@ describe("reportGuestConfig", () => {
         });
     });
 
+    it("puts the sdk-config.yml beside generators.yml on an SDK run's telemetry too", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "openapi/openapi.yml": OPENAPI,
+            "generators.yml": "api:\n  specs:\n    - openapi: openapi/openapi.yml\n",
+            "sdk-config.yml": "targets:\n  - language: typescript\n    output:\n      token: npm_secret_value\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext });
+
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "generators.yml, sdk-config.yml",
+            text: "# generators.yml\napi:\n  specs:\n    - openapi: openapi/openapi.yml\n\n# sdk-config.yml\ntargets:\n  - language: typescript\n    output:\n      token: [redacted]",
+            truncated: false
+        });
+    });
+
     it("puts docs.yml on a docs run's telemetry, and nothing when the project has no docs", async () => {
         testProject = await createTestProject({
             "fern.config.json": '{"organization":"acme","version":"*"}',

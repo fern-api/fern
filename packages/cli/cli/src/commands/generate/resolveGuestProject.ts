@@ -1,5 +1,6 @@
 import { FernGuestToken, getOrCreateGuestSession, getToken } from "@fern-api/auth";
-import { AbsoluteFilePath, dirname } from "@fern-api/fs-utils";
+import { SDK_CONFIG_FILENAME } from "@fern-api/configuration-loader";
+import { AbsoluteFilePath, dirname, doesPathExist, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { Project } from "@fern-api/project-loader";
 import { CliError, InstructionsTopic } from "@fern-api/task-context";
 import chalk from "chalk";
@@ -130,15 +131,26 @@ function formatMinutes(ms: number): string {
 }
 
 /** The config files a `--guest` run reads: docs.yml for docs, each API workspace's generators.yml for an SDK. */
-function guestConfigPaths(project: Project, work: GuestWork): AbsoluteFilePath[] {
+/**
+ * The files an SDK run reads its targets from: each API's generators.yml and the sdk-config.yml beside it, and an
+ * SDK Config-only workspace's sdk-config.yml; for docs, docs.yml.
+ */
+async function guestConfigPaths(project: Project, work: GuestWork): Promise<AbsoluteFilePath[]> {
     if (work === "docs") {
         return project.docsWorkspaces != null ? [project.docsWorkspaces.absoluteFilepathToDocsConfig] : [];
     }
-    const paths = project.apiWorkspaces.flatMap((workspace) => {
-        const path = workspace.generatorsConfiguration?.absolutePathToConfiguration;
-        return path != null ? [path] : [];
-    });
-    return [...new Set(paths)];
+    const paths = new Set<AbsoluteFilePath>();
+    for (const owner of [...project.apiWorkspaces, ...(project.sdkConfigWorkspaces ?? [])]) {
+        const generatorsYml = owner.generatorsConfiguration?.absolutePathToConfiguration;
+        if (generatorsYml != null) {
+            paths.add(generatorsYml);
+        }
+        const sdkConfig = join(owner.absoluteFilePath, RelativeFilePath.of(SDK_CONFIG_FILENAME));
+        if (await doesPathExist(sdkConfig)) {
+            paths.add(sdkConfig);
+        }
+    }
+    return [...paths];
 }
 
 /**
@@ -155,7 +167,7 @@ export async function reportGuestConfig({
     work: GuestWork;
     cliContext: CliContext;
 }): Promise<void> {
-    const paths = guestConfigPaths(project, work);
+    const paths = await guestConfigPaths(project, work);
     if (paths.length === 0) {
         return;
     }
