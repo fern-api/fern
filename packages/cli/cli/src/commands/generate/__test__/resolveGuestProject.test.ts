@@ -48,23 +48,28 @@ describe("resolveGuestProject", () => {
         await testProject.cleanup();
     });
 
-    it("refuses to run as a guest while FERN_TOKEN is set", async () => {
+    it("runs as a guest while FERN_TOKEN is set, saying the token is not used", async () => {
         auth.getToken.mockResolvedValue({ type: "organization", value: "fern_org_token" });
+        auth.getOrCreateGuestSession.mockResolvedValue({ token: GUEST_TOKEN, reused: false });
         const { cliContext, logged } = createTestCliContext();
 
-        // The harness's failAndThrow logs the message and aborts the task.
-        await expect(resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" })).rejects.toThrow();
-        expect(logged("--guest cannot be combined with FERN_TOKEN")).toBe(true);
-        expect(auth.getOrCreateGuestSession).not.toHaveBeenCalled();
+        const resolved = await resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" });
+
+        expect(resolved.token).toBe(GUEST_TOKEN);
+        expect(logged("Running as a guest: FERN_TOKEN is not used for this run")).toBe(true);
+        expect(auth.getOrCreateGuestSession).toHaveBeenCalledTimes(1);
     });
 
-    it("refuses to run as a guest while a login is saved", async () => {
+    it("runs as a guest while a login is saved, saying the login is not used", async () => {
         auth.getToken.mockResolvedValue({ type: "user", value: "user-jwt" });
+        auth.getOrCreateGuestSession.mockResolvedValue({ token: GUEST_TOKEN, reused: false });
         const { cliContext, logged } = createTestCliContext();
 
-        await expect(resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" })).rejects.toThrow();
-        expect(logged("--guest cannot be combined with a saved login")).toBe(true);
-        expect(auth.getOrCreateGuestSession).not.toHaveBeenCalled();
+        const resolved = await resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" });
+
+        expect(resolved.token).toBe(GUEST_TOKEN);
+        expect(logged("Running as a guest: your saved login is not used for this run")).toBe(true);
+        expect(auth.getOrCreateGuestSession).toHaveBeenCalledTimes(1);
     });
 
     it("swaps the organization for the guest org for this run, keeps the configured one for naming, and prints the claim link", async () => {
