@@ -142,6 +142,16 @@ describe("redactConfigText", () => {
         );
     });
 
+    it("does not mistake quoted or nested inline values for references", () => {
+        expect(
+            redactConfigText(
+                'a: { password: "$abc", token: "x\\"y", secret: { password: pw, name: n }, key: [1] }\nb: { token: *ref, api-key: &a v }'
+            )?.text
+        ).toBe(
+            "a: { password: [redacted], token: [redacted], secret: { password: [redacted], name: n }, key: [1] }\nb: { token: *ref, api-key: [redacted] }"
+        );
+    });
+
     it("takes out paths, emails and tokens", () => {
         expect(redactConfigText("path: /Users/naman/openapi.yml\nowner: naman@example.com\n# fern_abc123")?.text).toBe(
             "path: [path]\nowner: [email]\n# [token]"

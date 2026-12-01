@@ -66,12 +66,17 @@ const NOT_A_SECRET = /^[$&*{[]/;
 const BLOCK_SCALAR = /^[|>]/;
 // The same key inside a flow mapping: `output: { token: abc, location: npm }` → `{ token: [redacted], location: npm }`
 const INLINE_SECRET_VALUE =
-    /([{,][ \t]*["']?[\w-]*(?:token|api[-_ ]?key|secret|password)[\w-]*["']?[ \t]*:[ \t]*)("[^"\n]*"|'[^'\n]*'|[^,}\n]+)/gi;
+    /([{,][ \t]*["']?[\w-]*(?:token|api[-_ ]?key|secret|password)[\w-]*["']?[ \t]*:[ \t]*)("(?:[^"\\\n]|\\.)*"|'[^'\n]*'|\$\{[^}]*\}|[^,}{[\n]+)/gi;
+// Only these inline values are references, not secrets: `${ENV}`, or an unquoted `*alias` / `&anchor`.
+const INLINE_REFERENCE = /^(?:\$\{[^}]*\}|[*&][\w-]+)$/;
 
 function redactInlineSecrets(line: string): string {
     return line.replace(INLINE_SECRET_VALUE, (whole, key: string, value: string) => {
-        const bare = value.replace(/^["']|["']$/g, "").trim();
-        return bare.length === 0 || NOT_A_SECRET.test(bare) ? whole : `${key}[redacted]`;
+        const quoted = /^["']/.test(value);
+        const bare = quoted ? value.slice(1, -1) : value.trim();
+        const reference = quoted ? /^\$\{[^}]*\}$/.test(bare) : INLINE_REFERENCE.test(bare);
+        const trailing = /\s*$/.exec(value)?.[0] ?? "";
+        return bare.length === 0 || reference ? whole : `${key}[redacted]${trailing}`;
     });
 }
 const MAPPING_OR_LIST_ENTRY = /^[ \t]*(?:-[ \t]|-$|["'\w-]+["']?[ \t]*:(?:[ \t]|$))/;
