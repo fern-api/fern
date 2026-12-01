@@ -101,6 +101,18 @@ describe("specs rule", () => {
         ]);
     });
 
+    it("writes respectPerSpecBasePath as respect-per-spec-base-path, keeping a spec override against the root", () => {
+        const result = map({
+            specs: [spec({ apiImportSettings: { respectPerSpecBasePath: true } }), spec({})],
+            apiImportSettings: { respectPerSpecBasePath: false }
+        });
+        expect(api(result).specs).toEqual([
+            { openapi: "./openapi.yml", settings: { "respect-per-spec-base-path": true } },
+            { openapi: "./openapi.yml", settings: { "respect-per-spec-base-path": false } }
+        ]);
+        expect(api(result).settings).toEqual({ "respect-per-spec-base-path": false });
+    });
+
     it("lets a spec-level setting win over the root value", () => {
         const result = map({
             specs: [spec({ apiImportSettings: { titleAsSchemaName: true } })],

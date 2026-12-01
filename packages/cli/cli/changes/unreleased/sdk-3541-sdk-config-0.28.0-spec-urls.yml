@@ -5,5 +5,7 @@
     `specUrls`, a map from a spec label to the HTTP(S) address where that spec is
     published, which a generated CLI uses for its `spec` command. 0.27.0 also adds the
     `respectPerSpecBasePath` import setting. Previously both keys were rejected during
-    SDK Config validation.
+    SDK Config validation. For the local `cli` target, `respectPerSpecBasePath` is written
+    as `respect-per-spec-base-path`, and `specUrls` is rejected with a clear error, since the
+    Fern CLI generator has no `spec` command.
   type: feat
