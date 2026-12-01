@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Bumps `@postman/sdk-config` to 0.28.0. The SDK Config `cli` config now accepts
+    `specUrls`, a map from a spec label to the HTTP(S) address where that spec is
+    published, which a generated CLI uses for its `spec` command. 0.27.0 also adds the
+    `respectPerSpecBasePath` import setting. Previously both keys were rejected during
+    SDK Config validation.
+  type: feat
