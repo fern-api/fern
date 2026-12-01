@@ -125,10 +125,10 @@ describe("collectRawSpecs", () => {
                             inlineAllOfSchemas: true,
                             resolveSchemaCollisions: true,
                             asyncApiNaming: "v2",
-                            respectPerSpecBasePath: true,
                             defaultIntegerFormat: "int64"
                         }
-                    })
+                    }),
+                    settingsOverrides: { respectPerSpecBasePath: true }
                 }
             ],
             hostOutputDir: AbsoluteFilePath.of(outputDir),
@@ -162,6 +162,31 @@ describe("collectRawSpecs", () => {
         expect(parsed.info.title).toBe("Test");
         // Compact JSON has no newlines
         expect(content).not.toContain("\n");
+    });
+
+    it("preserves an explicit false per-spec base-path setting without emitting the default", async () => {
+        const specFile = path.join(sourceDir, "api", "base-path.yaml");
+        await writeFile(specFile, MINIMAL_OPENAPI);
+        const outputDir = path.join(tmpDir.path, "output");
+        await mkdir(outputDir, { recursive: true });
+        const defaultedSettings = getOpenAPISettings();
+
+        const manifest = await collectRawSpecs({
+            specs: [
+                {
+                    ...openApiSpec(specFile),
+                    settings: defaultedSettings,
+                    settingsOverrides: { respectPerSpecBasePath: false }
+                },
+                { ...openApiSpec(specFile), settings: defaultedSettings }
+            ],
+            hostOutputDir: AbsoluteFilePath.of(outputDir),
+            containerBaseDir: "/fern/specs",
+            context: createMockContext()
+        });
+
+        expect(manifest.specs[0]?.apiImportSettings).toHaveProperty("respectPerSpecBasePath", false);
+        expect(manifest.specs[1]?.apiImportSettings).not.toHaveProperty("respectPerSpecBasePath");
     });
 
     it("creates byte-identical source archives for identical inputs", async () => {

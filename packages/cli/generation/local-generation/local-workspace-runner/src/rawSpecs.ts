@@ -164,11 +164,17 @@ async function resolveOpenAPIOrAsyncAPI({
         type: isAsync ? "asyncapi" : "openapi",
         specPath: toContainerPath(filename, containerBaseDir),
         namespace: spec.namespace,
-        apiImportSettings: mapApiImportSettings(getOpenAPISettings({ overrides: spec.settings }))
+        apiImportSettings: mapApiImportSettings(
+            getOpenAPISettings({ overrides: spec.settings }),
+            spec.settingsOverrides
+        )
     };
 }
 
-type ApiImportSettingMapper = (settings: OpenAPISettings) => RawSpecImportSettings;
+type ApiImportSettingMapper = (
+    settings: OpenAPISettings,
+    settingsOverrides: Partial<OpenAPISettings> | undefined
+) => RawSpecImportSettings;
 
 // Raw source archives are independently validated by sdk-gen-api. Add fields here only after the
 // deployed archive schema accepts them; SDK Config source settings travel in the SDK Config payload.
@@ -204,16 +210,20 @@ const SDK_CONFIG_IMPORT_SETTING_MAPPERS = {
     groupMultiApiEnvironments: (settings) => ({
         groupMultiApiEnvironments: settings.groupMultiApiEnvironments
     }),
-    respectPerSpecBasePath: (settings) => ({
-        respectPerSpecBasePath: settings.respectPerSpecBasePath
-    }),
+    respectPerSpecBasePath: (_settings, settingsOverrides) =>
+        settingsOverrides?.respectPerSpecBasePath == null
+            ? {}
+            : { respectPerSpecBasePath: settingsOverrides.respectPerSpecBasePath },
     defaultIntegerFormat: (settings) => ({ defaultIntegerFormat: settings.defaultIntegerFormat })
 } satisfies Partial<Record<keyof OpenAPISettings, ApiImportSettingMapper>>;
 
-function mapApiImportSettings(settings: OpenAPISettings): RawSpecImportSettings {
+function mapApiImportSettings(
+    settings: OpenAPISettings,
+    settingsOverrides: Partial<OpenAPISettings> | undefined
+): RawSpecImportSettings {
     const mappedSettings: RawSpecImportSettings = {};
     for (const mapSetting of Object.values(SDK_CONFIG_IMPORT_SETTING_MAPPERS)) {
-        Object.assign(mappedSettings, mapSetting(settings));
+        Object.assign(mappedSettings, mapSetting(settings, settingsOverrides));
     }
     return mappedSettings;
 }
