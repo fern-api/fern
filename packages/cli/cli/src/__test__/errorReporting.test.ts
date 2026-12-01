@@ -15,6 +15,26 @@ vi.mock("../telemetry/reportError.js", async (importOriginal) => {
 const reportErrorSpy = vi.mocked(reportError);
 
 describe("error reporting", () => {
+    it("the failure event carries the redacted error message next to the code", () => {
+        const instrumentPostHogEvent = vi.fn();
+        reportError(
+            { instrumentPostHogEvent, captureException: () => undefined, emitAutomationTelemetryEvent: vi.fn() },
+            new CliError({
+                message: "Generator fernapi/fern-go-sdk failed\n  see /Users/dev/fern/log.txt",
+                code: CliError.Code.ContainerError
+            }),
+            { argv: ["fern", "generate", "--guest"] }
+        );
+        expect(instrumentPostHogEvent).toHaveBeenCalledWith({
+            command: "fern generate --guest",
+            properties: {
+                failed: true,
+                errorCode: "CONTAINER_ERROR",
+                errorMessage: "Generator fernapi/fern-go-sdk failed | see [path]"
+            }
+        });
+    });
+
     it("task failure via failAndThrow reports exactly once through the full chain", async () => {
         reportErrorSpy.mockClear();
         const cliContext = await createMockCliContext();
