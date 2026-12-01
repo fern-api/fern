@@ -700,6 +700,25 @@ function convertVariantsLayout(
     };
 }
 
+function convertDevPortalPlacement(
+    placement: docsYml.RawSchemas.DevPortalPlacement | undefined
+): "HEADER" | "SIDEBAR" | "TABS" | "HIDDEN" | undefined {
+    switch (placement) {
+        case "header":
+            return "HEADER";
+        case "sidebar":
+            return "SIDEBAR";
+        case "tabs":
+            return "TABS";
+        case "hidden":
+            return "HIDDEN";
+        case undefined:
+            return undefined;
+        default:
+            assertNever(placement);
+    }
+}
+
 function convertLayoutConfig(
     layout: docsYml.RawSchemas.LayoutConfig | undefined,
     themeTabsAlignment: string | undefined,
@@ -787,6 +806,11 @@ function convertLayoutConfig(
         // height of the final step. Part of the `as unknown as` cast below until
         // the published FDR SDK adds the field.
         steps: layout.steps != null ? { showTrailingLine: layout.steps.showTrailingLine ?? false } : undefined,
+        // Passed through (no default; fern-platform shows the link in the header and serves
+        // the portal at /developer-portal when omitted). Part of the `as unknown as` cast
+        // below until the published FDR SDK adds the fields.
+        devPortalPlacement: convertDevPortalPlacement(layout.devPortalPlacement),
+        devPortalPath: layout.devPortalPath,
         tabsAlignment: resolvedTabsAlignment
     } as unknown as docsYml.ParsedDocsConfiguration["layout"];
 }

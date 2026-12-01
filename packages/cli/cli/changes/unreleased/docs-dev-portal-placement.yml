@@ -1,0 +1,5 @@
+- summary: |
+    Add `layout.dev-portal-placement` (`header`, `sidebar`, `tabs` or `hidden`) and
+    `layout.dev-portal-path` to docs.yml, to choose where the link to the developer
+    portal is shown and the path the portal is served at.
+  type: feat
