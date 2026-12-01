@@ -71,6 +71,7 @@ export async function resolveGuestProject({
         );
     }
 
+    cliContext.setGuestStage("session");
     const { token, reused } = await cliContext.runTask((context) =>
         getOrCreateGuestSession({
             absolutePathToFernDirectory: dirname(project.config._absolutePath),
@@ -79,6 +80,14 @@ export async function resolveGuestProject({
             forceNew: newSession
         })
     );
+
+    cliContext.setGuestSessionTelemetry({
+        sessionId: token.sessionId,
+        organizationId: token.organizationId,
+        work,
+        reused
+    });
+    cliContext.setGuestStage("generate");
 
     const verb = reused ? "Reusing" : newSession ? "Started a new (--new-session)" : "Started";
     cliContext.logger.info(

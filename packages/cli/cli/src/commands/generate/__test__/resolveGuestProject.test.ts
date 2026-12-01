@@ -73,6 +73,13 @@ describe("resolveGuestProject", () => {
         const { cliContext, logged } = createTestCliContext();
 
         const resolved = await resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" });
+        expect(cliContext.setGuestSessionTelemetry).toHaveBeenCalledWith({
+            sessionId: resolved.token.sessionId,
+            organizationId: resolved.token.organizationId,
+            work: "sdk",
+            reused: false
+        });
+        expect(cliContext.setGuestStage).toHaveBeenLastCalledWith("generate");
 
         expect(resolved.token).toBe(GUEST_TOKEN);
         expect(resolved.project.config.organization).toBe("guest-gs_123");
