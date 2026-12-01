@@ -36,6 +36,12 @@ describe("redactFailureMessage", () => {
         );
     });
 
+    it("takes out the path of a file:// URL", () => {
+        expect(redactFailureMessage("Failed to load OpenAPI from file:///Users/me/api/openapi.yml")).toBe(
+            "Failed to load OpenAPI from file://[path]"
+        );
+    });
+
     it("keeps name@version generator and package specs", () => {
         expect(redactFailureMessage("Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too")).toBe(
             "Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too"

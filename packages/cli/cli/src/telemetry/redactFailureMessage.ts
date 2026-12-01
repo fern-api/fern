@@ -15,6 +15,7 @@ const URL_CREDENTIALS = /(https?:\/\/)[^\s/@]+@/gi;
 // an alphabetic TLD keeps `name@1.2.3` generator and package specs out of it
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g;
 const QUERY_STRING = /(https?:\/\/[^\s?#]+)\?[^\s#]*/g;
+const FILE_URL = /file:\/\/[^\s'"`,)]*/gi;
 // any absolute path of two or more segments, continuing over single spaces when the next word has a slash
 const POSIX_PATH = /(?<=^|[\s'"`(=:])\/[\w.-]+(?:\/[^\s'"`:,)]*)+(?: [^\s'"`:,)/]*\/[^\s'"`:,)]*)*/g;
 const WINDOWS_PATH = /\b[A-Za-z]:\\[^\s'"`:,)]*(?: [^\s'"`:,)\\]*\\[^\s'"`:,)]*)*/g;
@@ -43,6 +44,7 @@ export function redactFailureMessage(message: string): string | undefined {
         .replace(URL_CREDENTIALS, "$1[credentials]@")
         .replace(EMAIL, "[email]")
         .replace(QUERY_STRING, "$1?[query]")
+        .replace(FILE_URL, "file://[path]")
         .replace(POSIX_PATH, "[path]")
         .replace(WINDOWS_PATH, "[path]");
     return redacted.length > FAILURE_MESSAGE_LIMIT ? `${redacted.slice(0, FAILURE_MESSAGE_LIMIT - 1)}…` : redacted;
