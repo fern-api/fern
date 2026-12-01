@@ -20,16 +20,12 @@ const FILE_URL = /file:\/\/[^\s'"`,)]*/gi;
 const POSIX_PATH = /(?<=^|[\s'"`(=:])\/[\w.-]+(?:\/[^\s'"`:,)]*)+(?: [^\s'"`:,)/]*\/[^\s'"`:,)]*)*/g;
 const WINDOWS_PATH = /\b[A-Za-z]:\\[^\s'"`:,)]*(?: [^\s'"`:,)\\]*\\[^\s'"`:,)]*)*/g;
 
-/**
- * The first lines of a failure message with what could identify a user or unlock an account taken out:
- * file paths, email addresses, tokens and credentials, URL query strings. Undefined when there is nothing.
- */
+/** Tokens, credentials, emails, URL query strings and file paths taken out of any text. */
 function redactSecrets(text: string): string {
     return text
         .replace(JWT, "[token]")
         .replace(FERN_TOKEN, "[token]")
         .replace(BEARER, "Bearer [token]")
-        .replace(NAMED_SECRET, "$1=[token]")
         .replace(LONG_SECRET, "[redacted]")
         .replace(URL_CREDENTIALS, "$1[credentials]@")
         .replace(EMAIL, "[email]")
@@ -39,6 +35,10 @@ function redactSecrets(text: string): string {
         .replace(WINDOWS_PATH, "[path]");
 }
 
+/**
+ * The first lines of a failure message with what could identify a user or unlock an account taken out:
+ * file paths, email addresses, tokens and credentials, URL query strings. Undefined when there is nothing.
+ */
 export function redactFailureMessage(message: string): string | undefined {
     const lines = message
         .replace(ANSI, "")
@@ -49,7 +49,7 @@ export function redactFailureMessage(message: string): string | undefined {
     if (lines.length === 0) {
         return undefined;
     }
-    const redacted = redactSecrets(lines.join(" | "));
+    const redacted = redactSecrets(lines.join(" | ").replace(NAMED_SECRET, "$1=[token]"));
     return redacted.length > FAILURE_MESSAGE_LIMIT ? `${redacted.slice(0, FAILURE_MESSAGE_LIMIT - 1)}…` : redacted;
 }
 
@@ -57,10 +57,13 @@ export function redactFailureMessage(message: string): string | undefined {
 export const CONFIG_TEXT_LIMIT = 8000;
 const TRUNCATED_MARK = "\n# … cut here: the file is longer than the report keeps";
 
-// `token: abc` on one line → `token: [redacted]`; a `${NPM_TOKEN}` reference, a block scalar (`|`, `>`), an
-// anchor or alias (`&`, `*`) or a flow collection (`{`, `[`) is not a secret and stays.
+// `token: abc  # note` → `token: [redacted]`, to the end of the line; a `${NPM_TOKEN}` reference, an anchor or
+// alias (`&`, `*`) or a flow collection (`{`, `[`) is not a secret and stays; a block scalar is handled below.
 const CONFIG_SECRET_VALUE =
-    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*[:=][ \t]*)(?![$|>&*{[\s])\S+/gi;
+    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*[:=][ \t]*)(?![$|>&*{[\s])[^\n]+/gi;
+// `token: |` (or `>`) followed by indented lines: the lines are the secret
+const CONFIG_SECRET_BLOCK =
+    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*:[ \t]*[|>][^\n]*\n)((?:[ \t]+[^\n]*(?:\n|$))+)/gi;
 
 /**
  * A config file (generators.yml, docs.yml) as a run's telemetry may carry it: lines kept, secret values, paths,
@@ -80,19 +83,15 @@ export function redactConfigText(
     if (lines.every((line) => line.length === 0)) {
         return undefined;
     }
-    const redacted = lines
-        .join("\n")
-        .replace(CONFIG_SECRET_VALUE, "$1[redacted]")
-        .replace(JWT, "[token]")
-        .replace(FERN_TOKEN, "[token]")
-        .replace(BEARER, "Bearer [token]")
-        .replace(LONG_SECRET, "[redacted]")
-        .replace(URL_CREDENTIALS, "$1[credentials]@")
-        .replace(EMAIL, "[email]")
-        .replace(QUERY_STRING, "$1?[query]")
-        .replace(FILE_URL, "file://[path]")
-        .replace(POSIX_PATH, "[path]")
-        .replace(WINDOWS_PATH, "[path]");
+    const redacted = redactSecrets(
+        lines
+            .join("\n")
+            .replace(CONFIG_SECRET_BLOCK, (_match, key: string, block: string) => {
+                const indent = /^[ \t]*/.exec(block)?.[0] ?? "  ";
+                return `${key}${indent}[redacted]${block.endsWith("\n") ? "\n" : ""}`;
+            })
+            .replace(CONFIG_SECRET_VALUE, "$1[redacted]")
+    );
     if (redacted.length <= limit) {
         return { text: redacted, truncated: false };
     }

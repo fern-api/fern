@@ -160,19 +160,22 @@ export async function reportGuestConfig({
         return;
     }
     const fernDirectory = dirname(project.config._absolutePath);
-    const names = paths.map((path) => relative(fernDirectory, path));
-    const parts: string[] = [];
-    for (const [index, path] of paths.entries()) {
+    const read: { name: string; content: string }[] = [];
+    for (const path of paths) {
         try {
-            const content = await readFile(path, "utf8");
-            parts.push(paths.length > 1 ? `# ${names[index]}\n${content}` : content);
+            read.push({ name: relative(fernDirectory, path), content: await readFile(path, "utf8") });
         } catch {
             // left out; the run reads the file itself
         }
     }
+    const parts = read.map(({ name, content }) => (read.length > 1 ? `# ${name}\n${content}` : content));
     const redacted = redactConfigText(parts.join("\n"));
     if (redacted == null) {
         return;
     }
-    cliContext.setGuestConfigTelemetry({ file: names.join(", "), text: redacted.text, truncated: redacted.truncated });
+    cliContext.setGuestConfigTelemetry({
+        file: read.map(({ name }) => name).join(", "),
+        text: redacted.text,
+        truncated: redacted.truncated
+    });
 }

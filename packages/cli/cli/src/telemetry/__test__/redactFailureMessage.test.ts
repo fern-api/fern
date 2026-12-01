@@ -112,6 +112,16 @@ describe("redactConfigText", () => {
         });
     });
 
+    it("takes out a whole secret value, spaces and quotes included, and the lines of a block-scalar secret", () => {
+        expect(
+            redactConfigText(
+                'password: correct horse battery  # staple\npassword: "my pass phrase"\ntoken: |\n  npm_line_one\n  npm_line_two\nnext: kept\nsecret: >-\n    folded\n'
+            )?.text
+        ).toBe(
+            "password: [redacted]\npassword: [redacted]\ntoken: |\n  [redacted]\nnext: kept\nsecret: >-\n    [redacted]"
+        );
+    });
+
     it("takes out paths, emails and tokens", () => {
         expect(redactConfigText("path: /Users/naman/openapi.yml\nowner: naman@example.com\n# fern_abc123")?.text).toBe(
             "path: [path]\nowner: [email]\n# [token]"
