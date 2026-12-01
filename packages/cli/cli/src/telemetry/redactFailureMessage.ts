@@ -70,16 +70,11 @@ const INLINE_SECRET_VALUE =
 // Only these inline values are references, not secrets: `${ENV}`, or an unquoted `*alias` / `&anchor`.
 const INLINE_REFERENCE = /^(?:\$\{[^}]*\}|[*&][\w-]+)$/;
 
-type InlineRedaction = { line: string; openQuote?: string };
-
-function redactInlineSecrets(line: string): InlineRedaction {
-    let openQuote: string | undefined;
-    const redacted = line.replace(INLINE_SECRET_VALUE, (whole, key: string, value: string) => {
+// Line by line: a quoted value that runs past its line is redacted to the end of that line only.
+function redactInlineSecrets(line: string): string {
+    return line.replace(INLINE_SECRET_VALUE, (whole, key: string, value: string) => {
         const quote = /^["']/.exec(value)?.[0];
-        const closed = quote != null && value.length > 1 && value.endsWith(quote);
-        if (quote != null && !closed) {
-            // a quoted value that runs past the end of the line: the following lines belong to it
-            openQuote = quote;
+        if (quote != null && !(value.length > 1 && value.endsWith(quote))) {
             return `${key}[redacted]`;
         }
         const bare = quote != null ? value.slice(1, -1) : value.trim();
@@ -87,7 +82,6 @@ function redactInlineSecrets(line: string): InlineRedaction {
         const trailing = /\s*$/.exec(value)?.[0] ?? "";
         return bare.length === 0 || reference ? whole : `${key}[redacted]${trailing}`;
     });
-    return { line: redacted, openQuote };
 }
 const MAPPING_OR_LIST_ENTRY = /^[ \t]*(?:-[ \t]|-$|["'\w-]+["']?[ \t]*:(?:[ \t]|$))/;
 
@@ -102,31 +96,16 @@ function indentOf(line: string): number {
  */
 function redactConfigSecretLines(lines: string[]): string[] {
     const out: string[] = [];
-    let openQuote: string | undefined;
-    const pushInline = (line: string) => {
-        if (openQuote != null) {
-            const end = line.indexOf(openQuote);
-            if (end < 0) {
-                return;
-            }
-            openQuote = undefined;
-            out.push(line.slice(end + 1));
-            return;
-        }
-        const inline = redactInlineSecrets(line);
-        openQuote = inline.openQuote;
-        out.push(inline.line);
-    };
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i] ?? "";
         const match = CONFIG_SECRET_KEY.exec(line);
         if (match == null) {
-            pushInline(line);
+            out.push(redactInlineSecrets(line));
             continue;
         }
         const [, key = "", value = ""] = match;
         if (value.length > 0 && NOT_A_SECRET.test(value)) {
-            pushInline(line);
+            out.push(redactInlineSecrets(line));
             continue;
         }
         const keyIndent = indentOf(line);

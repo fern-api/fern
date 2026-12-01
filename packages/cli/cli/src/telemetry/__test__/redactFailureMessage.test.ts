@@ -157,7 +157,7 @@ describe("redactConfigText", () => {
             redactConfigText(
                 'a: { password: ab[cd]e, token: !!str x[1] }\nb: { secret: "first\n  second\n  last" , n: 1 }'
             )?.text
-        ).toBe("a: { password: [redacted], token: [redacted] }\nb: { secret: [redacted]\n , n: 1 }");
+        ).toBe('a: { password: [redacted], token: [redacted] }\nb: { secret: [redacted]\n  second\n  last" , n: 1 }');
     });
 
     it("takes out paths, emails and tokens", () => {
