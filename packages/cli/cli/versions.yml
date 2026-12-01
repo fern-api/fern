@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.233.0
+  changelogEntry:
+    - summary: |
+        A failed run's telemetry says what failed, not only the error code: the first lines of the error
+        message (file paths, emails, tokens and URL query strings taken out), and for `fern generate` the
+        generators it was about to run, how they were routed (Fiddle, sdk-gen-api or local Docker) and
+        their output mode.
+      type: feat
+  createdAt: "2026-12-01"
+  irVersion: 67
 - version: 5.232.0
   changelogEntry:
     - summary: |
