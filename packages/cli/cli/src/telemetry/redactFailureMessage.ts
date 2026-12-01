@@ -57,13 +57,74 @@ export function redactFailureMessage(message: string): string | undefined {
 export const CONFIG_TEXT_LIMIT = 8000;
 const TRUNCATED_MARK = "\n# … cut here: the file is longer than the report keeps";
 
-// `token: abc  # note` → `token: [redacted]`, to the end of the line; a `${NPM_TOKEN}` reference, an anchor or
-// alias (`&`, `*`) or a flow collection (`{`, `[`) is not a secret and stays; a block scalar is handled below.
-const CONFIG_SECRET_VALUE =
-    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*[:=][ \t]*)(?![$|>&*{[\s])[^\n]+/gi;
-// `token: |` (or `>`) followed by indented lines: the lines are the secret
-const CONFIG_SECRET_BLOCK =
-    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*:[ \t]*[|>][^\n]*\n)((?:[ \t]+[^\n]*(?:\n|$))+)/gi;
+// A key that holds a secret: `token`, `npm-token`, `apiKey`, `secretKey`, `password`, quoted or not.
+const CONFIG_SECRET_KEY =
+    /^([ \t]*-?[ \t]*["']?[\w-]*(?:token|api[-_ ]?key|secret|password)[\w-]*["']?[ \t]*[:=][ \t]*)(.*)$/i;
+// A value that is not the secret itself: a `${NPM_TOKEN}` reference, an anchor or alias (`&`, `*`), a flow
+// collection (`{`, `[`). A block scalar (`|`, `>`) or an empty value puts the secret on the indented lines below.
+const NOT_A_SECRET = /^[$&*{[]/;
+const BLOCK_SCALAR = /^[|>]/;
+const MAPPING_OR_LIST_ENTRY = /^[ \t]*(?:-[ \t]|-$|["'\w-]+["']?[ \t]*:(?:[ \t]|$))/;
+
+function indentOf(line: string): number {
+    return /^[ \t]*/.exec(line)?.[0].length ?? 0;
+}
+
+/**
+ * Secret values taken out of config lines: `token: abc  # note` → `token: [redacted]` to the end of the line; the
+ * indented lines under `token: |`, `token: >-` or a bare `token:` → one `[redacted]` line, up to the next line at
+ * the key's indent or less, so sibling settings stay.
+ */
+function redactConfigSecretLines(lines: string[]): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i] ?? "";
+        const match = CONFIG_SECRET_KEY.exec(line);
+        if (match == null) {
+            out.push(line);
+            continue;
+        }
+        const [, key = "", value = ""] = match;
+        if (value.length > 0 && NOT_A_SECRET.test(value)) {
+            out.push(line);
+            continue;
+        }
+        const keyIndent = indentOf(line);
+        const lastInBlock = (): number => {
+            let end = i;
+            while (end + 1 < lines.length) {
+                const next = lines[end + 1] ?? "";
+                if (next.length > 0 && indentOf(next) <= keyIndent) {
+                    break;
+                }
+                end++;
+            }
+            while (end > i && (lines[end] ?? "").length === 0) {
+                end--;
+            }
+            return end;
+        };
+        if (value.length === 0 && MAPPING_OR_LIST_ENTRY.test(lines[i + 1] ?? "")) {
+            // `api-key:` opening a mapping (`header: X-Key`), not a secret spread over lines
+            out.push(line);
+            continue;
+        }
+        if (value.length === 0 || BLOCK_SCALAR.test(value)) {
+            const end = lastInBlock();
+            if (end === i) {
+                out.push(line);
+                continue;
+            }
+            out.push(line);
+            out.push(`${" ".repeat(indentOf(lines[i + 1] ?? ""))}[redacted]`);
+            i = end;
+            continue;
+        }
+        out.push(`${key}[redacted]`);
+        i = lastInBlock();
+    }
+    return out;
+}
 
 /**
  * A config file (generators.yml, docs.yml) as a run's telemetry may carry it: lines kept, secret values, paths,
@@ -83,15 +144,7 @@ export function redactConfigText(
     if (lines.every((line) => line.length === 0)) {
         return undefined;
     }
-    const redacted = redactSecrets(
-        lines
-            .join("\n")
-            .replace(CONFIG_SECRET_BLOCK, (_match, key: string, block: string) => {
-                const indent = /^[ \t]*/.exec(block)?.[0] ?? "  ";
-                return `${key}${indent}[redacted]${block.endsWith("\n") ? "\n" : ""}`;
-            })
-            .replace(CONFIG_SECRET_VALUE, "$1[redacted]")
-    );
+    const redacted = redactSecrets(redactConfigSecretLines(lines).join("\n"));
     if (redacted.length <= limit) {
         return { text: redacted, truncated: false };
     }
