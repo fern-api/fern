@@ -152,6 +152,14 @@ describe("redactConfigText", () => {
         );
     });
 
+    it("takes out an inline secret with brackets in it, and a quoted one that runs over lines", () => {
+        expect(
+            redactConfigText(
+                'a: { password: ab[cd]e, token: !!str x[1] }\nb: { secret: "first\n  second\n  last" , n: 1 }'
+            )?.text
+        ).toBe("a: { password: [redacted], token: [redacted] }\nb: { secret: [redacted]\n , n: 1 }");
+    });
+
     it("takes out paths, emails and tokens", () => {
         expect(redactConfigText("path: /Users/naman/openapi.yml\nowner: naman@example.com\n# fern_abc123")?.text).toBe(
             "path: [path]\nowner: [email]\n# [token]"
