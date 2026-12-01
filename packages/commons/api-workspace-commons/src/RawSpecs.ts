@@ -20,6 +20,7 @@ export interface RawSpecImportSettings {
     objectQueryParameters?: boolean;
     typeDatesAsStrings?: boolean;
     groupMultiApiEnvironments?: boolean;
+    respectPerSpecBasePath?: boolean;
     defaultIntegerFormat?: "int32" | "int64" | "uint32" | "uint64";
 }
 

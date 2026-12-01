@@ -125,6 +125,7 @@ describe("collectRawSpecs", () => {
                             inlineAllOfSchemas: true,
                             resolveSchemaCollisions: true,
                             asyncApiNaming: "v2",
+                            respectPerSpecBasePath: true,
                             defaultIntegerFormat: "int64"
                         }
                     })
@@ -151,6 +152,7 @@ describe("collectRawSpecs", () => {
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
             asyncApiMessageNaming: "v2",
+            respectPerSpecBasePath: true,
             defaultIntegerFormat: "int64"
         });
 

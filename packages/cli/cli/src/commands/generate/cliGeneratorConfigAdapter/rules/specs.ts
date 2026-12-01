@@ -23,6 +23,7 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     pathParameterOrder: "path-parameter-order",
     resolveSchemaCollisions: "resolve-schema-collisions",
     respectNullableSchemas: "respect-nullable-schemas",
+    respectPerSpecBasePath: "respect-per-spec-base-path",
     respectReadonlySchemas: "respect-readonly-schemas",
     titleAsSchemaName: "title-as-schema-name",
     typeDatesAsStrings: "type-dates-as-strings",

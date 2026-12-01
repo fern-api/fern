@@ -1055,6 +1055,10 @@ export const HOSTED_FIELD_TREATMENTS: Record<string, FieldTreatment> = {
         treatment: "Map",
         note: "kebab-case `settings` keys (for example `title-as-schema-name`; `undiscriminatedUnionsWithLiterals` is `prefer-undiscriminated-unions-with-literals`). Write every key under **each spec's** `settings` and also root `api.settings`: root alone silently drops 9 OpenAPI-only keys, while `path-parameter-order` works only at root. Spec values win. Settings act through the IR, so they change the typed SDK/types crates, not the CLI's own commands. `idiomaticRequestNames`, `respectNullableSchemas`, `wrapReferencesToNullableInOptional`, `resolveSchemaCollisions` change the IR but produced no output change in testing."
     },
+    "source.apiImportSettings.respectPerSpecBasePath": {
+        treatment: "Map",
+        note: "Maps to `respect-per-spec-base-path`; false preserves Fern's API-wide first-base-path behavior, while true applies each document's own base path."
+    },
     "source.apiImportSettings.respectReadonlySchemas": {
         treatment: "Map",
         note: "kebab-case `settings` keys (for example `title-as-schema-name`; `undiscriminatedUnionsWithLiterals` is `prefer-undiscriminated-unions-with-literals`). Write every key under **each spec's** `settings` and also root `api.settings`: root alone silently drops 9 OpenAPI-only keys, while `path-parameter-order` works only at root. Spec values win. Settings act through the IR, so they change the typed SDK/types crates, not the CLI's own commands. `idiomaticRequestNames`, `respectNullableSchemas`, `wrapReferencesToNullableInOptional`, `resolveSchemaCollisions` change the IR but produced no output change in testing."
@@ -1134,6 +1138,10 @@ export const HOSTED_FIELD_TREATMENTS: Record<string, FieldTreatment> = {
     "source.specs[].apiImportSettings.respectNullableSchemas": {
         treatment: "Map",
         note: "kebab-case `settings` keys (for example `title-as-schema-name`; `undiscriminatedUnionsWithLiterals` is `prefer-undiscriminated-unions-with-literals`). Write every key under **each spec's** `settings` and also root `api.settings`: root alone silently drops 9 OpenAPI-only keys, while `path-parameter-order` works only at root. Spec values win. Settings act through the IR, so they change the typed SDK/types crates, not the CLI's own commands. `idiomaticRequestNames`, `respectNullableSchemas`, `wrapReferencesToNullableInOptional`, `resolveSchemaCollisions` change the IR but produced no output change in testing."
+    },
+    "source.specs[].apiImportSettings.respectPerSpecBasePath": {
+        treatment: "Map",
+        note: "Maps to `respect-per-spec-base-path`; spec-level values override the source default."
     },
     "source.specs[].apiImportSettings.respectReadonlySchemas": {
         treatment: "Map",

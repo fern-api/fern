@@ -204,6 +204,9 @@ const SDK_CONFIG_IMPORT_SETTING_MAPPERS = {
     groupMultiApiEnvironments: (settings) => ({
         groupMultiApiEnvironments: settings.groupMultiApiEnvironments
     }),
+    respectPerSpecBasePath: (settings) => ({
+        respectPerSpecBasePath: settings.respectPerSpecBasePath
+    }),
     defaultIntegerFormat: (settings) => ({ defaultIntegerFormat: settings.defaultIntegerFormat })
 } satisfies Partial<Record<keyof OpenAPISettings, ApiImportSettingMapper>>;
 
