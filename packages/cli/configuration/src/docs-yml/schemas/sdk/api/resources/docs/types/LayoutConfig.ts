@@ -71,6 +71,23 @@ export interface LayoutConfig {
      */
     switcherPlacement?: FernDocsConfig.SwitcherPlacement;
     /**
+     * Set where the link to the developer portal is shown. The link only appears on
+     * sites that have the developer portal turned on.
+     *
+     * @default: `header`
+     *
+     * Note: `tabs` falls back to `header` on a site with no tabs, and `header` falls
+     * back to `sidebar` when `disable-header` is set to true.
+     */
+    devPortalPlacement?: FernDocsConfig.DevPortalPlacement;
+    /**
+     * The path the developer portal is served at, relative to the site's base path.
+     * A docs page at the same path takes priority over the portal.
+     *
+     * @default: `/developer-portal`
+     */
+    devPortalPath?: string;
+    /**
      * Set the alignment of the mardown content.
      *
      * @default: `center`

@@ -7,6 +7,7 @@ import { ApiReferenceLayout } from "./ApiReferenceLayout.js";
 import { BreadcrumbsConfig } from "./BreadcrumbsConfig.js";
 import { ChangelogLayout } from "./ChangelogLayout.js";
 import { ContentAlignment } from "./ContentAlignment.js";
+import { DevPortalPlacement } from "./DevPortalPlacement.js";
 import { HeaderPosition } from "./HeaderPosition.js";
 import { SearchbarPlacement } from "./SearchbarPlacement.js";
 import { StepsLayoutConfig } from "./StepsLayoutConfig.js";
@@ -24,6 +25,8 @@ export const LayoutConfig: core.serialization.ObjectSchema<serializers.LayoutCon
         tabMenu: core.serialization.property("tab-menu", TabMenuLayoutConfig.optional()),
         tabsPlacement: core.serialization.property("tabs-placement", TabsPlacement.optional()),
         switcherPlacement: core.serialization.property("switcher-placement", SwitcherPlacement.optional()),
+        devPortalPlacement: core.serialization.property("dev-portal-placement", DevPortalPlacement.optional()),
+        devPortalPath: core.serialization.property("dev-portal-path", core.serialization.string().optional()),
         contentAlignment: core.serialization.property("content-alignment", ContentAlignment.optional()),
         headerPosition: core.serialization.property("header-position", HeaderPosition.optional()),
         disableHeader: core.serialization.property("disable-header", core.serialization.boolean().optional()),
@@ -58,6 +61,8 @@ export declare namespace LayoutConfig {
         "tab-menu"?: TabMenuLayoutConfig.Raw | null;
         "tabs-placement"?: TabsPlacement.Raw | null;
         "switcher-placement"?: SwitcherPlacement.Raw | null;
+        "dev-portal-placement"?: DevPortalPlacement.Raw | null;
+        "dev-portal-path"?: string | null;
         "content-alignment"?: ContentAlignment.Raw | null;
         "header-position"?: HeaderPosition.Raw | null;
         "disable-header"?: boolean | null;

@@ -3482,6 +3482,18 @@
                 "sidebar"
               ]
             },
+            "dev-portal-placement": {
+              "type": "string",
+              "enum": [
+                "header",
+                "sidebar",
+                "tabs",
+                "hidden"
+              ]
+            },
+            "dev-portal-path": {
+              "type": "string"
+            },
             "content-alignment": {
               "type": "string",
               "enum": [
