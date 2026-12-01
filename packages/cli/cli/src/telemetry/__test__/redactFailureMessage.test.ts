@@ -22,6 +22,20 @@ describe("redactFailureMessage", () => {
         ).toBe("Cannot read [path] for [email] with [token] at https://api.buildwithfern.com/x?[query] ([path])");
     });
 
+    it("takes out quoted and prefixed secret names, URL credentials, and paths under any root or with spaces", () => {
+        expect(
+            redactFailureMessage(
+                'generators.yml:12 "api-key": pk_live_abc123 and npm_token=npm_xyz\n' +
+                    "request to https://robot:hunter2@registry/graphql failed\n" +
+                    "no such file /mnt/data/My Project/fern/openapi.yml or C:\\Users\\me\\My Docs\\fern\\openapi.yml"
+            )
+        ).toBe(
+            "generators.yml:12 api-key=[token] and token=[token] | " +
+                "request to https://[credentials]@registry/graphql failed | " +
+                "no such file [path] or [path]"
+        );
+    });
+
     it("keeps name@version generator and package specs", () => {
         expect(redactFailureMessage("Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too")).toBe(
             "Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too"
