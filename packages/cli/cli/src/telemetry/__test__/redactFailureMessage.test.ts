@@ -132,6 +132,14 @@ describe("redactConfigText", () => {
         );
     });
 
+    it("takes out a secret inside a flow mapping", () => {
+        expect(
+            redactConfigText(
+                'output: { location: npm, token: "npm abc", url: x }\nauth: {api-key: ${KEY}, password: p w}'
+            )?.text
+        ).toBe("output: { location: npm, token: [redacted], url: x }\nauth: {api-key: ${KEY}, password: [redacted]}");
+    });
+
     it("takes out paths, emails and tokens", () => {
         expect(redactConfigText("path: /Users/naman/openapi.yml\nowner: naman@example.com\n# fern_abc123")?.text).toBe(
             "path: [path]\nowner: [email]\n# [token]"
