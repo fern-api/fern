@@ -1,7 +1,6 @@
 import { FernGuestToken, getOrCreateGuestSession, getToken } from "@fern-api/auth";
 import { dirname } from "@fern-api/fs-utils";
 import { Project } from "@fern-api/project-loader";
-import { CliError, InstructionsTopic } from "@fern-api/task-context";
 import chalk from "chalk";
 
 import { CliContext } from "../../cli-context/CliContext.js";
