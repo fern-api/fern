@@ -3,6 +3,7 @@ import { CliError, resolveErrorCode, shouldReportToSentry, TaskAbortSignal } fro
 import type { AutomationTelemetryEmitOptions } from "./AutomationTelemetryManager.js";
 import { isAutomationMode } from "./automationTelemetryContext.js";
 import { type AutomationTelemetryEvent, failureEventNameForCommand } from "./automationTelemetryEvent.js";
+import { redactFailureMessage } from "./redactFailureMessage.js";
 
 export interface ErrorReporter {
     instrumentPostHogEvent: (event: PosthogEvent) => void;
@@ -28,20 +29,23 @@ export function reportError(
     if (isAutomationMode()) {
         reportErrorForAutomationMode(argv, reporter, code, errorMessage, reportedError);
     } else {
-        reportErrorForNormalMode(reporter, command, code, reportedError);
+        reportErrorForNormalMode(reporter, command, code, errorMessage, reportedError);
     }
 }
 function reportErrorForNormalMode(
     reporter: ErrorReporter,
     command: string,
     code: CliError.Code,
+    errorMessage: string,
     reportedError: unknown
 ) {
+    const redactedMessage = redactFailureMessage(errorMessage);
     reporter.instrumentPostHogEvent({
         command,
         properties: {
             failed: true,
-            errorCode: code
+            errorCode: code,
+            ...(redactedMessage != null ? { errorMessage: redactedMessage } : {})
         }
     });
 

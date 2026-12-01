@@ -48,6 +48,19 @@ export interface FernUpgradeInfo {
     generatorUpgradeInfo: FernGeneratorUpgradeInfo[];
 }
 
+/** What a `fern generate` run was about to do, for its failure report (see `CliContext.setGenerationTelemetry`). */
+export interface GenerationFailureTelemetry {
+    /** `name@version` of every requested generator, comma-separated. */
+    generators: string;
+    /**
+     * `fiddle`, `sdk-gen-api`, `local` (Docker), `unknown` when a remote generator's routing was not resolved,
+     * or `mixed` when the requested generators route differently.
+     */
+    generatorRoute: "fiddle" | "sdk-gen-api" | "local" | "unknown" | "mixed";
+    /** Distinct output modes of the requested generators, comma-separated (for example `downloadFiles`). */
+    outputMode: string;
+}
+
 export class CliContext {
     public readonly environment: CliEnvironment;
     private readonly sentryClient: SentryClient;
@@ -381,6 +394,17 @@ export class CliContext {
     /** How far a `--guest` run got, for its failure report: `session` (minting one), then `generate`. */
     public setGuestStage(stage: "session" | "generate"): void {
         this.runTelemetryProperties = { ...this.runTelemetryProperties, guestStage: stage };
+    }
+
+    /**
+     * What `fern generate` is about to run — generators, route (Fiddle, sdk-gen-api, local Docker) and
+     * output mode — on every PostHog event from now on, so a failure report says what was being generated.
+     */
+    public setGenerationTelemetry(generation: GenerationFailureTelemetry | undefined): void {
+        if (generation == null) {
+            return;
+        }
+        this.runTelemetryProperties = { ...this.runTelemetryProperties, ...generation };
     }
 
     public instrumentPostHogAutomationEvent(event: PosthogAutomationEvent): void {

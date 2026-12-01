@@ -5,7 +5,12 @@ import type { AbstractAPIWorkspace } from "@fern-api/workspace-loader";
 import { FernFiddle } from "@fern-fern/fiddle-sdk";
 import { describe, expect, it } from "vitest";
 
-import { buildGeneratePosthogProperties, type GenerationTelemetryInput } from "../buildGeneratePosthogProperties.js";
+import {
+    buildGeneratePosthogProperties,
+    describeGenerationForFailure,
+    type GenerationTelemetryInput,
+    type RequestedGeneratorTelemetry
+} from "../buildGeneratePosthogProperties.js";
 
 function createGenerator(name: string, version: string): generatorsYml.GeneratorInvocation {
     return {
@@ -323,5 +328,63 @@ describe("buildGeneratePosthogProperties", () => {
         expect(properties.requestedGenerators.every(({ sdkGenApiEnabled }) => sdkGenApiEnabled === expected)).toBe(
             true
         );
+    });
+});
+
+describe("describeGenerationForFailure", () => {
+    function requested(
+        name: string,
+        version: string,
+        sdkGenApiEnabled: boolean | undefined,
+        outputMode = "downloadFiles"
+    ): RequestedGeneratorTelemetry {
+        return { workspace: "api", kind: "legacy", group: "local", name, version, outputMode, sdkGenApiEnabled };
+    }
+
+    it("names the generator, its Fiddle route and output mode", () => {
+        expect(
+            describeGenerationForFailure({
+                requestedGenerators: [requested("fernapi/fern-go-sdk", "1.71.0", false)],
+                useLocalDocker: false
+            })
+        ).toEqual({ generators: "fernapi/fern-go-sdk@1.71.0", generatorRoute: "fiddle", outputMode: "downloadFiles" });
+    });
+
+    it("reports sdk-gen-api and local routes, and mixed when they differ", () => {
+        expect(
+            describeGenerationForFailure({
+                requestedGenerators: [requested("fernapi/fern-python-sdk", "4.0.0", true)],
+                useLocalDocker: false
+            })?.generatorRoute
+        ).toBe("sdk-gen-api");
+        expect(
+            describeGenerationForFailure({
+                requestedGenerators: [requested("fernapi/fern-python-sdk", "4.0.0", undefined)],
+                useLocalDocker: true
+            })?.generatorRoute
+        ).toBe("local");
+        expect(
+            describeGenerationForFailure({
+                requestedGenerators: [requested("fernapi/fern-python-sdk", "4.0.0", undefined)],
+                useLocalDocker: false
+            })?.generatorRoute
+        ).toBe("unknown");
+        expect(
+            describeGenerationForFailure({
+                requestedGenerators: [
+                    requested("fernapi/fern-python-sdk", "4.0.0", true),
+                    requested("fernapi/fern-go-sdk", "1.71.0", false, "github")
+                ],
+                useLocalDocker: false
+            })
+        ).toEqual({
+            generators: "fernapi/fern-python-sdk@4.0.0, fernapi/fern-go-sdk@1.71.0",
+            generatorRoute: "mixed",
+            outputMode: "downloadFiles, github"
+        });
+    });
+
+    it("is undefined when no generator was requested", () => {
+        expect(describeGenerationForFailure({ requestedGenerators: [], useLocalDocker: false })).toBeUndefined();
     });
 });
