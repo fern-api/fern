@@ -152,8 +152,7 @@ async function guestConfigPaths(project: Project, work: GuestWork): Promise<Abso
             paths.add(sdkConfig);
         }
     }
-}
-return [...paths];
+    return [...paths];
 }
 
 /**
