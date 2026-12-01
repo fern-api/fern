@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.233.1
+  changelogEntry:
+    - summary: |
+        Preserve `respect-per-spec-base-path` when migrating or generating SDK Config projects so each OpenAPI document can retain its legacy Fern base-path behavior.
+      type: fix
+  createdAt: "2026-12-01"
+  irVersion: 67
 - version: 5.233.0
   changelogEntry:
     - summary: |
