@@ -69,6 +69,7 @@ export function createTestCliContext(): TestCliContext {
         environment: { packageVersion: "0.0.0" },
         failAndThrow: task.failAndThrow,
         instrumentPostHogEvent: vi.fn(),
+        setGenerationTelemetry: vi.fn(),
         setGuestSessionTelemetry: vi.fn(),
         setGuestStage: vi.fn(),
         confirmPrompt: vi.fn(async () => true),
