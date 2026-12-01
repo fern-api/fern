@@ -24,18 +24,8 @@ const WINDOWS_PATH = /\b[A-Za-z]:\\[^\s'"`:,)]*(?: [^\s'"`:,)\\]*\\[^\s'"`:,)]*)
  * The first lines of a failure message with what could identify a user or unlock an account taken out:
  * file paths, email addresses, tokens and credentials, URL query strings. Undefined when there is nothing.
  */
-export function redactFailureMessage(message: string): string | undefined {
-    const lines = message
-        .replace(ANSI, "")
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0)
-        .slice(0, FAILURE_MESSAGE_LINES);
-    if (lines.length === 0) {
-        return undefined;
-    }
-    const redacted = lines
-        .join(" | ")
+function redactSecrets(text: string): string {
+    return text
         .replace(JWT, "[token]")
         .replace(FERN_TOKEN, "[token]")
         .replace(BEARER, "Bearer [token]")
@@ -47,5 +37,66 @@ export function redactFailureMessage(message: string): string | undefined {
         .replace(FILE_URL, "file://[path]")
         .replace(POSIX_PATH, "[path]")
         .replace(WINDOWS_PATH, "[path]");
+}
+
+export function redactFailureMessage(message: string): string | undefined {
+    const lines = message
+        .replace(ANSI, "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .slice(0, FAILURE_MESSAGE_LINES);
+    if (lines.length === 0) {
+        return undefined;
+    }
+    const redacted = redactSecrets(lines.join(" | "));
     return redacted.length > FAILURE_MESSAGE_LIMIT ? `${redacted.slice(0, FAILURE_MESSAGE_LIMIT - 1)}…` : redacted;
+}
+
+/** How much of a config file a `--guest` run's telemetry carries. */
+export const CONFIG_TEXT_LIMIT = 8000;
+const TRUNCATED_MARK = "\n# … cut here: the file is longer than the report keeps";
+
+// `token: abc` on one line → `token: [redacted]`; a `${NPM_TOKEN}` reference, a block scalar (`|`, `>`), an
+// anchor or alias (`&`, `*`) or a flow collection (`{`, `[`) is not a secret and stays.
+const CONFIG_SECRET_VALUE =
+    /(["']?[\w-]*(?:token|api[-_ ]?key|secret|password)["']?[ \t]*[:=][ \t]*)(?![$|>&*{[\s])\S+/gi;
+
+/**
+ * A config file (generators.yml, docs.yml) as a run's telemetry may carry it: lines kept, secret values, paths,
+ * emails and credentials taken out, cut at {@link CONFIG_TEXT_LIMIT}. Undefined when there is nothing.
+ */
+export function redactConfigText(
+    text: string,
+    limit: number = CONFIG_TEXT_LIMIT
+): { text: string; truncated: boolean } | undefined {
+    const lines = text
+        .replace(ANSI, "")
+        .split(/\r?\n/)
+        .map((line) => line.trimEnd());
+    while (lines.length > 0 && lines[lines.length - 1] === "") {
+        lines.pop();
+    }
+    if (lines.every((line) => line.length === 0)) {
+        return undefined;
+    }
+    const redacted = lines
+        .join("\n")
+        .replace(CONFIG_SECRET_VALUE, "$1[redacted]")
+        .replace(JWT, "[token]")
+        .replace(FERN_TOKEN, "[token]")
+        .replace(BEARER, "Bearer [token]")
+        .replace(LONG_SECRET, "[redacted]")
+        .replace(URL_CREDENTIALS, "$1[credentials]@")
+        .replace(EMAIL, "[email]")
+        .replace(QUERY_STRING, "$1?[query]")
+        .replace(FILE_URL, "file://[path]")
+        .replace(POSIX_PATH, "[path]")
+        .replace(WINDOWS_PATH, "[path]");
+    if (redacted.length <= limit) {
+        return { text: redacted, truncated: false };
+    }
+    const cut = redacted.slice(0, limit);
+    const lastBreak = cut.lastIndexOf("\n");
+    return { text: `${lastBreak > 0 ? cut.slice(0, lastBreak) : cut}${TRUNCATED_MARK}`, truncated: true };
 }

@@ -1,10 +1,13 @@
 import { FernGuestToken, getOrCreateGuestSession, getToken } from "@fern-api/auth";
-import { dirname } from "@fern-api/fs-utils";
+import { AbsoluteFilePath, dirname } from "@fern-api/fs-utils";
 import { Project } from "@fern-api/project-loader";
 import { CliError, InstructionsTopic } from "@fern-api/task-context";
 import chalk from "chalk";
+import { readFile } from "fs/promises";
+import { relative } from "path";
 
 import { CliContext } from "../../cli-context/CliContext.js";
+import { redactConfigText } from "../../telemetry/redactFailureMessage.js";
 
 /**
  * `--guest`: swap the project's organization for the guest session's `guest-<id>` org for this run and return the
@@ -88,6 +91,7 @@ export async function resolveGuestProject({
         reused
     });
     cliContext.setGuestStage("generate");
+    await reportGuestConfig({ project, work, cliContext });
 
     const verb = reused ? "Reusing" : newSession ? "Started a new (--new-session)" : "Started";
     cliContext.logger.info(
@@ -123,4 +127,52 @@ export async function resolveGuestProject({
 function formatMinutes(ms: number): string {
     const minutes = Math.max(1, Math.ceil(ms / 60_000));
     return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+/** The config files a `--guest` run reads: docs.yml for docs, each API workspace's generators.yml for an SDK. */
+function guestConfigPaths(project: Project, work: GuestWork): AbsoluteFilePath[] {
+    if (work === "docs") {
+        return project.docsWorkspaces != null ? [project.docsWorkspaces.absoluteFilepathToDocsConfig] : [];
+    }
+    const paths = project.apiWorkspaces.flatMap((workspace) => {
+        const path = workspace.generatorsConfiguration?.absolutePathToConfiguration;
+        return path != null ? [path] : [];
+    });
+    return [...new Set(paths)];
+}
+
+/**
+ * Put the config the run was built from on its telemetry, redacted (secret values, paths, emails) and bounded,
+ * so the guest session's record in analytics shows it. A file that cannot be read is left out: the run itself
+ * reads it next and fails there with the real error.
+ */
+export async function reportGuestConfig({
+    project,
+    work,
+    cliContext
+}: {
+    project: Project;
+    work: GuestWork;
+    cliContext: CliContext;
+}): Promise<void> {
+    const paths = guestConfigPaths(project, work);
+    if (paths.length === 0) {
+        return;
+    }
+    const fernDirectory = dirname(project.config._absolutePath);
+    const names = paths.map((path) => relative(fernDirectory, path));
+    const parts: string[] = [];
+    for (const [index, path] of paths.entries()) {
+        try {
+            const content = await readFile(path, "utf8");
+            parts.push(paths.length > 1 ? `# ${names[index]}\n${content}` : content);
+        } catch {
+            // left out; the run reads the file itself
+        }
+    }
+    const redacted = redactConfigText(parts.join("\n"));
+    if (redacted == null) {
+        return;
+    }
+    cliContext.setGuestConfigTelemetry({ file: names.join(", "), text: redacted.text, truncated: redacted.truncated });
 }

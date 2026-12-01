@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { FAILURE_MESSAGE_LIMIT, redactFailureMessage } from "../redactFailureMessage.js";
+import {
+    CONFIG_TEXT_LIMIT,
+    FAILURE_MESSAGE_LIMIT,
+    redactConfigText,
+    redactFailureMessage
+} from "../redactFailureMessage.js";
 
 describe("redactFailureMessage", () => {
     it("keeps the first three non-empty lines, joined", () => {
@@ -62,5 +67,75 @@ describe("redactFailureMessage", () => {
         const redacted = redactFailureMessage("x".repeat(30) + " " + "y ".repeat(600));
         expect(redacted?.length).toBe(FAILURE_MESSAGE_LIMIT);
         expect(redacted?.endsWith("…")).toBe(true);
+    });
+});
+
+describe("redactConfigText", () => {
+    it("keeps the lines and takes out secret values, but not references, block scalars or the key names", () => {
+        const generatorsYml = [
+            "groups:",
+            "  go:",
+            "    generators:",
+            "      - name: fernapi/fern-go-sdk",
+            "        version: 1.71.0",
+            "        output:",
+            "          location: npm",
+            "          token: npm_abc123def",
+            "          password: ${PYPI_PASSWORD}",
+            "        github:",
+            "          repository: acme/sdk",
+            "api:",
+            "  auth: api-key",
+            "  api-key:",
+            "    header: X-Key",
+            ""
+        ].join("\n");
+        expect(redactConfigText(generatorsYml)).toEqual({
+            text: [
+                "groups:",
+                "  go:",
+                "    generators:",
+                "      - name: fernapi/fern-go-sdk",
+                "        version: 1.71.0",
+                "        output:",
+                "          location: npm",
+                "          token: [redacted]",
+                "          password: ${PYPI_PASSWORD}",
+                "        github:",
+                "          repository: acme/sdk",
+                "api:",
+                "  auth: api-key",
+                "  api-key:",
+                "    header: X-Key"
+            ].join("\n"),
+            truncated: false
+        });
+    });
+
+    it("takes out paths, emails and tokens", () => {
+        expect(redactConfigText("path: /Users/naman/openapi.yml\nowner: naman@example.com\n# fern_abc123")?.text).toBe(
+            "path: [path]\nowner: [email]\n# [token]"
+        );
+    });
+
+    it("returns undefined for an empty file", () => {
+        expect(redactConfigText("")).toBeUndefined();
+        expect(redactConfigText(" \n\n")).toBeUndefined();
+    });
+
+    it("cuts a long file at a line break and says so", () => {
+        const line = "- name: fernapi/fern-typescript-sdk";
+        const long = Array.from({ length: 400 }, () => line).join("\n");
+        const result = redactConfigText(long);
+        expect(result?.truncated).toBe(true);
+        expect(result?.text.length).toBeLessThanOrEqual(CONFIG_TEXT_LIMIT + 80);
+        expect(result?.text.endsWith("# … cut here: the file is longer than the report keeps")).toBe(true);
+        expect(
+            result?.text
+                .split("\n")
+                .slice(0, -1)
+                .every((kept) => kept === line)
+        ).toBe(true);
+        expect(redactConfigText(long, 100_000)).toEqual({ text: long, truncated: false });
     });
 });
