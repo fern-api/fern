@@ -1,4 +1,12 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.232.0
+  changelogEntry:
+    - summary: |
+        A `--guest` run's telemetry (its failure report included) names the guest session it works under
+        and how far it got, so a run that stops before building can be tied to its session.
+      type: internal
+  createdAt: "2026-12-01"
+  irVersion: 67
 - version: 5.231.1
   changelogEntry:
     - summary: |
