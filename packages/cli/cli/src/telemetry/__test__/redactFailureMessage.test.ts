@@ -22,6 +22,12 @@ describe("redactFailureMessage", () => {
         ).toBe("Cannot read [path] for [email] with [token] at https://api.buildwithfern.com/x?[query] ([path])");
     });
 
+    it("keeps name@version generator and package specs", () => {
+        expect(redactFailureMessage("Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too")).toBe(
+            "Generator fernapi/fern-go-sdk@1.71.0 failed; @fern-api/foo@1.2.3 too"
+        );
+    });
+
     it("takes out bearer headers and JWTs", () => {
         expect(redactFailureMessage("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc")).toBe(
             "Authorization: Bearer [token]"

@@ -365,6 +365,12 @@ describe("describeGenerationForFailure", () => {
         ).toBe("local");
         expect(
             describeGenerationForFailure({
+                requestedGenerators: [requested("fernapi/fern-python-sdk", "4.0.0", undefined)],
+                useLocalDocker: false
+            })?.generatorRoute
+        ).toBe("unknown");
+        expect(
+            describeGenerationForFailure({
                 requestedGenerators: [
                     requested("fernapi/fern-python-sdk", "4.0.0", true),
                     requested("fernapi/fern-go-sdk", "1.71.0", false, "github")

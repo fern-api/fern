@@ -103,11 +103,13 @@ export function describeGenerationForFailure({
     }
     const routes = new Set(
         requestedGenerators.map((generator) =>
-            useLocalDocker || generator.sdkGenApiEnabled == null
+            useLocalDocker
                 ? "local"
-                : generator.sdkGenApiEnabled
-                  ? "sdk-gen-api"
-                  : "fiddle"
+                : generator.sdkGenApiEnabled == null
+                  ? "unknown"
+                  : generator.sdkGenApiEnabled
+                    ? "sdk-gen-api"
+                    : "fiddle"
         )
     );
     const [onlyRoute] = routes;

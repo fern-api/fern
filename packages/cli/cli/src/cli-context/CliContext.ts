@@ -52,8 +52,11 @@ export interface FernUpgradeInfo {
 export interface GenerationFailureTelemetry {
     /** `name@version` of every requested generator, comma-separated. */
     generators: string;
-    /** `fiddle`, `sdk-gen-api`, `local` (Docker), or `mixed` when the requested generators route differently. */
-    generatorRoute: "fiddle" | "sdk-gen-api" | "local" | "mixed";
+    /**
+     * `fiddle`, `sdk-gen-api`, `local` (Docker), `unknown` when a remote generator's routing was not resolved,
+     * or `mixed` when the requested generators route differently.
+     */
+    generatorRoute: "fiddle" | "sdk-gen-api" | "local" | "unknown" | "mixed";
     /** Distinct output modes of the requested generators, comma-separated (for example `downloadFiles`). */
     outputMode: string;
 }

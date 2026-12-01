@@ -9,7 +9,8 @@ const NAMED_SECRET = /\b(token|api[-_ ]?key|secret|password)\s*[:=]\s*\S+/gi;
 const FERN_TOKEN = /\bfern_[A-Za-z0-9_-]+/g;
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 const LONG_SECRET = /\b[A-Za-z0-9_-]{40,}\b/g;
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
+// an alphabetic TLD keeps `name@1.2.3` generator and package specs out of it
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g;
 const QUERY_STRING = /(https?:\/\/[^\s?#]+)\?[^\s#]*/g;
 const POSIX_HOME = /(?:\/(?:Users|home|root|tmp|opt|var|private|workspace|github)\/)[^\s'"`:,)]*/g;
 const WINDOWS_PATH = /\b[A-Za-z]:\\[^\s'"`:,)]*/g;
