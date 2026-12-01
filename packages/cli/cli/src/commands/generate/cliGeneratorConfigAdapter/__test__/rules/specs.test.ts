@@ -94,6 +94,21 @@ describe("specs rule", () => {
         expect(api(result).specs).toEqual([{ openapi: "./openapi.yml", settings: { "title-as-schema-name": false } }]);
     });
 
+    it("preserves respectPerSpecBasePath at root and spec scope", () => {
+        const result = map({
+            specs: [
+                spec({ specUrl: "./a.yml", apiImportSettings: { respectPerSpecBasePath: false } }),
+                spec({ specUrl: "./b.yml" })
+            ],
+            apiImportSettings: { respectPerSpecBasePath: true }
+        });
+        expect(api(result).specs).toEqual([
+            { openapi: "./a.yml", settings: { "respect-per-spec-base-path": false } },
+            { openapi: "./b.yml", settings: { "respect-per-spec-base-path": true } }
+        ]);
+        expect(api(result).settings).toEqual({ "respect-per-spec-base-path": true });
+    });
+
     it("writes inferDiscriminatedUnionBaseProperties as infer-discriminated-union-base-properties", () => {
         const result = map({ specs: [spec({ apiImportSettings: { inferDiscriminatedUnionBaseProperties: true } })] });
         expect(api(result).specs).toEqual([

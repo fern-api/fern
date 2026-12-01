@@ -13,6 +13,8 @@ export interface OpenAPISpec {
     source: Source;
     namespace?: string;
     settings?: OpenAPISettings;
+    /** Settings whose explicit presence must survive parser default materialization. */
+    settingsOverrides?: Partial<OpenAPISettings>;
 }
 
 export interface OpenRPCSpec {

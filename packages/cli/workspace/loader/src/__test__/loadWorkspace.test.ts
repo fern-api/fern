@@ -1,3 +1,4 @@
+import { parseOpenApiDefinitionSettingsSchema } from "@fern-api/configuration-loader";
 import { RawSchemas } from "@fern-api/fern-definition-schema";
 import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { WorkspaceLoaderFailureType } from "@fern-api/lazy-fern-workspace";
@@ -70,6 +71,39 @@ describe("loadWorkspace", () => {
         });
         expect(workspace.didSucceed).toBe(true);
         assert(workspace.didSucceed);
+    });
+
+    it("preserves whether the per-spec base-path setting was explicitly configured", async () => {
+        const absolutePathToFixtures = join(AbsoluteFilePath.of(__dirname), RelativeFilePath.of("fixtures"));
+        const definition = {
+            schema: { type: "oss" as const, path: "openapi.yml" },
+            origin: undefined,
+            overrides: undefined,
+            overlays: undefined,
+            audiences: []
+        };
+        const result = await loadSingleNamespaceAPIWorkspace({
+            absolutePathToWorkspace: absolutePathToFixtures,
+            namespace: undefined,
+            definitions: [
+                {
+                    ...definition,
+                    settings: parseOpenApiDefinitionSettingsSchema({ "respect-per-spec-base-path": false })
+                },
+                { ...definition, settings: parseOpenApiDefinitionSettingsSchema(undefined) }
+            ]
+        });
+
+        expect(Array.isArray(result)).toBe(true);
+        assert(Array.isArray(result));
+        expect(result[0]?.type).toBe("openapi");
+        expect(result[1]?.type).toBe("openapi");
+        if (result[0]?.type === "openapi" && result[1]?.type === "openapi") {
+            expect(result[0].settings?.respectPerSpecBasePath).toBe(false);
+            expect(result[0].settingsOverrides).toEqual({ respectPerSpecBasePath: false });
+            expect(result[1].settings?.respectPerSpecBasePath).toBe(false);
+            expect(result[1].settingsOverrides).toBeUndefined();
+        }
     });
 
     it("rejects open api with absolute spec path", async () => {
