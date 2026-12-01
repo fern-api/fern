@@ -140,18 +140,20 @@ async function guestConfigPaths(project: Project, work: GuestWork): Promise<Abso
         return project.docsWorkspaces != null ? [project.docsWorkspaces.absoluteFilepathToDocsConfig] : [];
     }
     const paths = new Set<AbsoluteFilePath>();
-    for (const owner of [...project.apiWorkspaces, ...(project.sdkConfigWorkspaces ?? [])]) {
-        const generatorsYml =
-            "generatorsConfiguration" in owner ? owner.generatorsConfiguration?.absolutePathToConfiguration : undefined;
+    for (const workspace of project.apiWorkspaces) {
+        const generatorsYml = workspace.generatorsConfiguration?.absolutePathToConfiguration;
         if (generatorsYml != null) {
             paths.add(generatorsYml);
         }
+    }
+    for (const owner of [...project.apiWorkspaces, ...(project.sdkConfigWorkspaces ?? [])]) {
         const sdkConfig = join(owner.absoluteFilePath, RelativeFilePath.of(SDK_CONFIG_FILENAME));
         if (await doesPathExist(sdkConfig)) {
             paths.add(sdkConfig);
         }
     }
-    return [...paths];
+}
+return [...paths];
 }
 
 /**
