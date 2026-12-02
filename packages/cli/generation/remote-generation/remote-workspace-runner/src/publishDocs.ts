@@ -84,6 +84,7 @@ import {
     type SdkGenSnippets
 } from "./attachSdkGenSnippets.js";
 import { shouldMergeThemeServerSide } from "./compileGlobalTheme.js";
+import { countNavigationPages, emptyDocsSiteMessage } from "./countNavigationPages.js";
 import { findCustomDomainBlockedMessage, formatCustomDomainRoutingNotice } from "./customDomainRoutingNotice.js";
 import { getDocsDeployMode } from "./docsDeployMode.js";
 import { buildDocsSourceArchive, findFernRoot } from "./docsSourceArchive.js";
@@ -980,6 +981,17 @@ export async function publishDocs({
         context.logger.debug(
             `Memory after resolve: RSS=${(resolveMemory.rss / 1024 / 1024).toFixed(2)}MB, Heap=${(resolveMemory.heapUsed / 1024 / 1024).toFixed(2)}MB`
         );
+
+        // A site whose navigation renders no page — no markdown, and APIs with no endpoints, webhooks,
+        // channels or type pages (a spec Fern could not turn into endpoints is the usual cause) — would
+        // serve only its 404 page, so it is refused here rather than published.
+        if (pageCount === 0 && countNavigationPages(docsDefinition.config.root) === 0) {
+            await dynamicIrWorkerPool?.terminate();
+            await Promise.allSettled(startedDynamicIRs);
+            return context.failAndThrow(emptyDocsSiteMessage({ apiWorkspaceCount }), undefined, {
+                code: apiWorkspaceCount > 0 ? CliError.Code.ValidationError : CliError.Code.ConfigError
+            });
+        }
 
         // A guest token cannot read the drop site's published pages from FDR (it only gets
         // the publish routes), so the comparison would always be skipped with a confusing
