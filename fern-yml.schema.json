@@ -3479,6 +3479,7 @@
               "type": "string",
               "enum": [
                 "header",
+                "header-tabs",
                 "sidebar"
               ]
             },

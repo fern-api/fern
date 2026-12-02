@@ -1,0 +1,3 @@
+- summary: |
+    Add `header-tabs` to `layout.switcher-placement` in docs.yml. It places the product and version switchers on the header tabs row instead of beside the logo, and falls back to the header when no tabs row renders.
+  type: feat

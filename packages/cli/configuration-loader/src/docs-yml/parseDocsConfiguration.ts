@@ -757,7 +757,12 @@ function convertLayoutConfig(
                 : layout.searchbarPlacement === "header-tabs"
                   ? "HEADER_TABS"
                   : "SIDEBAR",
-        switcherPlacement: !layout.switcherPlacement || layout.switcherPlacement === "header" ? "HEADER" : "SIDEBAR",
+        switcherPlacement:
+            layout.switcherPlacement === "sidebar"
+                ? "SIDEBAR"
+                : layout.switcherPlacement === "header-tabs"
+                  ? "HEADER_TABS"
+                  : "HEADER",
         tabsPlacement: resolvedTabsPlacement ?? (layout.tabsPlacement === "header" ? "HEADER" : "SIDEBAR"),
         contentAlignment: layout.contentAlignment === "left" ? "LEFT" : "CENTER",
         headerPosition: layout.headerPosition === "static" ? "ABSOLUTE" : "FIXED",
