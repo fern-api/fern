@@ -1,7 +1,6 @@
 import { FernGuestToken, getOrCreateGuestSession, getToken } from "@fern-api/auth";
 import { dirname } from "@fern-api/fs-utils";
 import { Project } from "@fern-api/project-loader";
-import { CliError, InstructionsTopic } from "@fern-api/task-context";
 import chalk from "chalk";
 
 import { CliContext } from "../../cli-context/CliContext.js";
@@ -62,15 +61,12 @@ export async function resolveGuestProject({
 }): Promise<{ project: Project; token: FernGuestToken }> {
     const existingToken = await getToken();
     if (existingToken != null) {
-        cliContext.failAndThrow(
+        cliContext.logger.info(
             existingToken.type === "organization"
-                ? "--guest cannot be combined with FERN_TOKEN. Unset it to continue as a guest, or drop --guest to use the token."
-                : "--guest cannot be combined with a saved login. Run 'fern logout' to continue as a guest, or drop --guest to use your account.",
-            undefined,
-            { code: CliError.Code.ConfigError, instructionsTopic: InstructionsTopic.NewSite }
+                ? "Running as a guest: FERN_TOKEN is not used for this run. Drop --guest to generate with it."
+                : "Running as a guest: your saved login is not used for this run. Drop --guest to generate with your account."
         );
     }
-
     cliContext.setGuestStage("session");
     const { token, reused } = await cliContext.runTask((context) =>
         getOrCreateGuestSession({
