@@ -33,8 +33,8 @@ describe("countApiOperations", () => {
 
 describe("emptyDocsSiteMessage", () => {
     it("blames the spec when there is an API, and the navigation when there is none", () => {
-        expect(emptyDocsSiteMessage({ apiWorkspaceCount: 1 })).toContain("its API definition has any endpoints");
-        expect(emptyDocsSiteMessage({ apiWorkspaceCount: 2 })).toContain("none of its API definitions");
+        expect(emptyDocsSiteMessage({ apiWorkspaceCount: 1 })).toContain("its API definition has no endpoints, webhooks or channels");
+        expect(emptyDocsSiteMessage({ apiWorkspaceCount: 2 })).toContain("none of its API definitions has any endpoints");
         expect(emptyDocsSiteMessage({ apiWorkspaceCount: 0 })).toContain("no pages and no API");
     });
 });

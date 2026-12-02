@@ -24,5 +24,9 @@ export function emptyDocsSiteMessage({ apiWorkspaceCount }: { apiWorkspaceCount:
     if (apiWorkspaceCount === 0) {
         return `${lead} and no API. Add pages to docs.yml's navigation, or an \`api\` section that points at an API definition.`;
     }
-    return `${lead}, and ${apiWorkspaceCount === 1 ? "its API definition" : "none of its API definitions"} has any endpoints, webhooks or channels Fern can document. Check that the spec lists operations under \`paths\` (or channels), that \`x-fern-ignore\`/audiences do not hide all of them, and that the spec parses without errors.`;
+    const apis =
+        apiWorkspaceCount === 1
+            ? "its API definition has no endpoints, webhooks or channels"
+            : "none of its API definitions has any endpoints, webhooks or channels";
+    return `${lead}, and ${apis} Fern can document. Check that the spec lists operations under \`paths\` (or channels), that \`x-fern-ignore\`/audiences do not hide all of them, and that the spec parses without errors.`;
 }
