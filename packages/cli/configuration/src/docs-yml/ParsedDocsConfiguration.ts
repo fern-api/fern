@@ -117,6 +117,7 @@ export interface ParsedDocsConfiguration {
     llmsTxtFile: AbsoluteFilePath | undefined;
     llmsFullTxtFile: AbsoluteFilePath | undefined;
     robotsTxtFile: AbsoluteFilePath | undefined;
+    securityTxtFile: AbsoluteFilePath | undefined;
     languages: string[] | undefined;
     translations: TranslationConfig[] | undefined;
     defaultLanguage: CjsFdrSdk.docs.v1.commons.ProgrammingLanguage | undefined;

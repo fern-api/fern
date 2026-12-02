@@ -28,4 +28,9 @@ export interface AgentsConfig {
      * its internal `/api/fern-docs/` routes so they are excluded from crawler indexing.
      */
     robotsTxt?: string;
+    /**
+     * Relative filepath to a custom `security.txt` file (RFC 9116) that Fern should host at
+     * `/.well-known/security.txt`, replacing Fern's default, which lists Fern's security contact.
+     */
+    securityTxt?: string;
 }

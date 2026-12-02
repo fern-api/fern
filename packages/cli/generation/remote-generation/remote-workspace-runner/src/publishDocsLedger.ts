@@ -115,7 +115,8 @@ function jsonBlobRef(value: unknown): { ref: BlobRef; hash: string; buf: Buffer 
 const WELL_KNOWN_AGENT_FILE_PATHS = {
     robotsTxt: "robots.txt",
     llmsTxt: "llms.txt",
-    llmsFullTxt: "llms-full.txt"
+    llmsFullTxt: "llms-full.txt",
+    securityTxt: ".well-known/security.txt"
 } as const;
 
 export function aliasWellKnownAgentFiles({
@@ -132,7 +133,10 @@ export function aliasWellKnownAgentFiles({
     }
     let aliased: Record<string, FileManifestEntry> | undefined;
     for (const [key, wellKnownPath] of Object.entries(WELL_KNOWN_AGENT_FILE_PATHS)) {
-        const fileId = agents[key as keyof typeof WELL_KNOWN_AGENT_FILE_PATHS];
+        // `securityTxt` is not in the published fdr-sdk `AgentsConfig` type yet.
+        const fileId = (agents as Partial<Record<keyof typeof WELL_KNOWN_AGENT_FILE_PATHS, string>>)[
+            key as keyof typeof WELL_KNOWN_AGENT_FILE_PATHS
+        ];
         if (fileId == null) {
             continue;
         }
@@ -143,7 +147,7 @@ export function aliasWellKnownAgentFiles({
         }
         // The explicitly configured file wins over any unrelated asset already at the well-known path.
         aliased ??= { ...fileManifest };
-        aliased[wellKnownPath] = { ...entry, filename: wellKnownPath };
+        aliased[wellKnownPath] = { ...entry, filename: wellKnownPath.slice(wellKnownPath.lastIndexOf("/") + 1) };
     }
     return aliased ?? fileManifest;
 }
