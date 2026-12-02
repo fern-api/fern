@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.237.0
+  changelogEntry:
+    - summary: |
+        Add `header-tabs` to `layout.switcher-placement` in docs.yml. It places the product and version switchers on the header tabs row instead of beside the logo, and falls back to the header when no tabs row renders.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
 - version: 5.236.0
   changelogEntry:
     - summary: |
