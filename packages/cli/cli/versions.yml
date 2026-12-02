@@ -1,4 +1,15 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.236.0
+  changelogEntry:
+    - summary: |
+        Bumps `@postman/sdk-config` to 0.28.0. The SDK Config `cli` config now accepts
+        `specUrls`, a map from a spec label to the HTTP(S) address where that spec is
+        published, which a generated CLI uses for its `spec` command. Previously the key was
+        rejected during SDK Config validation. For the local `cli` target, `specUrls` is
+        rejected with a clear error, since the Fern CLI generator has no `spec` command.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
 - version: 5.235.1
   changelogEntry:
     - summary: |
