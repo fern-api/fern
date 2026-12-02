@@ -269,11 +269,17 @@ async function createSpec({
             spec.overlays?.[0] == null ? undefined : resolveTransformPath(spec.overlays[0], sourceDirectory),
         namespace: spec.namespace,
         settings: getImportSettings(sdkConfig, spec),
+        settingsOverrides: getImportSettingsOverrides(spec),
         source: {
             type: spec.type === "asyncapi" ? "asyncapi" : "openapi",
             file: absoluteFilepath
         }
     };
+}
+
+function getImportSettingsOverrides(spec: SdkConfigV1SourceSpec): Partial<OpenAPISettings> | undefined {
+    const respectPerSpecBasePath = spec.apiImportSettings?.respectPerSpecBasePath;
+    return respectPerSpecBasePath == null ? undefined : { respectPerSpecBasePath };
 }
 
 /**

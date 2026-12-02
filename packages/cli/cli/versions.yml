@@ -1,4 +1,29 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.235.0
+  changelogEntry:
+    - summary: |
+        A `--guest` run's telemetry carries the config it was built from — docs.yml for `fern generate --docs`,
+        generators.yml for an SDK — with secret values, paths and emails taken out and the text bounded, so the
+        guest session's record shows what it was built from.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.234.0
+  changelogEntry:
+    - summary: |
+        Add `layout.dev-portal-placement` (`header`, `sidebar`, `tabs` or `hidden`) and
+        `layout.dev-portal-path` to docs.yml, to choose where the link to the developer
+        portal is shown and the path the portal is served at.
+      type: feat
+  createdAt: "2026-12-01"
+  irVersion: 67
+- version: 5.233.1
+  changelogEntry:
+    - summary: |
+        Preserve `respect-per-spec-base-path` when migrating or generating SDK Config projects so each OpenAPI document can retain its legacy Fern base-path behavior.
+      type: fix
+  createdAt: "2026-12-01"
+  irVersion: 67
 - version: 5.233.0
   changelogEntry:
     - summary: |

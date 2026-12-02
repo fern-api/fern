@@ -49,6 +49,7 @@ export * from "./ContentAlignment.js";
 export * from "./CssConfig.js";
 export * from "./CustomDomain.js";
 export * from "./CustomPageAction.js";
+export * from "./DevPortalPlacement.js";
 export * from "./DocsConfiguration.js";
 export * from "./DocsInstance.js";
 export * from "./DocsSettingsConfig.js";

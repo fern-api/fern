@@ -802,6 +802,7 @@ function projectFernApiImportSettings(
         objectQueryParameters: settings.objectQueryParameters,
         typeDatesAsStrings: settings.typeDatesAsStrings,
         groupMultiApiEnvironments: settings.groupMultiApiEnvironments,
+        respectPerSpecBasePath: settings.respectPerSpecBasePath,
         ignoreTags: settings.ignoreTags,
         disambiguateRequestNames: settings.disambiguateRequestNames,
         respectReadonlySchemas: settings.respectReadonlySchemas,
@@ -859,6 +860,11 @@ function projectRawApiImportSettings(
             ? {}
             : {
                   groupMultiApiEnvironments: settings["group-multi-api-environments"]
+              }),
+        ...(settings["respect-per-spec-base-path"] == null
+            ? {}
+            : {
+                  respectPerSpecBasePath: settings["respect-per-spec-base-path"]
               }),
         ...(settings["ignore-tags"] == null ? {} : { ignoreTags: settings["ignore-tags"] }),
         ...(settings["disambiguate-request-names"] == null

@@ -51,8 +51,7 @@ keeps the generator's default, and a debug note lists them:
 | `rootGroup` | None |
 
 `generation.language.cli.specUrls` is rejected: the Fern CLI generator has no `spec` command, so it cannot honor the
-setting. Use hosted generation for it. The `respectPerSpecBasePath` import setting, at root or on a spec, is written as
-`respect-per-spec-base-path`.
+setting. Use hosted generation for it.
 
 Browser login (an OAuth authorization-code flow) maps to `type: authorization-code` with the flow's public
 `clientId` as `client-id`. Without `clientId` the flow is rejected, as Fern's validator requires it. The scheme's

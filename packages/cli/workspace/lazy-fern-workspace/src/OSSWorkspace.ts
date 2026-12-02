@@ -870,6 +870,10 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                 const absoluteFilepathToOverlays = spec.overlays
                     ? join(this.absoluteFilePath, toRelativePath(spec.overlays, "overlays"))
                     : undefined;
+                const settingsOverrides = mergeApiAndSpecSettings(
+                    this.generatorsConfiguration?.api?.settings ?? parseOpenApiDefinitionSettingsSchema(undefined),
+                    parseOpenApiDefinitionSettingsSchema(spec.settings)
+                );
 
                 // Create a minimal OpenAPI spec with default settings
                 const openApiSpec: OpenAPISpec = {
@@ -878,12 +882,12 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                     absoluteFilepathToOverrides,
                     absoluteFilepathToOverlays,
                     settings: getOpenAPISettings({
-                        options: mergeApiAndSpecSettings(
-                            this.generatorsConfiguration?.api?.settings ??
-                                parseOpenApiDefinitionSettingsSchema(undefined),
-                            parseOpenApiDefinitionSettingsSchema(spec.settings)
-                        )
+                        options: settingsOverrides
                     }),
+                    settingsOverrides:
+                        settingsOverrides.respectPerSpecBasePath == null
+                            ? undefined
+                            : { respectPerSpecBasePath: settingsOverrides.respectPerSpecBasePath },
                     source: {
                         type: "openapi",
                         file: absoluteFilepath

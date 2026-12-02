@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describeClaimLink, resolveGuestProject } from "../resolveGuestProject.js";
+import { describeClaimLink, reportGuestConfig, resolveGuestProject } from "../resolveGuestProject.js";
 import { createTestCliContext, createTestProject, type TestProject } from "./commandHarness.js";
 
 const auth = vi.hoisted(() => ({
@@ -31,6 +31,71 @@ const GUEST_TOKEN = {
     expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
 };
 
+describe("reportGuestConfig", () => {
+    let testProject: TestProject;
+
+    afterEach(async () => {
+        await testProject?.cleanup();
+    });
+
+    it("puts the redacted generators.yml on an SDK run's telemetry", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "openapi/openapi.yml": OPENAPI,
+            "generators.yml":
+                "api:\n  specs:\n    - openapi: openapi/openapi.yml\ngroups:\n  go:\n    generators:\n      - name: fernapi/fern-go-sdk\n        version: 1.71.0\n        output:\n          location: npm\n          package-name: acme-sdk\n          token: npm_secret_value\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext });
+
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "generators.yml",
+            text: "api:\n  specs:\n    - openapi: openapi/openapi.yml\ngroups:\n  go:\n    generators:\n      - name: fernapi/fern-go-sdk\n        version: 1.71.0\n        output:\n          location: npm\n          package-name: acme-sdk\n          token: [redacted]",
+            truncated: false
+        });
+    });
+
+    it("puts the sdk-config.yml beside generators.yml on an SDK run's telemetry too", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "openapi/openapi.yml": OPENAPI,
+            "generators.yml": "api:\n  specs:\n    - openapi: openapi/openapi.yml\n",
+            "sdk-config.yml": "targets:\n  - language: typescript\n    output:\n      token: npm_secret_value\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext });
+
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "generators.yml, sdk-config.yml",
+            text: "# generators.yml\napi:\n  specs:\n    - openapi: openapi/openapi.yml\n\n# sdk-config.yml\ntargets:\n  - language: typescript\n    output:\n      token: [redacted]",
+            truncated: false
+        });
+    });
+
+    it("puts docs.yml on a docs run's telemetry, and nothing when the project has no docs", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "docs.yml":
+                "instances:\n  - url: acme.docs.buildwithfern.com\nnavigation:\n  - page: Home\n    path: index.md\n",
+            "index.md": "# Hi\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "docs", cliContext });
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "docs.yml",
+            text: "instances:\n  - url: acme.docs.buildwithfern.com\nnavigation:\n  - page: Home\n    path: index.md",
+            truncated: false
+        });
+
+        const sdk = createTestCliContext();
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext: sdk.cliContext });
+        expect(sdk.cliContext.setGuestConfigTelemetry).not.toHaveBeenCalled();
+    });
+});
+
 describe("resolveGuestProject", () => {
     let testProject: TestProject;
 
@@ -48,23 +113,28 @@ describe("resolveGuestProject", () => {
         await testProject.cleanup();
     });
 
-    it("refuses to run as a guest while FERN_TOKEN is set", async () => {
+    it("runs as a guest while FERN_TOKEN is set, saying the token is not used", async () => {
         auth.getToken.mockResolvedValue({ type: "organization", value: "fern_org_token" });
+        auth.getOrCreateGuestSession.mockResolvedValue({ token: GUEST_TOKEN, reused: false });
         const { cliContext, logged } = createTestCliContext();
 
-        // The harness's failAndThrow logs the message and aborts the task.
-        await expect(resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" })).rejects.toThrow();
-        expect(logged("--guest cannot be combined with FERN_TOKEN")).toBe(true);
-        expect(auth.getOrCreateGuestSession).not.toHaveBeenCalled();
+        const resolved = await resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" });
+
+        expect(resolved.token).toBe(GUEST_TOKEN);
+        expect(logged("Running as a guest: FERN_TOKEN is not used for this run")).toBe(true);
+        expect(auth.getOrCreateGuestSession).toHaveBeenCalledTimes(1);
     });
 
-    it("refuses to run as a guest while a login is saved", async () => {
+    it("runs as a guest while a login is saved, saying the login is not used", async () => {
         auth.getToken.mockResolvedValue({ type: "user", value: "user-jwt" });
+        auth.getOrCreateGuestSession.mockResolvedValue({ token: GUEST_TOKEN, reused: false });
         const { cliContext, logged } = createTestCliContext();
 
-        await expect(resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" })).rejects.toThrow();
-        expect(logged("--guest cannot be combined with a saved login")).toBe(true);
-        expect(auth.getOrCreateGuestSession).not.toHaveBeenCalled();
+        const resolved = await resolveGuestProject({ project: testProject.project, cliContext, work: "sdk" });
+
+        expect(resolved.token).toBe(GUEST_TOKEN);
+        expect(logged("Running as a guest: your saved login is not used for this run")).toBe(true);
+        expect(auth.getOrCreateGuestSession).toHaveBeenCalledTimes(1);
     });
 
     it("swaps the organization for the guest org for this run, keeps the configured one for naming, and prints the claim link", async () => {

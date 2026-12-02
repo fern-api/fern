@@ -7051,6 +7051,15 @@
         "sidebar"
       ]
     },
+    "docs.DevPortalPlacement": {
+      "type": "string",
+      "enum": [
+        "header",
+        "sidebar",
+        "tabs",
+        "hidden"
+      ]
+    },
     "docs.ContentAlignment": {
       "type": "string",
       "enum": [
@@ -7225,6 +7234,28 @@
             }
           ],
           "description": "Set the placement of the version and language switcher\n\n@default: `header`\n\nNote: this setting is ignored when `disable-header` is set to true."
+        },
+        "dev-portal-placement": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.DevPortalPlacement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set where the link to the developer portal is shown. The link only appears on\nsites that have the developer portal turned on.\n\n@default: `header`\n\nNote: `tabs` falls back to `header` on a site with no tabs, and `header` falls\nback to `sidebar` when `disable-header` is set to true."
+        },
+        "dev-portal-path": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The path the developer portal is served at, relative to the site's base path.\nA docs page at the same path takes priority over the portal.\n\n@default: `/developer-portal`"
         },
         "content-alignment": {
           "oneOf": [

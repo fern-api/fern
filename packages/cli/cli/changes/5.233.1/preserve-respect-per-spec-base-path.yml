@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Preserve `respect-per-spec-base-path` when migrating or generating SDK Config projects so each OpenAPI document can retain its legacy Fern base-path behavior.
+  type: fix

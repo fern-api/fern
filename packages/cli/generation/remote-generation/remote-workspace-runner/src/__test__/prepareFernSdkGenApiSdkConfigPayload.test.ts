@@ -222,6 +222,7 @@ describe("prepareFernSdkGenApiSdkConfigPayload", () => {
             undiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
+            respectPerSpecBasePath: true,
             asyncApiMessageNaming: "v2" as const
         };
         const payload = prepareFernSdkGenApiSdkConfigPayload({

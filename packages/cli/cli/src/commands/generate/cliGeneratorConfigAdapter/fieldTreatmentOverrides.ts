@@ -198,12 +198,6 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
             { treatment: "Map", note: "`infer-discriminated-union-base-properties` in the spec and root `settings`." }
         ])
     ),
-    ...Object.fromEntries(
-        ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
-            `${prefix}.respectPerSpecBasePath`,
-            { treatment: "Map", note: "`respect-per-spec-base-path` in the spec and root `settings`." }
-        ])
-    ),
     "generation.language.cli.specUrls.*": {
         treatment: "Reject",
         note: "Not written: the Fern CLI generator has no `spec` command. Use hosted generation for `specUrls`."

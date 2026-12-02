@@ -293,6 +293,57 @@ targets:
         }
     });
 
+    it("lets an omitted per-spec base-path setting inherit the SDK Config source default", async () => {
+        const sdkConfig = await loadFixture(`
+schemaVersion: sdk-config/v1
+sdkName: Sample SDK
+source:
+  apiImportSettings:
+    respectPerSpecBasePath: true
+  specs:
+    - id: movies
+      type: openapi
+      path: ./movies.yml
+      apiImportSettings:
+        respectPerSpecBasePath: false
+    - id: actors
+      type: openapi
+      path: ./actors.yml
+targets:
+  - language: typescript
+    output:
+      delivery: files
+`);
+        const built = build(sdkConfig, {
+            rawSpecsManifest: {
+                specs: [
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/movies.yml",
+                        apiImportSettings: { respectPerSpecBasePath: false }
+                    },
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/actors.yml"
+                    }
+                ]
+            }
+        });
+
+        expect(built.success).toBe(true);
+        if (built.success) {
+            expect(built.sdkConfigIr.source.apiImportSettings).toEqual({ respectPerSpecBasePath: true });
+            expect(built.sdkConfigIr.source.specs).toEqual([
+                {
+                    specUrl: "/fern/specs/movies.yml",
+                    specType: "openapi",
+                    apiImportSettings: { respectPerSpecBasePath: false }
+                },
+                { specUrl: "/fern/specs/actors.yml", specType: "openapi" }
+            ]);
+        }
+    });
+
     // `docs` merges key by key, the same as `client` and `package`. Replacing the root wholesale
     // would make setting one target-level docs key silently drop every root-level one.
     it("merges a target's docs over the root rather than replacing it", async () => {
