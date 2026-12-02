@@ -46,7 +46,24 @@ describe("valid-security-txt", () => {
     it("errors on a Contact that is not a URI", () => {
         const violations = validate("Contact: security@example.com\nExpires: 2026-12-31T00:00:00Z\n");
         expect(violations).toHaveLength(1);
-        expect(violations[0]?.message).toContain("mailto:");
+        expect(violations[0]?.message).toContain("must be a URI");
+    });
+
+    it("accepts other URI schemes and rejects http and hostless https contacts", () => {
+        expect(validate("Contact: sip:security@example.com\nExpires: 2026-12-31T00:00:00Z\n")).toEqual([]);
+        expect(validate("Contact: http://example.com/report\nExpires: 2026-12-31T00:00:00Z\n")).toHaveLength(1);
+        expect(validate("Contact: https:///\nExpires: 2026-12-31T00:00:00Z\n")).toHaveLength(1);
+    });
+
+    it("does not count a field with a space before the colon", () => {
+        const violations = validate("Contact : mailto:security@example.com\nExpires : 2026-12-31T00:00:00Z\n");
+        expect(violations.map((v) => v.severity)).toEqual(["error", "error"]);
+    });
+
+    it("errors on an Expires day that does not exist", () => {
+        const violations = validate("Contact: mailto:security@example.com\nExpires: 2026-02-30T00:00:00Z\n");
+        expect(violations).toHaveLength(1);
+        expect(violations[0]?.message).toContain("date and time");
     });
 
     it("errors on a malformed, repeated or past Expires", () => {

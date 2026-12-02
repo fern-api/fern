@@ -6,9 +6,12 @@ import { Rule, RuleViolation } from "../../Rule.js";
 const NODE_PATH = ["agents", "security-txt"];
 const EXPIRES_WARNING_WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CONTACT_URI = /^(mailto:\S+@\S+|https:\/\/\S+|tel:\S+)$/i;
+// RFC 9116: any URI (mailto:, tel:, sip:, ...), but a web contact must be https with a host.
+const URI = /^[a-z][a-z0-9+.-]*:\S+$/i;
+const WEB_URI = /^https?:/i;
+const HTTPS_URI_WITH_HOST = /^https:\/\/[^\s/?#]+/i;
 // RFC 3339 date-time, as RFC 9116 requires for `Expires`.
-const RFC_3339_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i;
+const RFC_3339_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i;
 const PGP_SIGNATURE_HEADER = "-----BEGIN PGP SIGNATURE-----";
 
 /**
@@ -52,7 +55,8 @@ export function validateSecurityTxt(content: string, now: Date): RuleViolation[]
         if (line === "" || line.startsWith("#") || line.startsWith("-----") || separator === -1) {
             continue;
         }
-        const name = line.slice(0, separator).trim().toLowerCase();
+        // RFC 9116 puts the colon right after the name, so `Contact :` is not a Contact field.
+        const name = line.slice(0, separator).toLowerCase();
         const value = line.slice(separator + 1).trim();
         if (name === "contact") {
             contacts.push(value);
@@ -69,10 +73,10 @@ export function validateSecurityTxt(content: string, now: Date): RuleViolation[]
         });
     }
     for (const contact of contacts) {
-        if (!CONTACT_URI.test(contact)) {
+        if (!isContactUri(contact)) {
             violations.push({
                 severity: "error",
-                message: `security.txt Contact "${contact}" must be a URI starting with mailto:, https:// or tel:.`
+                message: `security.txt Contact "${contact}" must be a URI such as mailto:security@example.com, https://example.com/report or tel:+1-201-555-0123.`
             });
         }
     }
@@ -86,8 +90,8 @@ export function validateSecurityTxt(content: string, now: Date): RuleViolation[]
     } else if (expires.length > 1) {
         violations.push({ severity: "error", message: "security.txt must have exactly one Expires field." });
     } else {
-        const expiresAt = Date.parse(expiry);
-        if (!RFC_3339_DATE_TIME.test(expiry) || Number.isNaN(expiresAt)) {
+        const expiresAt = parseRfc3339(expiry);
+        if (expiresAt == null) {
             violations.push({
                 severity: "error",
                 message: `security.txt Expires "${expiry}" must be a date and time such as 2030-01-01T00:00:00Z.`
@@ -106,4 +110,22 @@ export function validateSecurityTxt(content: string, now: Date): RuleViolation[]
     }
 
     return violations;
+}
+
+function isContactUri(value: string): boolean {
+    return WEB_URI.test(value) ? HTTPS_URI_WITH_HOST.test(value) : URI.test(value);
+}
+
+function parseRfc3339(value: string): number | undefined {
+    const match = RFC_3339_DATE_TIME.exec(value);
+    const timestamp = Date.parse(value);
+    if (match == null || Number.isNaN(timestamp)) {
+        return undefined;
+    }
+    // Date.parse rolls an impossible day (February 30) into the next month.
+    const [, year, month, day] = match;
+    const calendarDay = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return calendarDay.getUTCMonth() === Number(month) - 1 && calendarDay.getUTCDate() === Number(day)
+        ? timestamp
+        : undefined;
 }
