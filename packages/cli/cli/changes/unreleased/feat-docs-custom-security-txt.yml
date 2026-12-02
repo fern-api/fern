@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add support for a custom `security.txt` file in `docs.yml`. Set `agents.security-txt` to a relative
+    filepath and Fern serves it at `/.well-known/security.txt` in place of Fern's default security contact.
+  type: feat

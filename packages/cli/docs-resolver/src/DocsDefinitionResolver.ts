@@ -1256,12 +1256,14 @@ export class DocsDefinitionResolver {
                 this.parsedDocsConfig.llmsTxtFile != null ||
                 this.parsedDocsConfig.llmsFullTxtFile != null ||
                 this.parsedDocsConfig.robotsTxtFile != null ||
+                this.parsedDocsConfig.securityTxtFile != null ||
                 this.parsedDocsConfig.experimental?.robotsTxtOnInstanceUrl === true
                     ? ({
                           ...this.parsedDocsConfig.agents,
                           llmsTxt: this.getFileId(this.parsedDocsConfig.llmsTxtFile),
                           llmsFullTxt: this.getFileId(this.parsedDocsConfig.llmsFullTxtFile),
                           robotsTxt: this.getFileId(this.parsedDocsConfig.robotsTxtFile),
+                          securityTxt: this.getFileId(this.parsedDocsConfig.securityTxtFile),
                           robotsTxtOnInstanceUrl: this.parsedDocsConfig.experimental?.robotsTxtOnInstanceUrl
                       } as DocsV1Write.DocsConfig["agents"])
                     : undefined,

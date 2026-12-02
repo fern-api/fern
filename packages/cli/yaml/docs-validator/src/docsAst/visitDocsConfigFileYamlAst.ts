@@ -273,6 +273,15 @@ export async function visitDocsConfigFileYamlAst({
                     willBeUploaded: true
                 });
             }
+            if (agents?.securityTxt != null) {
+                await visitFilepath({
+                    absoluteFilepathToConfiguration,
+                    rawUnresolvedFilepath: agents.securityTxt,
+                    visitor,
+                    nodePath: ["agents", "security-txt"],
+                    willBeUploaded: true
+                });
+            }
             if (agents?.llmsFullTxt != null) {
                 await visitFilepath({
                     absoluteFilepathToConfiguration,

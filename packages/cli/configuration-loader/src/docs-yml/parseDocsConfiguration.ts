@@ -170,6 +170,11 @@ export async function parseDocsConfiguration({
         absoluteFilepathToDocsConfig
     });
 
+    const securityTxtFilePromise = parseTextFile({
+        rawPath: agents?.securityTxt,
+        absoluteFilepathToDocsConfig
+    });
+
     const defaultLocale =
         rawDocsConfiguration.translations
             ?.map((t) => docsYml.DocsYmlSchemas.normalizeTranslationConfig(t))
@@ -206,6 +211,7 @@ export async function parseDocsConfiguration({
         llmsTxtFile,
         llmsFullTxtFile,
         robotsTxtFile,
+        securityTxtFile,
         translationPages,
         translationNavigationOverlays
     ] = await Promise.all([
@@ -220,6 +226,7 @@ export async function parseDocsConfiguration({
         llmsTxtFilePromise,
         llmsFullTxtFilePromise,
         robotsTxtFilePromise,
+        securityTxtFilePromise,
         translationPagesPromise,
         translationNavigationOverlaysPromise
     ]);
@@ -292,6 +299,7 @@ export async function parseDocsConfiguration({
         llmsTxtFile,
         llmsFullTxtFile,
         robotsTxtFile,
+        securityTxtFile,
         theme: resolvedTheme,
         globalTheme: rawDocsConfiguration.globalTheme,
         analyticsConfig: {

@@ -12,6 +12,7 @@ export const AgentsConfig: core.serialization.ObjectSchema<serializers.AgentsCon
         llmsTxt: core.serialization.property("llms-txt", core.serialization.string().optional()),
         llmsFullTxt: core.serialization.property("llms-full-txt", core.serialization.string().optional()),
         robotsTxt: core.serialization.property("robots-txt", core.serialization.string().optional()),
+        securityTxt: core.serialization.property("security-txt", core.serialization.string().optional()),
     });
 
 export declare namespace AgentsConfig {
@@ -21,5 +22,6 @@ export declare namespace AgentsConfig {
         "llms-txt"?: string | null;
         "llms-full-txt"?: string | null;
         "robots-txt"?: string | null;
+        "security-txt"?: string | null;
     }
 }

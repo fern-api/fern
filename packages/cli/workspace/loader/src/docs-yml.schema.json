@@ -5925,6 +5925,17 @@
             }
           ],
           "description": "Relative filepath to a custom `robots.txt` file that Fern should host at `/robots.txt`,\noverriding the auto-generated version. Fern automatically appends a rule to disallow\nits internal `/api/fern-docs/` routes so they are excluded from crawler indexing."
+        },
+        "security-txt": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative filepath to a custom `security.txt` file (RFC 9116) that Fern should host at\n`/.well-known/security.txt`, replacing Fern's default, which lists Fern's security contact."
         }
       },
       "additionalProperties": false
