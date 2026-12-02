@@ -198,6 +198,10 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
             { treatment: "Map", note: "`infer-discriminated-union-base-properties` in the spec and root `settings`." }
         ])
     ),
+    "generation.language.cli.specUrls.*": {
+        treatment: "Reject",
+        note: "Not written: the Fern CLI generator has no `spec` command. Use hosted generation for `specUrls`."
+    },
     "source.specs[].origin": {
         treatment: "Reject",
         note: "Protobuf sources are not supported by the cli target yet; the expansion rejects them first."

@@ -195,6 +195,19 @@ describe("mapper with classification", () => {
         expect(result.generatorsYml).toEqual({});
     });
 
+    it("rejects generation.language.cli.specUrls, which the Fern CLI generator cannot honor", () => {
+        const result = mapSdkConfigToGeneratorsYml(
+            cliIr({
+                generation: { language: { cli: { specUrls: { main: "https://api.example.com/openapi.json" } } } }
+            }),
+            INPUT
+        );
+        expect(codes(result.diagnostics)).toEqual([
+            "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.specUrls.main"
+        ]);
+        expect(result.generatorsYml).toEqual({});
+    });
+
     it("reports warnings from the table and still maps", () => {
         const result = mapSdkConfigToGeneratorsYml(cliIr({ client: { timeoutMs: 5000 } }), INPUT);
         expect(codes(result.diagnostics)).toEqual(["warning CLI_TARGET_IGNORED_FIELD client.timeoutMs"]);
