@@ -84,7 +84,7 @@ import {
     type SdkGenSnippets
 } from "./attachSdkGenSnippets.js";
 import { shouldMergeThemeServerSide } from "./compileGlobalTheme.js";
-import { countApiOperations, emptyDocsSiteMessage } from "./countApiOperations.js";
+import { countNavigationPages, emptyDocsSiteMessage } from "./countNavigationPages.js";
 import { findCustomDomainBlockedMessage, formatCustomDomainRoutingNotice } from "./customDomainRoutingNotice.js";
 import { getDocsDeployMode } from "./docsDeployMode.js";
 import { buildDocsSourceArchive, findFernRoot } from "./docsSourceArchive.js";
@@ -550,8 +550,6 @@ export async function publishDocs({
          * definition (via the resolver) and, after resolve, for each locale's translated
          * definition.
          */
-        // Operations the registered APIs give the site, so a site with no pages and none of these is refused.
-        let apiOperationCount = 0;
         const registerApiToFdr: RegisterApiFn = async ({
             ir,
             snippetsConfig,
@@ -562,7 +560,6 @@ export async function publishDocs({
             graphqlTypes,
             showScopes
         }) => {
-            apiOperationCount += countApiOperations(ir) + Object.keys(graphqlOperations ?? {}).length;
             // apiName (docs.yml folder name) becomes the FDR API identifier, so users can
             // reference APIs by their folder name in docs components.
             // The snippets sdk-gen saved with the builds of the SDKs docs.yml names become code samples in the
@@ -985,9 +982,10 @@ export async function publishDocs({
             `Memory after resolve: RSS=${(resolveMemory.rss / 1024 / 1024).toFixed(2)}MB, Heap=${(resolveMemory.heapUsed / 1024 / 1024).toFixed(2)}MB`
         );
 
-        // A site with no pages and no API operations would serve only its 404 page (a spec Fern could not
-        // turn into endpoints is the usual cause), so it is refused here rather than published.
-        if (pageCount === 0 && apiOperationCount === 0) {
+        // A site whose navigation renders no page — no markdown, and APIs with no endpoints, webhooks,
+        // channels or type pages (a spec Fern could not turn into endpoints is the usual cause) — would
+        // serve only its 404 page, so it is refused here rather than published.
+        if (pageCount === 0 && countNavigationPages(docsDefinition.config.root) === 0) {
             await dynamicIrWorkerPool?.terminate();
             await Promise.allSettled(startedDynamicIRs);
             return context.failAndThrow(emptyDocsSiteMessage({ apiWorkspaceCount }), undefined, {
