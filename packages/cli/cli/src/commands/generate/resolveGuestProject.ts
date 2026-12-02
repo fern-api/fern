@@ -1,9 +1,13 @@
 import { FernGuestToken, getOrCreateGuestSession, getToken } from "@fern-api/auth";
-import { dirname } from "@fern-api/fs-utils";
+import { SDK_CONFIG_FILENAME } from "@fern-api/configuration-loader";
+import { AbsoluteFilePath, dirname, doesPathExist, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { Project } from "@fern-api/project-loader";
 import chalk from "chalk";
+import { readFile } from "fs/promises";
+import { relative } from "path";
 
 import { CliContext } from "../../cli-context/CliContext.js";
+import { redactConfigText } from "../../telemetry/redactFailureMessage.js";
 
 /**
  * `--guest`: swap the project's organization for the guest session's `guest-<id>` org for this run and return the
@@ -84,6 +88,7 @@ export async function resolveGuestProject({
         reused
     });
     cliContext.setGuestStage("generate");
+    await reportGuestConfig({ project, work, cliContext });
 
     const verb = reused ? "Reusing" : newSession ? "Started a new (--new-session)" : "Started";
     cliContext.logger.info(
@@ -119,4 +124,68 @@ export async function resolveGuestProject({
 function formatMinutes(ms: number): string {
     const minutes = Math.max(1, Math.ceil(ms / 60_000));
     return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+/** The config files a `--guest` run reads: docs.yml for docs, each API workspace's generators.yml for an SDK. */
+/**
+ * The files an SDK run reads its targets from: each API's generators.yml and the sdk-config.yml beside it, and an
+ * SDK Config-only workspace's sdk-config.yml; for docs, docs.yml.
+ */
+async function guestConfigPaths(project: Project, work: GuestWork): Promise<AbsoluteFilePath[]> {
+    if (work === "docs") {
+        return project.docsWorkspaces != null ? [project.docsWorkspaces.absoluteFilepathToDocsConfig] : [];
+    }
+    const paths = new Set<AbsoluteFilePath>();
+    for (const workspace of project.apiWorkspaces) {
+        const generatorsYml = workspace.generatorsConfiguration?.absolutePathToConfiguration;
+        if (generatorsYml != null) {
+            paths.add(generatorsYml);
+        }
+    }
+    for (const owner of [...project.apiWorkspaces, ...(project.sdkConfigWorkspaces ?? [])]) {
+        const sdkConfig = join(owner.absoluteFilePath, RelativeFilePath.of(SDK_CONFIG_FILENAME));
+        if (await doesPathExist(sdkConfig)) {
+            paths.add(sdkConfig);
+        }
+    }
+    return [...paths];
+}
+
+/**
+ * Put the config the run was built from on its telemetry, redacted (secret values, paths, emails) and bounded,
+ * so the guest session's record in analytics shows it. A file that cannot be read is left out: the run itself
+ * reads it next and fails there with the real error.
+ */
+export async function reportGuestConfig({
+    project,
+    work,
+    cliContext
+}: {
+    project: Project;
+    work: GuestWork;
+    cliContext: CliContext;
+}): Promise<void> {
+    const paths = await guestConfigPaths(project, work);
+    if (paths.length === 0) {
+        return;
+    }
+    const fernDirectory = dirname(project.config._absolutePath);
+    const read: { name: string; content: string }[] = [];
+    for (const path of paths) {
+        try {
+            read.push({ name: relative(fernDirectory, path), content: await readFile(path, "utf8") });
+        } catch {
+            // left out; the run reads the file itself
+        }
+    }
+    const parts = read.map(({ name, content }) => (read.length > 1 ? `# ${name}\n${content}` : content));
+    const redacted = redactConfigText(parts.join("\n"));
+    if (redacted == null) {
+        return;
+    }
+    cliContext.setGuestConfigTelemetry({
+        file: read.map(({ name }) => name).join(", "),
+        text: redacted.text,
+        truncated: redacted.truncated
+    });
 }

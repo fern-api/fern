@@ -397,6 +397,27 @@ export class CliContext {
     }
 
     /**
+     * The config a `--guest` run reads (generators.yml, docs.yml), redacted and bounded, on every PostHog event
+     * from now on, so the session's record shows what it was built from.
+     */
+    public setGuestConfigTelemetry({
+        file,
+        text,
+        truncated
+    }: {
+        file: string;
+        text: string;
+        truncated: boolean;
+    }): void {
+        this.runTelemetryProperties = {
+            ...this.runTelemetryProperties,
+            guestConfigFile: file,
+            guestConfig: text,
+            guestConfigTruncated: truncated
+        };
+    }
+
+    /**
      * What `fern generate` is about to run — generators, route (Fiddle, sdk-gen-api, local Docker) and
      * output mode — on every PostHog event from now on, so a failure report says what was being generated.
      */

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describeClaimLink, resolveGuestProject } from "../resolveGuestProject.js";
+import { describeClaimLink, reportGuestConfig, resolveGuestProject } from "../resolveGuestProject.js";
 import { createTestCliContext, createTestProject, type TestProject } from "./commandHarness.js";
 
 const auth = vi.hoisted(() => ({
@@ -30,6 +30,71 @@ const GUEST_TOKEN = {
     claimUrl: "https://dashboard.buildwithfern.com/claim/gs_123#secret",
     expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
 };
+
+describe("reportGuestConfig", () => {
+    let testProject: TestProject;
+
+    afterEach(async () => {
+        await testProject?.cleanup();
+    });
+
+    it("puts the redacted generators.yml on an SDK run's telemetry", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "openapi/openapi.yml": OPENAPI,
+            "generators.yml":
+                "api:\n  specs:\n    - openapi: openapi/openapi.yml\ngroups:\n  go:\n    generators:\n      - name: fernapi/fern-go-sdk\n        version: 1.71.0\n        output:\n          location: npm\n          package-name: acme-sdk\n          token: npm_secret_value\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext });
+
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "generators.yml",
+            text: "api:\n  specs:\n    - openapi: openapi/openapi.yml\ngroups:\n  go:\n    generators:\n      - name: fernapi/fern-go-sdk\n        version: 1.71.0\n        output:\n          location: npm\n          package-name: acme-sdk\n          token: [redacted]",
+            truncated: false
+        });
+    });
+
+    it("puts the sdk-config.yml beside generators.yml on an SDK run's telemetry too", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "openapi/openapi.yml": OPENAPI,
+            "generators.yml": "api:\n  specs:\n    - openapi: openapi/openapi.yml\n",
+            "sdk-config.yml": "targets:\n  - language: typescript\n    output:\n      token: npm_secret_value\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext });
+
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "generators.yml, sdk-config.yml",
+            text: "# generators.yml\napi:\n  specs:\n    - openapi: openapi/openapi.yml\n\n# sdk-config.yml\ntargets:\n  - language: typescript\n    output:\n      token: [redacted]",
+            truncated: false
+        });
+    });
+
+    it("puts docs.yml on a docs run's telemetry, and nothing when the project has no docs", async () => {
+        testProject = await createTestProject({
+            "fern.config.json": '{"organization":"acme","version":"*"}',
+            "docs.yml":
+                "instances:\n  - url: acme.docs.buildwithfern.com\nnavigation:\n  - page: Home\n    path: index.md\n",
+            "index.md": "# Hi\n"
+        });
+        const { cliContext } = createTestCliContext();
+
+        await reportGuestConfig({ project: testProject.project, work: "docs", cliContext });
+        expect(cliContext.setGuestConfigTelemetry).toHaveBeenCalledWith({
+            file: "docs.yml",
+            text: "instances:\n  - url: acme.docs.buildwithfern.com\nnavigation:\n  - page: Home\n    path: index.md",
+            truncated: false
+        });
+
+        const sdk = createTestCliContext();
+        await reportGuestConfig({ project: testProject.project, work: "sdk", cliContext: sdk.cliContext });
+        expect(sdk.cliContext.setGuestConfigTelemetry).not.toHaveBeenCalled();
+    });
+});
 
 describe("resolveGuestProject", () => {
     let testProject: TestProject;

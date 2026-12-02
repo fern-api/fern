@@ -71,6 +71,7 @@ export function createTestCliContext(): TestCliContext {
         instrumentPostHogEvent: vi.fn(),
         setGenerationTelemetry: vi.fn(),
         setGuestSessionTelemetry: vi.fn(),
+        setGuestConfigTelemetry: vi.fn(),
         setGuestStage: vi.fn(),
         confirmPrompt: vi.fn(async () => true),
         logger,
