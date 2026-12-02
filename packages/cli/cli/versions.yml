@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.238.0
+  changelogEntry:
+    - summary: |
+        Add support for a custom `security.txt` file in `docs.yml`. Set `agents.security-txt` to a relative
+        filepath and Fern serves it at `/.well-known/security.txt` in place of Fern's default security contact.
+        `fern check` reports an error when the file has no valid `Contact` or `Expires` field or has expired, and warns
+        when it expires within 30 days.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
 - version: 5.237.0
   changelogEntry:
     - summary: |
