@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    The generated example for a `date-time-rfc-2822` field is now `Mon, 15 Jan 2024 09:30:00 +0000`.
+    It was `Tue, 15 Jan 2024 09:30:00 +0000`, but 15 January 2024 was a Monday, so strict parsers
+    such as .NET's `DateTime.Parse` rejected it and generated C# wire tests failed.
+  type: fix
