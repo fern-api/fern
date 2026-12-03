@@ -54,20 +54,32 @@ function getGroupedServerAudiences(
     server: GroupedMultiApiServer,
     context: OpenApiIrConverterContext
 ): string[] | undefined {
-    const declared = Object.values(server.urls)
-        .map((apiConfig) => apiConfig.audiences)
-        .filter((audiences): audiences is string[] => audiences != null);
+    const declared = Object.entries(server.urls).filter(
+        (entry): entry is [string, (typeof entry)[1] & { audiences: string[] }] => entry[1].audiences != null
+    );
     const [first, ...rest] = declared;
     if (first == null) {
         return undefined;
     }
-    const shared = first.filter((audience) => rest.every((audiences) => audiences.includes(audience)));
-    const differ =
-        declared.length < Object.keys(server.urls).length ||
-        declared.some((audiences) => audiences.length !== shared.length);
-    if (differ) {
+    const environmentName = server.name ?? "(unnamed)";
+    const shared = first[1].audiences.filter((audience) =>
+        rest.every(([, apiConfig]) => apiConfig.audiences.includes(audience))
+    );
+    const undeclared = Object.keys(server.urls).filter((apiName) => server.urls[apiName]?.audiences == null);
+    if (undeclared.length > 0) {
         context.logger.warn(
-            `The servers of environment ${server.name ?? "(unnamed)"} declare different x-fern-audiences across APIs. ` +
+            `The servers of ${undeclared.join(", ")} declare no x-fern-audiences for environment ${environmentName}. ` +
+                "The environment uses the audiences of the other APIs' servers."
+        );
+    }
+    if (shared.length === 0) {
+        context.logger.warn(
+            `The servers of environment ${environmentName} share no x-fern-audiences across APIs, ` +
+                "so audience-filtered builds don't include the environment."
+        );
+    } else if (declared.some(([, apiConfig]) => apiConfig.audiences.length !== shared.length)) {
+        context.logger.warn(
+            `The servers of environment ${environmentName} declare different x-fern-audiences across APIs. ` +
                 `The environment uses the audiences they all declare: [${shared.join(", ")}].`
         );
     }
