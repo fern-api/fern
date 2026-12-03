@@ -1,10 +1,10 @@
 # On-prem adapter: local generation quickstart
 
-Running Postman's on-prem SDK adapter locally, on its `rc` images. Needs Fern CLI >= 5.123.0 and Docker.
+Running Postman's on-prem SDK adapter locally. Needs Fern CLI >= 5.123.0 and Docker.
 
 ## 1. Set the OAT
 
-The `rc` images are private. Export the Docker Hub organization access token and the CLI logs in for you:
+The adapter images are private. Export the Docker Hub organization access token and the CLI logs in for you:
 
 ```bash
 export DOCKERHUB_OAT=dckr_oat_...
@@ -53,19 +53,19 @@ fern sdk migrate --group onprem
 
 Writes `fern/sdk-config.yml`, renames `generators.yml` to `generators.legacy.yml`, and keeps the migrated group as commented rollback YAML. Unmigrated groups remain active in `generators.legacy.yml`. Use repeatable `--language` flags to migrate selected languages from a multi-language group, `--output` to choose another SDK Config, or `--dry-run` to validate and preview the operations without changing files.
 
-## 4. Generate against the RC image
+## 4. Generate
 
 ```bash
-USE_FERN_RC=true fern generate --local --group onprem
+fern generate --local --group onprem
 ```
 
-`USE_FERN_RC=true` (or `1`) swaps the resolved image for `fernenterprise/fern-<language>-sdk:rc`, the moving newest pre-release tag. It only applies to invocations that already resolve to the adapter, so it's a no-op on Fern generators.
+An invocation at or above the language's cutover pulls `fernenterprise/fern-<language>-sdk:<version>`, the exact release it asks for. Fern generators below the cutover keep pulling `fernapi/*`. To run a pre-release, pin its version, e.g. `6.8.0-rc.4`.
 
 ## Knobs
 
-- `FERN_RC_NAMESPACE=acme-staging` — pull the `rc` from another namespace instead of `fernenterprise`. Only read when `USE_FERN_RC` is set. Pair it with `DOCKERHUB_OAT_USERNAME=acme-staging` so the login targets that org too.
+- `FERN_RC_NAMESPACE=acme-staging` — pull the adapter from another namespace instead of `fernenterprise`. Pair it with `DOCKERHUB_OAT_USERNAME=acme-staging` so the login targets that org too.
 - `FERN_GENERATOR_NETWORK=none` — run the container with no network access, as air-gapped customers do.
-- Digest pin, in `generators.yml`: `name: fernapi/fern-python-sdk@sha256:<64 hex>`. Exact artifact, beats `USE_FERN_RC`; IR version resolution still keys off the name.
+- Digest pin, in `generators.yml`: `name: fernapi/fern-python-sdk@sha256:<64 hex>`. Exact artifact; IR version resolution still keys off the name.
 
 ## Gotchas
 
