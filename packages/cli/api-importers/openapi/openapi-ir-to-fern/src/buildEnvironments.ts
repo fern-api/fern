@@ -54,17 +54,17 @@ function getGroupedServerAudiences(
     server: GroupedMultiApiServer,
     context: OpenApiIrConverterContext
 ): string[] | undefined {
-    const declared = Object.entries(server.urls).filter(
-        (entry): entry is [string, (typeof entry)[1] & { audiences: string[] }] => entry[1].audiences != null
-    );
+    // x-fern-audiences isn't validated, so a single audience may be a string.
+    const declared = Object.values(server.urls).flatMap((apiConfig) => {
+        const audiences: unknown = apiConfig.audiences;
+        return audiences == null ? [] : [typeof audiences === "string" ? [audiences] : (audiences as string[])];
+    });
     const [first, ...rest] = declared;
     if (first == null) {
         return undefined;
     }
     const environmentName = server.name ?? "(unnamed)";
-    const shared = first[1].audiences.filter((audience) =>
-        rest.every(([, apiConfig]) => apiConfig.audiences.includes(audience))
-    );
+    const shared = first.filter((audience) => rest.every((audiences) => audiences.includes(audience)));
     const undeclared = Object.keys(server.urls).filter((apiName) => server.urls[apiName]?.audiences == null);
     if (undeclared.length > 0) {
         context.logger.warn(
@@ -77,7 +77,7 @@ function getGroupedServerAudiences(
             `The servers of environment ${environmentName} share no x-fern-audiences across APIs, ` +
                 "so audience-filtered builds don't include the environment."
         );
-    } else if (declared.some(([, apiConfig]) => apiConfig.audiences.length !== shared.length)) {
+    } else if (declared.some((audiences) => audiences.length !== shared.length)) {
         context.logger.warn(
             `The servers of environment ${environmentName} declare different x-fern-audiences across APIs. ` +
                 `The environment uses the audiences they all declare: [${shared.join(", ")}].`
