@@ -818,6 +818,10 @@ types:
           },
         },
         "PRD": {
+          "audiences": [
+            "public",
+            "internal",
+          ],
           "urls": {
             "fintech": "https://fintech.api.example.com",
             "payments": "https://payments.api.example.com",
@@ -836,12 +840,18 @@ types:
           },
         },
         "SBX": {
+          "audiences": [
+            "internal",
+          ],
           "urls": {
             "fintech": "https://fintech-sbx.api.example.com",
             "payments": "https://payments-sbx.api.example.com",
           },
         },
         "STG": {
+          "audiences": [
+            "internal",
+          ],
           "urls": {
             "fintech": "https://fintech-stg.api.example.com",
             "payments": "https://payments-stg.api.example.com",
@@ -863,14 +873,21 @@ environments:
     urls:
       fintech: https://fintech.api.example.com
       payments: https://payments.api.example.com
+    audiences:
+      - public
+      - internal
   SBX:
     urls:
       fintech: https://fintech-sbx.api.example.com
       payments: https://payments-sbx.api.example.com
+    audiences:
+      - internal
   STG:
     urls:
       fintech: https://fintech-stg.api.example.com
       payments: https://payments-stg.api.example.com
+    audiences:
+      - internal
   PRF:
     urls:
       fintech: https://fintech-prf.api.example.com

@@ -571,6 +571,13 @@ export function generateIntermediateRepresentation({
     });
 
     const filteredIr = !irGraph.hasNoAudiences() ? irGraph.build() : undefined;
+    const defaultEnvironment = environments?.defaultEnvironment;
+    if (filteredIr != null && defaultEnvironment != null && !filteredIr.hasEnvironmentId(defaultEnvironment)) {
+        context.logger.warn(
+            `The default environment ${defaultEnvironment} is not in audiences [${audiences.type === "select" ? audiences.audiences.join(", ") : ""}], ` +
+                "so the generated SDK has no default environment. Add one of these audiences to the environment."
+        );
+    }
     const intermediateRepresentationForAudiences = filterIntermediateRepresentationForAudiences(
         intermediateRepresentationWithGeneratedExamples,
         filteredIr

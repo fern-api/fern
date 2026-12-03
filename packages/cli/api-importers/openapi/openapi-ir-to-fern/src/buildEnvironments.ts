@@ -46,6 +46,34 @@ function isGroupedMultiApiServer(server: unknown): server is GroupedMultiApiServ
     );
 }
 
+/**
+ * The audiences of a grouped environment are the audiences its APIs' servers declare.
+ * If the APIs declare different audiences, only the audiences they all share are kept.
+ */
+function getGroupedServerAudiences(
+    server: GroupedMultiApiServer,
+    context: OpenApiIrConverterContext
+): string[] | undefined {
+    const declared = Object.values(server.urls)
+        .map((apiConfig) => apiConfig.audiences)
+        .filter((audiences): audiences is string[] => audiences != null);
+    const [first, ...rest] = declared;
+    if (first == null) {
+        return undefined;
+    }
+    const shared = first.filter((audience) => rest.every((audiences) => audiences.includes(audience)));
+    const differ =
+        declared.length < Object.keys(server.urls).length ||
+        declared.some((audiences) => audiences.length !== shared.length);
+    if (differ) {
+        context.logger.warn(
+            `The servers of environment ${server.name ?? "(unnamed)"} declare different x-fern-audiences across APIs. ` +
+                `The environment uses the audiences they all declare: [${shared.join(", ")}].`
+        );
+    }
+    return shared;
+}
+
 const DEFAULT_URL_NAME = "Base";
 const DEFAULT_ENVIRONMENT_NAME = "Default";
 
@@ -234,6 +262,11 @@ export function buildEnvironments(context: OpenApiIrConverterContext): void {
                 multiUrlEnvironment["url-templates"] = groupedUrlTemplates;
                 multiUrlEnvironment["default-urls"] = groupedDefaultUrls;
                 multiUrlEnvironment.variables = groupedVariables;
+            }
+
+            const audiences = getGroupedServerAudiences(server, context);
+            if (audiences != null) {
+                multiUrlEnvironment.audiences = audiences;
             }
 
             if (server.name) {
