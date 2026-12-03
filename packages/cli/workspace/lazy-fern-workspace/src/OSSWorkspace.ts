@@ -3,6 +3,7 @@ import {
     BaseOpenAPIWorkspace,
     FernWorkspace,
     GraphQLSpec,
+    getAPIDefinitionSettings,
     getOpenAPISettings,
     groupGraphQLSpecsByNamespace,
     IdentifiableSource,
@@ -881,9 +882,7 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                     absoluteFilepath,
                     absoluteFilepathToOverrides,
                     absoluteFilepathToOverlays,
-                    settings: getOpenAPISettings({
-                        options: settingsOverrides
-                    }),
+                    settings: getAPIDefinitionSettings(settingsOverrides),
                     settingsOverrides:
                         settingsOverrides.respectPerSpecBasePath == null
                             ? undefined
