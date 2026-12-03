@@ -43,6 +43,7 @@ const SETTINGS_KEY_MAP: Record<string, string> = {
     "inline-all-of-schemas": "inlineAllOfSchemas",
     "resolve-aliases": "resolveAliases",
     "group-multi-api-environments": "groupMultiApiEnvironments",
+    "base-url-name": "baseUrlName",
     "default-integer-format": "defaultIntegerFormat",
     "infer-discriminated-union-base-properties": "inferDiscriminatedUnionBaseProperties",
 

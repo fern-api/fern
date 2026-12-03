@@ -77,6 +77,8 @@ export function parse({
         groups: {}
     };
     let documentIndex = 0;
+    // The configured base URL name of the spec whose servers are in `ir` while they are not yet grouped.
+    let irBaseUrlName: string | undefined;
     for (const document of documents) {
         try {
             const source = document.source != null ? document.source : OpenApiIrSource.openapi({ file: "<memory>" });
@@ -89,12 +91,13 @@ export function parse({
                         source,
                         namespace: document.namespace
                     });
-                    ir = merge(
-                        ir,
-                        openapiIr,
-                        getParseOptions({ options: document.settings, overrides: options }),
-                        context
-                    );
+                    const parseOptions = getParseOptions({ options: document.settings, overrides: options });
+                    const ir1BaseUrlName = ir.servers.length > 0 ? irBaseUrlName : parseOptions.baseUrlName;
+                    ir = merge(ir, openapiIr, parseOptions, context, {
+                        api1: irBaseUrlName,
+                        api2: parseOptions.baseUrlName
+                    });
+                    irBaseUrlName = ir1BaseUrlName;
                     documentIndex++;
                     break;
                 }
@@ -394,9 +397,9 @@ function getPreferredUrlForNameExtraction(server: SingleServerInput): string {
     return server.defaultUrl ?? server.url;
 }
 
-function extractApiNameFromServers(servers: AnyServerInput[]): string {
+function extractApiNameFromServers(servers: AnyServerInput[], configuredName: string | undefined): string {
     if (servers.length === 0 || !servers[0]) {
-        return "api";
+        return configuredName ?? "api";
     }
 
     const firstServer = servers[0];
@@ -406,6 +409,9 @@ function extractApiNameFromServers(servers: AnyServerInput[]): string {
         return firstUrlName ?? "api";
     }
 
+    if (configuredName != null) {
+        return configuredName;
+    }
     return extractApiNameFromUrl(getPreferredUrlForNameExtraction(firstServer));
 }
 
@@ -440,7 +446,8 @@ function merge(
     ir1: OpenApiIntermediateRepresentation,
     ir2: OpenApiIntermediateRepresentation,
     options: ParseOpenAPIOptions | undefined,
-    context: TaskContext
+    context: TaskContext,
+    baseUrlNames?: { api1: string | undefined; api2: string | undefined }
 ): OpenApiIntermediateRepresentation {
     const mergedBasePath = mergeBasePath(ir1, ir2, options, context);
 
@@ -508,7 +515,7 @@ function merge(
     if (hasMultipleApis) {
         const mergedServers: GroupedServerInput[] = [];
         let mergedEndpoints: TypedEndpoint[] = [];
-        const api2Name = extractApiNameFromServers(ir2.servers);
+        const api2Name = extractApiNameFromServers(ir2.servers, baseUrlNames?.api2);
 
         const environmentMap = new Map<string, Record<string, ApiServerConfig>>();
         // Preserve the first user-facing name seen for each normalized environment
@@ -518,7 +525,7 @@ function merge(
         // Process servers from first API - handle already-grouped servers from previous merges
         // The API name must be constant across all of the first API's servers (each server is
         // the same API in a different environment), so derive it once from the first server.
-        const api1Name = extractApiNameFromServers(ir1.servers);
+        const api1Name = extractApiNameFromServers(ir1.servers, baseUrlNames?.api1);
         for (const server of ir1.servers as AnyServerInput[]) {
             if (server.type === "grouped") {
                 // Preserve existing grouped URLs from previous merges

@@ -204,6 +204,7 @@ export class LegacyApiSpecAdapter {
             inlineAllOfSchemas: settings.inlineAllOfSchemas,
             resolveAliases: settings.resolveAliases,
             groupMultiApiEnvironments: settings.groupMultiApiEnvironments,
+            baseUrlName: settings.baseUrlName,
             defaultIntegerFormat: this.adaptDefaultIntegerFormat(settings.defaultIntegerFormat),
             coerceConstsTo: settings.coerceConstsTo,
             shouldInferDiscriminatedUnionBaseProperties: settings.inferDiscriminatedUnionBaseProperties,

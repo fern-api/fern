@@ -116,6 +116,12 @@ export interface ParseOpenAPIOptions {
     groupMultiApiEnvironments: boolean;
 
     /**
+     * With `groupMultiApiEnvironments`, the name of this spec's base URL in each grouped environment.
+     * If undefined, the name is derived from the hostname of the spec's first server.
+     */
+    baseUrlName: string | undefined;
+
+    /**
      * If true, group servers by host into unified environments regardless of protocol.
      * This allows APIs with multiple protocols (REST, WebSocket, etc.) to share environment configuration.
      * When enabled, environment URL IDs are generated with collision resolution.
@@ -287,6 +293,7 @@ export const DEFAULT_PARSE_OPENAPI_SETTINGS: ParseOpenAPIOptions = {
     inlineAllOfSchemas: false,
     resolveAliases: false,
     groupMultiApiEnvironments: false,
+    baseUrlName: undefined,
     groupEnvironmentsByHost: false,
     wrapReferencesToNullableInOptional: false,
     coerceOptionalSchemasToNullable: false,
@@ -346,7 +353,11 @@ export function getParseOptions({
     overrides?: Partial<ParseOpenAPIOptions>;
 }): ParseOpenAPIOptions {
     const overrideOnly = new Set<keyof ParseOpenAPIOptions>(["disableExamples", "preserveSchemaIds"]);
-    const undefinedIfAbsent = new Set<keyof ParseOpenAPIOptions>(["exampleGeneration", "defaultFormParameterEncoding"]);
+    const undefinedIfAbsent = new Set<keyof ParseOpenAPIOptions>([
+        "exampleGeneration",
+        "defaultFormParameterEncoding",
+        "baseUrlName"
+    ]);
 
     return mergeOptions<ParseOpenAPIOptions>({
         defaults: DEFAULT_PARSE_OPENAPI_SETTINGS,
