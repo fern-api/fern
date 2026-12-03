@@ -161,6 +161,9 @@ export function parse({
                     assertNever(document);
             }
         } catch (error) {
+            if (error instanceof BaseUrlNameCollisionError) {
+                return context.failAndThrow(error.message);
+            }
             context.logger.error(
                 `Failed to parse ${document.type} document ${document.type === "openapi" ? document.value.info?.title : document.source?.file}`
             );
@@ -343,6 +346,9 @@ function mergeDistinctSecurity(
 
     return Array.from(seen.values());
 }
+
+/** Thrown by `merge` so that `parse` fails instead of skipping the spec like other parse errors. */
+class BaseUrlNameCollisionError extends Error {}
 
 function detectMultipleBaseUrls(servers1: AnyServerInput[], servers2: AnyServerInput[]): boolean {
     // If servers1 already contains grouped servers, we should continue grouping
@@ -549,7 +555,7 @@ function merge(
                 `Two APIs use the base URL name "${api2Name}" in grouped environments, so one API's URLs replace the other's. ` +
                 "Set a different base-url-name on one of the specs.";
             if (baseUrlNames?.api1 != null || baseUrlNames?.api2 != null) {
-                context.failAndThrow(message);
+                throw new BaseUrlNameCollisionError(message);
             } else {
                 context.logger.warn(message);
             }
