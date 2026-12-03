@@ -526,6 +526,19 @@ function merge(
         // The API name must be constant across all of the first API's servers (each server is
         // the same API in a different environment), so derive it once from the first server.
         const api1Name = extractApiNameFromServers(ir1.servers, baseUrlNames?.api1);
+        const ir1UrlNames = (ir1.servers as AnyServerInput[]).flatMap((server) =>
+            server.type === "grouped" ? Object.keys(server.urls) : [api1Name]
+        );
+        if (ir1UrlNames.includes(api2Name)) {
+            const message =
+                `Two APIs use the base URL name "${api2Name}" in grouped environments, so one API's URLs replace the other's. ` +
+                "Set a different base-url-name on one of the specs.";
+            if (baseUrlNames?.api1 != null || baseUrlNames?.api2 != null) {
+                context.failAndThrow(message);
+            } else {
+                context.logger.warn(message);
+            }
+        }
         for (const server of ir1.servers as AnyServerInput[]) {
             if (server.type === "grouped") {
                 // Preserve existing grouped URLs from previous merges
