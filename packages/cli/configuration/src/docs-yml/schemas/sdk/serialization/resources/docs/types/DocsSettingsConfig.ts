@@ -4,6 +4,7 @@ import type * as FernDocsConfig from "../../../../api/index.js";
 import * as core from "../../../../core/index.js";
 import type * as serializers from "../../../index.js";
 import { EmbeddingConfig } from "./EmbeddingConfig.js";
+import { FeedbackSettingsConfig } from "./FeedbackSettingsConfig.js";
 import { HttpSnippetsConfig } from "./HttpSnippetsConfig.js";
 import { Language } from "./Language.js";
 import { SearchSettingsConfig } from "./SearchSettingsConfig.js";
@@ -50,6 +51,7 @@ export const DocsSettingsConfig: core.serialization.ObjectSchema<
         "require-analytics-consent",
         core.serialization.boolean().optional(),
     ),
+    feedback: FeedbackSettingsConfig.optional(),
 });
 
 export declare namespace DocsSettingsConfig {
@@ -72,5 +74,6 @@ export declare namespace DocsSettingsConfig {
         embedding?: EmbeddingConfig.Raw | null;
         "show-headers-in-examples"?: boolean | null;
         "require-analytics-consent"?: boolean | null;
+        feedback?: FeedbackSettingsConfig.Raw | null;
     }
 }

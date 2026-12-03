@@ -1435,6 +1435,20 @@ types:
           `new Event("fern-analytics-consent")` on `window`.
 
           @default: false
+      feedback:
+        type: optional<FeedbackSettingsConfig>
+        availability: in-development
+        docs: Configures the "Was this page helpful?" feedback form at the bottom of each page.
+
+  FeedbackSettingsConfig:
+    properties:
+      require-email:
+        type: optional<boolean>
+        docs: |
+          If set to true, the feedback form at the bottom of each page always shows an email field,
+          and readers must enter a valid email address before they can submit feedback.
+
+          @default: false
 
   SearchSettingsConfig:
     properties:
