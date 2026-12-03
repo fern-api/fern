@@ -22,12 +22,7 @@ export interface DocsUrlsPage {
     hasMore?: boolean;
 }
 
-export type FetchDocsUrlsPage = (request: { page: number; limit: number }) => Promise<DocsUrlsPage>;
-
-/** FDR caps every `listAllDocsUrls` page at this many rows. */
-export const MAX_PAGE_SIZE = 1000;
-export const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGES = 1000;
+export type FetchDocsUrlsPage = (request: { page: number; limit?: number }) => Promise<DocsUrlsPage>;
 
 /**
  * Maps FDR docs-url items to preview deployments. Preview deployments are
@@ -45,21 +40,19 @@ export function toPreviewDeployments(urls: readonly DocsUrlItem[]): PreviewDeplo
     }));
 }
 
-function pageHasMore(response: DocsUrlsPage, pageSize: number): boolean {
-    return response.hasMore ?? response.urls.length >= pageSize;
-}
-
 /**
- * Lists preview deployments, newest first.
+ * Yields preview deployments newest first, as each FDR page arrives, and
+ * returns whether more previews exist past the ones yielded. FDR picks the
+ * page size unless `limit` is set.
  *
- * - With `page`: returns that single page of `limit` (default 100) previews.
- * - Without `page`: pages through FDR and returns every preview, or only the
- *   `limit` most recent when `limit` is set.
- *
- * `hasMore` says whether previews exist past the ones returned. A preview
- * published mid-listing shifts later pages, so URLs are de-duplicated.
+ * - With `page`: yields that single page.
+ * - Without `page`: pages through FDR, yielding every preview, or only the
+ *   `limit` most recent when `limit` is set. Stops when FDR says there is
+ *   nothing more, or when a page adds no new previews (an empty page from an
+ *   older FDR without `hasMore`). A preview published mid-listing shifts later
+ *   pages, so URLs are de-duplicated.
  */
-export async function fetchPreviewDeployments({
+export async function* streamPreviewDeployments({
     fetchPage,
     limit,
     page
@@ -67,34 +60,35 @@ export async function fetchPreviewDeployments({
     fetchPage: FetchDocsUrlsPage;
     limit?: number;
     page?: number;
-}): Promise<{ deployments: PreviewDeployment[]; hasMore: boolean }> {
+}): AsyncGenerator<PreviewDeployment, boolean> {
     if (page != null) {
-        const pageSize = limit ?? DEFAULT_PAGE_SIZE;
-        const response = await fetchPage({ page, limit: pageSize });
-        return { deployments: toPreviewDeployments(response.urls), hasMore: pageHasMore(response, pageSize) };
+        const response = await fetchPage({ page, limit });
+        yield* toPreviewDeployments(response.urls);
+        return response.hasMore ?? (limit != null && response.urls.length >= limit);
     }
 
-    const target = limit ?? Number.POSITIVE_INFINITY;
-    const pageSize = Math.min(target, MAX_PAGE_SIZE);
-    const deployments: PreviewDeployment[] = [];
     const seen = new Set<string>();
-    for (let currentPage = 1; currentPage <= MAX_PAGES; currentPage++) {
-        const response = await fetchPage({ page: currentPage, limit: pageSize });
+    for (let currentPage = 1; ; currentPage++) {
+        const response = await fetchPage({ page: currentPage, limit });
+        let added = 0;
         for (const deployment of toPreviewDeployments(response.urls)) {
-            if (!seen.has(deployment.url)) {
-                seen.add(deployment.url);
-                deployments.push(deployment);
+            if (seen.has(deployment.url)) {
+                continue;
             }
+            if (limit != null && seen.size >= limit) {
+                return true;
+            }
+            seen.add(deployment.url);
+            added++;
+            yield deployment;
         }
-        const more = response.urls.length > 0 && pageHasMore(response, pageSize);
-        if (deployments.length >= target) {
-            return { deployments: deployments.slice(0, target), hasMore: more || deployments.length > target };
+        if (response.hasMore === false || added === 0) {
+            return false;
         }
-        if (!more) {
-            return { deployments, hasMore: false };
+        if (limit != null && seen.size >= limit) {
+            return response.hasMore ?? false;
         }
     }
-    return { deployments, hasMore: true };
 }
 
 export async function listDocsPreview({
@@ -122,13 +116,30 @@ export async function listDocsPreview({
 
         const fdr = createFdrService({ token: token.value });
 
-        let result;
+        const previews = streamPreviewDeployments({
+            fetchPage: (request) => fdr.docs.v2.read.listAllDocsUrls({ ...request, preview: true }),
+            limit,
+            page
+        });
+
+        let count = 0;
+        let hasMore = false;
         try {
-            result = await fetchPreviewDeployments({
-                fetchPage: ({ page, limit }) => fdr.docs.v2.read.listAllDocsUrls({ page, limit, preview: true }),
-                limit,
-                page
-            });
+            for (;;) {
+                const next = await previews.next();
+                if (next.done) {
+                    hasMore = next.value;
+                    break;
+                }
+                const deployment = next.value;
+                if (count === 0) {
+                    context.logger.info(chalk.bold("\nPreview deployments:\n"));
+                }
+                count++;
+                context.logger.info(`  ${chalk.cyan(deployment.url)}`);
+                context.logger.info(`    Organization: ${deployment.organizationId}`);
+                context.logger.info(`    Updated: ${new Date(deployment.updatedAt).toLocaleString()}\n`);
+            }
         } catch (error) {
             const errorObj = error as Record<string, unknown>;
             const errorType = errorObj?.error as string | undefined;
@@ -150,26 +161,17 @@ export async function listDocsPreview({
             }
         }
 
-        const { deployments, hasMore } = result;
-
-        if (deployments.length === 0) {
+        if (count === 0) {
             context.logger.info("No preview deployments found.");
             return;
         }
 
-        context.logger.info(chalk.bold(`\nFound ${deployments.length} preview deployment(s):\n`));
-
-        for (const deployment of deployments) {
-            const updatedDate = new Date(deployment.updatedAt).toLocaleString();
-            context.logger.info(`  ${chalk.cyan(deployment.url)}`);
-            context.logger.info(`    Organization: ${deployment.organizationId}`);
-            context.logger.info(`    Updated: ${updatedDate}\n`);
-        }
+        context.logger.info(chalk.bold(`Found ${count} preview deployment(s).`));
 
         if (hasMore) {
             context.logger.info(
                 page != null
-                    ? `More preview deployments are available. Run with --page ${page + 1} to see the next page.`
+                    ? `More preview deployments are available. Run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""} to see the next page.`
                     : "More preview deployments are available. Run without --limit to list all of them."
             );
         }

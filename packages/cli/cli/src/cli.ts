@@ -81,10 +81,7 @@ import { docsDiff } from "./commands/docs-diff/docsDiff.js";
 import { exportDocs } from "./commands/docs-export/exportDocs.js";
 import { generateLibraryDocs } from "./commands/docs-md-generate/generateLibraryDocs.js";
 import { deleteDocsPreview } from "./commands/docs-preview/deleteDocsPreview.js";
-import {
-    listDocsPreview,
-    MAX_PAGE_SIZE as MAX_DOCS_PREVIEW_PAGE_SIZE
-} from "./commands/docs-preview/listDocsPreview.js";
+import { listDocsPreview } from "./commands/docs-preview/listDocsPreview.js";
 import { deleteDocsTheme } from "./commands/docs-theme/deleteDocsTheme.js";
 import { downloadDocsTheme } from "./commands/docs-theme/downloadDocsTheme.js";
 import { exportDocsTheme } from "./commands/docs-theme/exportDocsTheme.js";
@@ -2731,11 +2728,12 @@ function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliC
             yargs
                 .option("limit", {
                     type: "number",
-                    description:
-                        "Show only the N most recent preview deployments. With --page, the page size (default 100, max 1000)."
+                    requiresArg: true,
+                    description: "Show only the N most recent preview deployments. With --page, the page size."
                 })
                 .option("page", {
                     type: "number",
+                    requiresArg: true,
                     description: "Show a single page of preview deployments (starts at 1). Omit to list all of them."
                 })
                 .check((argv) => {
@@ -2749,12 +2747,6 @@ function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliC
                                 code: CliError.Code.ConfigError
                             });
                         }
-                    }
-                    if (argv.page != null && argv.limit != null && argv.limit > MAX_DOCS_PREVIEW_PAGE_SIZE) {
-                        throw new CliError({
-                            message: `--limit can be at most ${MAX_DOCS_PREVIEW_PAGE_SIZE} when --page is set.`,
-                            code: CliError.Code.ConfigError
-                        });
                     }
                     return true;
                 }),
