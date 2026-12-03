@@ -76,6 +76,11 @@ export interface OpenApiSettingsSchema extends GeneratorsYml.BaseApiSettingsSche
      */
     "group-multi-api-environments"?: boolean;
     /**
+     * With `group-multi-api-environments`, the name of this spec's base URL in each grouped environment.
+     * Defaults to a name derived from the hostname of the spec's first server, which changes when the hostname changes.
+     */
+    "base-url-name"?: string;
+    /**
      * The default format to use for integer types when no format is specified in the OpenAPI schema.
      * Defaults to int32.
      */

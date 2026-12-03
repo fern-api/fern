@@ -1,0 +1,192 @@
+{
+  "specVersion": "1.0.0",
+  "title": "Accounts API",
+  "servers": [
+    {
+      "type": "grouped",
+      "name": "Production",
+      "description": "Production environment",
+      "urls": {
+        "accounts": {
+          "url": "https://api.us1.acme.com"
+        },
+        "messaging": {
+          "url": "https://messaging.us1.acme.com"
+        }
+      }
+    },
+    {
+      "type": "grouped",
+      "name": "Staging",
+      "description": "Staging environment",
+      "urls": {
+        "accounts": {
+          "url": "https://api.us1.stage.acme.com"
+        },
+        "messaging": {
+          "url": "https://messaging.us1.stage.acme.com"
+        }
+      }
+    }
+  ],
+  "websocketServers": [],
+  "tags": {
+    "tagsById": {}
+  },
+  "hasEndpointsMarkedInternal": false,
+  "endpoints": [
+    {
+      "audiences": [],
+      "operationId": "getAccount",
+      "tags": [
+        "accounts"
+      ],
+      "namespace": "accounts",
+      "pathParameters": [],
+      "queryParameters": [],
+      "headers": [],
+      "generatedRequestName": "GetAccountRequest",
+      "response": {
+        "description": "Success",
+        "schema": {
+          "schema": {
+            "type": "string"
+          },
+          "generatedName": "GetAccountResponse",
+          "namespace": "accounts",
+          "groupName": [
+            {
+              "type": "namespace",
+              "name": "accounts"
+            }
+          ],
+          "type": "primitive"
+        },
+        "fullExamples": [],
+        "source": {
+          "file": "../accounts-api.yml",
+          "type": "openapi"
+        },
+        "statusCode": 200,
+        "type": "json"
+      },
+      "errors": {},
+      "authed": false,
+      "method": "GET",
+      "path": "/accounts",
+      "examples": [
+        {
+          "pathParameters": [],
+          "queryParameters": [],
+          "headers": [],
+          "response": {
+            "value": {
+              "value": {
+                "value": "string",
+                "type": "string"
+              },
+              "type": "primitive"
+            },
+            "type": "withoutStreaming"
+          },
+          "codeSamples": [],
+          "type": "full"
+        }
+      ],
+      "source": {
+        "file": "../accounts-api.yml",
+        "type": "openapi"
+      },
+      "__apiName": "accounts",
+      "servers": [
+        {
+          "name": "accounts"
+        }
+      ]
+    },
+    {
+      "audiences": [],
+      "operationId": "listMessages",
+      "tags": [
+        "messaging"
+      ],
+      "namespace": "messaging",
+      "pathParameters": [],
+      "queryParameters": [],
+      "headers": [],
+      "generatedRequestName": "ListMessagesRequest",
+      "response": {
+        "description": "Success",
+        "schema": {
+          "schema": {
+            "type": "string"
+          },
+          "generatedName": "ListMessagesResponse",
+          "namespace": "messaging",
+          "groupName": [
+            {
+              "type": "namespace",
+              "name": "messaging"
+            }
+          ],
+          "type": "primitive"
+        },
+        "fullExamples": [],
+        "source": {
+          "file": "../messaging-api.yml",
+          "type": "openapi"
+        },
+        "statusCode": 200,
+        "type": "json"
+      },
+      "errors": {},
+      "authed": false,
+      "method": "GET",
+      "path": "/messages",
+      "examples": [
+        {
+          "pathParameters": [],
+          "queryParameters": [],
+          "headers": [],
+          "response": {
+            "value": {
+              "value": {
+                "value": "string",
+                "type": "string"
+              },
+              "type": "primitive"
+            },
+            "type": "withoutStreaming"
+          },
+          "codeSamples": [],
+          "type": "full"
+        }
+      ],
+      "source": {
+        "file": "../messaging-api.yml",
+        "type": "openapi"
+      },
+      "__apiName": "messaging",
+      "servers": [
+        {
+          "name": "messaging"
+        }
+      ]
+    }
+  ],
+  "webhooks": [],
+  "channels": {},
+  "groupedSchemas": {
+    "rootSchemas": {},
+    "namespacedSchemas": {
+      "accounts": {},
+      "messaging": {}
+    }
+  },
+  "variables": {},
+  "nonRequestReferencedSchemas": {},
+  "securitySchemes": {},
+  "globalHeaders": [],
+  "idempotencyHeaders": [],
+  "groups": {}
+}

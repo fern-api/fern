@@ -612,6 +612,11 @@ types:
           If true, automatically group multiple APIs with matching environments into unified environments with multiple base URLs.
           This is useful for organizations with multiple APIs deployed to the same set of environments.
         default: false
+      base-url-name:
+        type: optional<string>
+        docs: |
+          With `group-multi-api-environments`, the name of this spec's base URL in each grouped environment.
+          Defaults to a name derived from the hostname of the spec's first server, which changes when the hostname changes.
       default-integer-format:
         type: optional<DefaultIntegerFormat>
         docs: |

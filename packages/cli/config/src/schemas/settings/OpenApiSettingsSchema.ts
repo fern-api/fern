@@ -102,6 +102,12 @@ export const OpenApiSettingsSchema = BaseApiSettingsSchema.extend({
     groupMultiApiEnvironments: z.boolean().optional(),
 
     /**
+     * With `groupMultiApiEnvironments`, the name of this spec's base URL in each grouped environment.
+     * Defaults to a name derived from the hostname of the spec's first server.
+     */
+    baseUrlName: z.string().optional(),
+
+    /**
      * The default format to use for integer types when no format is specified in the OpenAPI schema.
      * Defaults to int32.
      */

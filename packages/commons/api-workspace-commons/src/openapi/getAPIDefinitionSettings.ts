@@ -58,6 +58,7 @@ const FIELD_MAPPINGS: Partial<MappableFields> = {
     inlineAllOfSchemas: "inlineAllOfSchemas",
     resolveAliases: "resolveAliases",
     groupMultiApiEnvironments: "groupMultiApiEnvironments",
+    baseUrlName: "baseUrlName",
     groupEnvironmentsByHost: "groupEnvironmentsByHost",
     multiServerStrategy: "multiServerStrategy",
     inferDefaultEnvironment: "inferDefaultEnvironment",

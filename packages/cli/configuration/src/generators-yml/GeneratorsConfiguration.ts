@@ -91,6 +91,7 @@ export interface APIDefinitionSettings {
     inlineAllOfSchemas: boolean | undefined;
     resolveAliases: generatorsYml.ResolveAliases | undefined;
     groupMultiApiEnvironments: boolean | undefined;
+    baseUrlName: string | undefined;
     groupEnvironmentsByHost: boolean | undefined;
     multiServerStrategy: generatorsYml.MultiServerStrategy | undefined;
     inferDefaultEnvironment: boolean | undefined;
