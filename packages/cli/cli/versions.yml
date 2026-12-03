@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.239.1
+  changelogEntry:
+    - summary: |
+        Docs profiles: a page now gets the profile values that its `{% if %}` / `{% elif %}` tags read, even when the page never writes `${NAME}`, so those conditionals resolve on the published site.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
 - version: 5.239.0
   changelogEntry:
     - summary: |
