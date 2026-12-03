@@ -6,12 +6,15 @@ servers:
   - url: https://fintech.api.example.com
     description: PRD
     x-fern-server-name: PRD
+    x-fern-audiences: [public, internal]
   - url: https://fintech-sbx.api.example.com
     description: SBX
     x-fern-server-name: SBX
+    x-fern-audiences: [internal]
   - url: https://fintech-stg.api.example.com
     description: STG
     x-fern-server-name: STG
+    x-fern-audiences: [internal]
   - url: https://fintech-prf.api.example.com
     description: PRF
     x-fern-server-name: PRF

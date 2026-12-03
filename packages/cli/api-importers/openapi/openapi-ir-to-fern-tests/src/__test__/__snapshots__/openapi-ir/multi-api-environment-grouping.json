@@ -8,10 +8,18 @@
       "description": "PRD environment",
       "urls": {
         "fintech": {
-          "url": "https://fintech.api.example.com"
+          "url": "https://fintech.api.example.com",
+          "audiences": [
+            "public",
+            "internal"
+          ]
         },
         "payments": {
-          "url": "https://payments.api.example.com"
+          "url": "https://payments.api.example.com",
+          "audiences": [
+            "public",
+            "internal"
+          ]
         }
       }
     },
@@ -21,10 +29,16 @@
       "description": "SBX environment",
       "urls": {
         "fintech": {
-          "url": "https://fintech-sbx.api.example.com"
+          "url": "https://fintech-sbx.api.example.com",
+          "audiences": [
+            "internal"
+          ]
         },
         "payments": {
-          "url": "https://payments-sbx.api.example.com"
+          "url": "https://payments-sbx.api.example.com",
+          "audiences": [
+            "internal"
+          ]
         }
       }
     },
@@ -34,10 +48,17 @@
       "description": "STG environment",
       "urls": {
         "fintech": {
-          "url": "https://fintech-stg.api.example.com"
+          "url": "https://fintech-stg.api.example.com",
+          "audiences": [
+            "internal"
+          ]
         },
         "payments": {
-          "url": "https://payments-stg.api.example.com"
+          "url": "https://payments-stg.api.example.com",
+          "audiences": [
+            "internal",
+            "partner"
+          ]
         }
       }
     },
