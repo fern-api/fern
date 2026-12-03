@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    `fern docs preview list` now lists every preview deployment, paging through
+    the registry 1000 at a time, instead of stopping at the 100 most recent.
+    `--limit <n>` shows only the n most recent previews (any n, including more than 1000),
+    and `--page <p>` still shows a single page (`--limit` sets its size, default 100,
+    max 1000). When more previews exist past the ones shown, the command says so.
+  type: feat
