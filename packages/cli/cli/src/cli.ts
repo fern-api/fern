@@ -2735,25 +2735,21 @@ function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliC
                     type: "number",
                     requiresArg: true,
                     description: "Show a single page of preview deployments (starts at 1). Omit to list all of them."
-                })
-                .check((argv) => {
-                    for (const [name, value] of [
-                        ["limit", argv.limit],
-                        ["page", argv.page]
-                    ] as const) {
-                        if (value != null && (!Number.isInteger(value) || value < 1)) {
-                            throw new CliError({
-                                message: `--${name} must be a positive integer.`,
-                                code: CliError.Code.ConfigError
-                            });
-                        }
-                    }
-                    return true;
                 }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({
                 command: "fern docs preview list"
             });
+            for (const [name, value] of [
+                ["limit", argv.limit],
+                ["page", argv.page]
+            ] as const) {
+                if (value != null && (!Number.isInteger(value) || value < 1)) {
+                    return cliContext.failAndThrow(`--${name} must be a positive integer.`, undefined, {
+                        code: CliError.Code.ConfigError
+                    });
+                }
+            }
             await listDocsPreview({
                 cliContext,
                 limit: argv.limit,
