@@ -3641,6 +3641,15 @@
             "require-analytics-consent": {
               "type": "boolean"
             },
+            "feedback": {
+              "type": "object",
+              "properties": {
+                "require-email": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
             "language": {
               "type": "string",
               "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"
