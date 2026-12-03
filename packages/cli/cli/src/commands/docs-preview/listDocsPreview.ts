@@ -42,7 +42,8 @@ export function toPreviewDeployments(urls: readonly DocsUrlItem[]): PreviewDeplo
 /**
  * Yields preview deployments newest first, as each FDR page arrives. FDR picks
  * the page size unless `limit` is set. Returns whether more previews may exist
- * past the ones yielded (a full page, or `limit` reached).
+ * past the ones yielded: with `page`, any nonempty page (the CLI doesn't know
+ * FDR's page size, so it can't tell the last page); without it, `limit` reached.
  *
  * - With `page`: yields that single page.
  * - Without `page`: pages through FDR until a page adds no new previews (an
@@ -62,7 +63,7 @@ export async function* streamPreviewDeployments({
     if (page != null) {
         const { urls } = await fetchPage({ page, limit });
         yield* toPreviewDeployments(urls);
-        return urls.length > 0 && (limit == null || urls.length >= limit);
+        return urls.length > 0;
     }
 
     const seen = new Set<string>();
@@ -169,7 +170,7 @@ export async function listDocsPreview({
         if (more) {
             context.logger.info(
                 page != null
-                    ? `Run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""} to see the next page.`
+                    ? `To see the next page, run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""}.`
                     : "Run without --limit to list all preview deployments."
             );
         }

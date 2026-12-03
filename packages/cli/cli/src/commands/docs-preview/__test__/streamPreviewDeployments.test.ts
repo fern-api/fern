@@ -85,20 +85,22 @@ describe("streamPreviewDeployments", () => {
         expect(result.urls).toHaveLength(30);
     });
 
-    it("--page with --limit returns that page, and a short page is the last one", async () => {
+    it("--page with --limit returns that page, and an empty page has no next page", async () => {
         const all = previews(25);
         const fetchPage = fakeFdr(all);
 
         const second = await collect({ fetchPage, page: 2, limit: 10 });
         const third = await collect({ fetchPage, page: 3, limit: 10 });
+        const fourth = await collect({ fetchPage, page: 4, limit: 10 });
 
         expect(second.urls).toEqual(all.slice(10, 20).map((p) => p.domain));
         expect(second.more).toBe(true);
         expect(third.urls).toHaveLength(5);
-        expect(third.more).toBe(false);
+        expect(fourth).toEqual({ urls: [], more: false });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
             { page: 2, limit: 10 },
-            { page: 3, limit: 10 }
+            { page: 3, limit: 10 },
+            { page: 4, limit: 10 }
         ]);
     });
 
