@@ -115,6 +115,30 @@ describe("convertSpecsOverrideToSpecs", () => {
         });
     });
 
+    it("maps generators.yml settings to importer options like top-level specs", async () => {
+        const specs = await workspace.getAllSpecsForGenerator([
+            {
+                openapi: "api.yml",
+                settings: {
+                    "prefer-undiscriminated-unions-with-literals": true,
+                    "optional-additional-properties": false,
+                    "title-as-schema-name": false
+                }
+            }
+        ]);
+
+        const spec = specs[0];
+        if (spec?.type !== "openapi") {
+            throw new Error("Expected resolved OpenAPI override");
+        }
+        expect(spec.settings).toMatchObject({
+            shouldUseUndiscriminatedUnionsWithLiterals: true,
+            discriminatedUnionV2: true,
+            optionalAdditionalProperties: false,
+            useTitlesAsName: false
+        });
+    });
+
     it("throws for conjure (non-array) input", async () => {
         const conjureInput: generatorsYml.ConjureSchema = { conjure: "some-conjure-spec" };
         await expect(workspace.callConvertSpecsOverrideToSpecs(conjureInput)).rejects.toThrow(
