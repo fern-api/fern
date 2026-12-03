@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.238.2
+  changelogEntry:
+    - summary: |
+        Apply settings on a generator's own `api.specs` block the same way as top-level spec settings.
+        Settings such as `prefer-undiscriminated-unions-with-literals`, `optional-additional-properties`,
+        `title-as-schema-name` and `message-naming` were previously dropped or only partially applied,
+        so per-generator specs produced different union shapes than the same spec declared at the top level.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
 - version: 5.238.1
   changelogEntry:
     - summary: |
