@@ -254,6 +254,20 @@ export interface DocsDefinitionResolverArgs {
 /** `${NAME}` or `\\$\\{NAME\\}`: every form the renderer treats as a reference. */
 const PROFILE_VAR_REFERENCE = /\$\\?\{(\w+)\\?\}/g;
 
+/** `{% if EXPR %}` / `{% elif EXPR %}` (and the `elseif`/`elsif` spellings): the renderer resolves these on profile values. */
+const PROFILE_CONDITIONAL_TAG = /\{%-?\s*(?:if|elif|elseif|elsif)\b((?:'[^']*'|"[^"]*"|[^%'"]|%(?!\}))*?)-?%\}/g;
+const CONDITIONAL_KEYWORDS = new Set(["and", "or", "not", "true", "false"]);
+
+/** Names a `{% if %}` expression reads, so their profile values ship even when the page has no `${NAME}`. */
+function conditionalNames(text: string): string[] {
+    return Array.from(
+        text.matchAll(PROFILE_CONDITIONAL_TAG),
+        (match) => (match[1] ?? "").replace(/'[^']*'|"[^"]*"/g, " ").match(/[A-Za-z_]\w*/g) ?? []
+    )
+        .flat()
+        .filter((name) => !CONDITIONAL_KEYWORDS.has(name));
+}
+
 /** Maps every docs.yml navigation item to its innermost `profile:` (its own, else its parent's). */
 function indexProfiles(roots: unknown[], siteProfile: string | undefined): WeakMap<object, string | undefined> {
     const index = new WeakMap<object, string | undefined>();
@@ -293,7 +307,10 @@ function namesUsed(sources: (string | undefined)[]): Set<string> {
     return new Set(
         sources
             .filter(isNonNullish)
-            .flatMap((text) => Array.from(text.matchAll(PROFILE_VAR_REFERENCE), (match) => match[1]))
+            .flatMap((text) => [
+                ...Array.from(text.matchAll(PROFILE_VAR_REFERENCE), (match) => match[1]),
+                ...conditionalNames(text)
+            ])
             .filter(isNonNullish)
     );
 }
