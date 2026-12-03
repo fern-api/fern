@@ -97,9 +97,11 @@ export function parse({
                         // ir has no servers yet, so this spec's servers become ir1's servers.
                         irBaseUrlName = parseOptions.baseUrlName;
                     }
+                    const sharesIrServers = hasSameServerUrls(ir.servers, openapiIr.servers);
                     ir = merge(ir, openapiIr, parseOptions, context, baseUrlNames);
                     if (
                         parseOptions.groupMultiApiEnvironments &&
+                        sharesIrServers &&
                         !hasGroupedServers(ir.servers) &&
                         parseOptions.baseUrlName != null
                     ) {
@@ -349,6 +351,21 @@ function mergeDistinctSecurity(
 
 /** Thrown by `merge` so that `parse` fails instead of skipping the spec like other parse errors. */
 class BaseUrlNameCollisionError extends Error {}
+
+function hasSameServerUrls(servers1: AnyServerInput[], servers2: AnyServerInput[]): boolean {
+    const urls = (servers: AnyServerInput[]) =>
+        servers
+            .map((server) => (server.type === "grouped" ? undefined : server.url))
+            .filter((url): url is string => url != null)
+            .sort();
+    const urls1 = urls(servers1);
+    const urls2 = urls(servers2);
+    return (
+        urls1.length === servers1.length &&
+        urls1.length === urls2.length &&
+        urls1.every((url, index) => url === urls2[index])
+    );
+}
 
 function detectMultipleBaseUrls(servers1: AnyServerInput[], servers2: AnyServerInput[]): boolean {
     // If servers1 already contains grouped servers, we should continue grouping
