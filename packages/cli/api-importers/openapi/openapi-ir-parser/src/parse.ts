@@ -98,6 +98,21 @@ export function parse({
                         irBaseUrlName = parseOptions.baseUrlName;
                     }
                     ir = merge(ir, openapiIr, parseOptions, context, baseUrlNames);
+                    if (
+                        parseOptions.groupMultiApiEnvironments &&
+                        !hasGroupedServers(ir.servers) &&
+                        parseOptions.baseUrlName != null
+                    ) {
+                        // This spec shares ir's servers, so they have a single base URL name.
+                        if (irBaseUrlName == null) {
+                            irBaseUrlName = parseOptions.baseUrlName;
+                        } else if (irBaseUrlName !== parseOptions.baseUrlName) {
+                            context.logger.warn(
+                                `The spec with base-url-name "${parseOptions.baseUrlName}" has the same servers as the spec with ` +
+                                    `base-url-name "${irBaseUrlName}", so they share one base URL named "${irBaseUrlName}".`
+                            );
+                        }
+                    }
                     documentIndex++;
                     break;
                 }
