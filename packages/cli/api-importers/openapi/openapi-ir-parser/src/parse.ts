@@ -92,12 +92,12 @@ export function parse({
                         namespace: document.namespace
                     });
                     const parseOptions = getParseOptions({ options: document.settings, overrides: options });
-                    const ir1BaseUrlName = ir.servers.length > 0 ? irBaseUrlName : parseOptions.baseUrlName;
-                    ir = merge(ir, openapiIr, parseOptions, context, {
-                        api1: irBaseUrlName,
-                        api2: parseOptions.baseUrlName
-                    });
-                    irBaseUrlName = ir1BaseUrlName;
+                    const baseUrlNames = { api1: irBaseUrlName, api2: parseOptions.baseUrlName };
+                    if (ir.servers.length === 0) {
+                        // ir has no servers yet, so this spec's servers become ir1's servers.
+                        irBaseUrlName = parseOptions.baseUrlName;
+                    }
+                    ir = merge(ir, openapiIr, parseOptions, context, baseUrlNames);
                     documentIndex++;
                     break;
                 }
