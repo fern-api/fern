@@ -16,10 +16,9 @@ type DocsUrlItem = Awaited<
     ReturnType<ReturnType<typeof createFdrService>["docs"]["v2"]["read"]["listAllDocsUrls"]>
 >["urls"][number];
 
-/** One page of FDR's `listAllDocsUrls`. Older FDR servers don't send `hasMore`. */
+/** One page of FDR's `listAllDocsUrls`. */
 export interface DocsUrlsPage {
     urls: readonly DocsUrlItem[];
-    hasMore?: boolean;
 }
 
 export type FetchDocsUrlsPage = (request: { page: number; limit?: number }) => Promise<DocsUrlsPage>;
@@ -41,16 +40,15 @@ export function toPreviewDeployments(urls: readonly DocsUrlItem[]): PreviewDeplo
 }
 
 /**
- * Yields preview deployments newest first, as each FDR page arrives, and
- * returns whether more previews exist past the ones yielded. FDR picks the
- * page size unless `limit` is set.
+ * Yields preview deployments newest first, as each FDR page arrives. FDR picks
+ * the page size unless `limit` is set. Returns whether more previews may exist
+ * past the ones yielded (a full page, or `limit` reached).
  *
  * - With `page`: yields that single page.
- * - Without `page`: pages through FDR, yielding every preview, or only the
- *   `limit` most recent when `limit` is set. Stops when FDR says there is
- *   nothing more, or when a page adds no new previews (an empty page from an
- *   older FDR without `hasMore`). A preview published mid-listing shifts later
- *   pages, so URLs are de-duplicated.
+ * - Without `page`: pages through FDR until a page adds no new previews (an
+ *   empty page ends the listing), yielding every preview, or only the `limit`
+ *   most recent when `limit` is set. A preview published mid-listing shifts later pages, so
+ *   URLs are de-duplicated.
  */
 export async function* streamPreviewDeployments({
     fetchPage,
@@ -62,16 +60,16 @@ export async function* streamPreviewDeployments({
     page?: number;
 }): AsyncGenerator<PreviewDeployment, boolean> {
     if (page != null) {
-        const response = await fetchPage({ page, limit });
-        yield* toPreviewDeployments(response.urls);
-        return response.hasMore ?? (limit != null && response.urls.length >= limit);
+        const { urls } = await fetchPage({ page, limit });
+        yield* toPreviewDeployments(urls);
+        return urls.length > 0 && (limit == null || urls.length >= limit);
     }
 
     const seen = new Set<string>();
     for (let currentPage = 1; ; currentPage++) {
-        const response = await fetchPage({ page: currentPage, limit });
+        const { urls } = await fetchPage({ page: currentPage, limit });
         let added = 0;
-        for (const deployment of toPreviewDeployments(response.urls)) {
+        for (const deployment of toPreviewDeployments(urls)) {
             if (seen.has(deployment.url)) {
                 continue;
             }
@@ -82,11 +80,11 @@ export async function* streamPreviewDeployments({
             added++;
             yield deployment;
         }
-        if (response.hasMore === false || added === 0) {
-            return false;
-        }
         if (limit != null && seen.size >= limit) {
-            return response.hasMore ?? false;
+            return true;
+        }
+        if (added === 0) {
+            return false;
         }
     }
 }
@@ -123,12 +121,12 @@ export async function listDocsPreview({
         });
 
         let count = 0;
-        let hasMore = false;
+        let more = false;
         try {
             for (;;) {
                 const next = await previews.next();
                 if (next.done) {
-                    hasMore = next.value;
+                    more = next.value;
                     break;
                 }
                 const deployment = next.value;
@@ -168,11 +166,11 @@ export async function listDocsPreview({
 
         context.logger.info(chalk.bold(`Found ${count} preview deployment(s).`));
 
-        if (hasMore) {
+        if (more) {
             context.logger.info(
                 page != null
-                    ? `More preview deployments are available. Run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""} to see the next page.`
-                    : "More preview deployments are available. Run without --limit to list all of them."
+                    ? `Run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""} to see the next page.`
+                    : "Run without --limit to list all preview deployments."
             );
         }
     });
