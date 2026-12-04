@@ -120,4 +120,12 @@ export interface DocsSettingsConfig {
      * @default: false
      */
     requireAnalyticsConsent?: boolean;
+    /**
+     * If set to true, every page URL that ends in a slash (`/guides/setup/`) permanently redirects (308)
+     * to the same URL without it (`/guides/setup`), so search engines crawl one URL per page. The query
+     * string is kept. Has no effect on sites configured to use trailing slashes.
+     *
+     * @default: false
+     */
+    stripTrailingSlash?: boolean;
 }

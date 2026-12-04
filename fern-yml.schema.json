@@ -3641,6 +3641,9 @@
             "require-analytics-consent": {
               "type": "boolean"
             },
+            "strip-trailing-slash": {
+              "type": "boolean"
+            },
             "language": {
               "type": "string",
               "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"

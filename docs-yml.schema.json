@@ -7710,6 +7710,17 @@
             }
           ],
           "description": "If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:\nno script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent\nmanager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching\n`new Event(\"fern-analytics-consent\")` on `window`.\n\n@default: false"
+        },
+        "strip-trailing-slash": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, every page URL that ends in a slash (`/guides/setup/`) permanently redirects (308)\nto the same URL without it (`/guides/setup`), so search engines crawl one URL per page. The query\nstring is kept. Has no effect on sites configured to use trailing slashes.\n\n@default: false"
         }
       },
       "additionalProperties": false

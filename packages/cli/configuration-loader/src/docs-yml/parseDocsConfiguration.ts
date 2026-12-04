@@ -647,8 +647,11 @@ function convertSettingsConfig(
         websocketOneofDisplay: settings.websocketOneofDisplay ?? undefined,
         embedding: settings.embedding,
         showHeadersInExamples: settings.showHeadersInExamples ?? false,
-        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false
-    };
+        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false,
+        // Resolved by the docs renderer; part of the `as unknown as` cast below until the
+        // published FDR SDK adds the field.
+        stripTrailingSlash: settings.stripTrailingSlash ?? false
+    } as unknown as docsYml.ParsedDocsConfiguration["settings"];
 }
 
 async function parseTextFile({
