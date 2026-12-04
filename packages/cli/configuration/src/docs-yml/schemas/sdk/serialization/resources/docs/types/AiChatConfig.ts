@@ -16,6 +16,7 @@ export const AiChatConfig: core.serialization.ObjectSchema<serializers.AiChatCon
         maskPii: core.serialization.property("mask-pii", core.serialization.boolean().optional()),
         disclaimer: core.serialization.string().optional(),
         buttonText: core.serialization.property("button-text", core.serialization.string().optional()),
+        indexGraphql: core.serialization.property("index-graphql", core.serialization.boolean().optional()),
     });
 
 export declare namespace AiChatConfig {
@@ -27,5 +28,6 @@ export declare namespace AiChatConfig {
         "mask-pii"?: boolean | null;
         disclaimer?: string | null;
         "button-text"?: string | null;
+        "index-graphql"?: boolean | null;
     }
 }

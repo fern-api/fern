@@ -1,4 +1,30 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.241.0
+  changelogEntry:
+    - summary: |
+        Add `ai-search.index-graphql` to `docs.yml`. When set to `true`, Ask Fern also
+        indexes GraphQL API reference pages (operations and types). Defaults to `false`.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.240.2
+  changelogEntry:
+    - summary: |
+        `fern generate --local` now pulls the on-prem SDK adapter at the exact version it resolves to,
+        from `fernenterprise/fern-<language>-sdk:<version>`, for any generator at or above its SDK Config
+        cutover. This removes the `USE_FERN_RC` switch and its moving `rc` tag, so migrated `sdk-config.yml`
+        targets no longer 404 against `fernapi/*`. An explicit `image` or digest pin still takes precedence.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.240.1
+  changelogEntry:
+    - summary: |
+        SDK Gen API generator version discovery now gives up after 15 seconds instead of waiting for the OS connect
+        timeout when the SDK Gen API origin is unreachable.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
 - version: 5.240.0
   changelogEntry:
     - summary: |

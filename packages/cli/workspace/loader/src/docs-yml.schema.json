@@ -5829,6 +5829,17 @@
             }
           ],
           "description": "Overrides the \"Ask AI\" label on the header button and in the search dialog\n(default: \"Ask AI\", translated on localized sites)."
+        },
+        "index-graphql": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, Ask Fern also indexes GraphQL API reference pages\n(operations and types), so it can answer questions about a GraphQL API.\n\n@default: false"
         }
       },
       "additionalProperties": false

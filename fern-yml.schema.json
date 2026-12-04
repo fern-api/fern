@@ -2415,6 +2415,9 @@
             },
             "button-text": {
               "type": "string"
+            },
+            "index-graphql": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -2470,6 +2473,9 @@
             },
             "button-text": {
               "type": "string"
+            },
+            "index-graphql": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false
