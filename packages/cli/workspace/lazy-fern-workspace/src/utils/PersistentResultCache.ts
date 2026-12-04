@@ -6,6 +6,7 @@ import path from "path";
 const CACHE_FILE_EXTENSION = ".json";
 const DEFAULT_MAX_ENTRIES = 20;
 const LOCAL_REF_PATTERN = /["']?\$ref["']?\s*:\s*["']?([^"'\s,}\]]+)/g;
+const OVERRIDES_FILEPATH_PATTERN = /["']?x-fern-overrides-filepath["']?\s*:\s*["']?([^"'\s,}\]]+)/g;
 
 /**
  * Stores serialized results on disk under content-addressed keys, so they survive across CLI processes.
@@ -83,6 +84,9 @@ export async function hashFilesWithLocalRefs(filepaths: AbsoluteFilePath[]): Pro
     const hash = createHash("sha256");
     const visited = new Set<string>();
     const queue = [...filepaths];
+    // The ref resolver falls back to resolving refs in overrides and overlays against the root
+    // files' directories, so hash every candidate location a ref could load from.
+    const rootDirectories = [...new Set(filepaths.map((filepath) => dirname(filepath)))];
     for (let filepath = queue.shift(); filepath != null; filepath = queue.shift()) {
         if (visited.has(filepath)) {
             continue;
@@ -97,6 +101,12 @@ export async function hashFilesWithLocalRefs(filepaths: AbsoluteFilePath[]): Pro
             continue;
         }
         hash.update(`${filepath}\0${contents}\0`);
+        for (const match of contents.matchAll(OVERRIDES_FILEPATH_PATTERN)) {
+            const overridesFilepath = match[1];
+            if (overridesFilepath != null) {
+                queue.push(AbsoluteFilePath.of(path.resolve(dirname(filepath), overridesFilepath)));
+            }
+        }
         for (const match of contents.matchAll(LOCAL_REF_PATTERN)) {
             const ref = match[1];
             if (ref == null || ref.startsWith("#")) {
@@ -106,8 +116,11 @@ export async function hashFilesWithLocalRefs(filepaths: AbsoluteFilePath[]): Pro
                 return undefined;
             }
             const refFilepath = safeDecodeURIComponent(ref.split("#")[0] ?? "");
-            if (refFilepath.length > 0) {
-                queue.push(AbsoluteFilePath.of(path.resolve(dirname(filepath), refFilepath)));
+            if (refFilepath.length === 0) {
+                continue;
+            }
+            for (const baseDirectory of new Set([dirname(filepath), ...rootDirectories])) {
+                queue.push(AbsoluteFilePath.of(path.resolve(baseDirectory, refFilepath)));
             }
         }
     }

@@ -50,6 +50,35 @@ describe("PersistentResultCache", () => {
     });
 
     describe("hashFilesWithLocalRefs", () => {
+        it("changes when an override selected by x-fern-overrides-filepath changes", async () => {
+            await writeFile(file("openapi.yml"), "x-fern-overrides-filepath: ./overrides.yml\npaths: {}\n");
+            await writeFile(file("overrides.yml"), "info:\n  title: Before\n");
+            const before = await hashFilesWithLocalRefs([file("openapi.yml")]);
+
+            await writeFile(file("overrides.yml"), "info:\n  title: After\n");
+            const after = await hashFilesWithLocalRefs([file("openapi.yml")]);
+
+            expect(after).not.toEqual(before);
+        });
+
+        it("hashes spec-relative targets of refs in a subdirectory override", async () => {
+            await mkdir(file("overrides"));
+            await mkdir(file("schemas"));
+            await writeFile(file("openapi.yml"), "paths: {}\n");
+            await writeFile(
+                file("overrides/overrides.yml"),
+                "components:\n  schemas:\n    User:\n      $ref: ./schemas/user.yml\n"
+            );
+            await writeFile(file("schemas/user.yml"), "type: object\n");
+            const inputs = [file("openapi.yml"), file("overrides/overrides.yml")];
+            const before = await hashFilesWithLocalRefs(inputs);
+
+            await writeFile(file("schemas/user.yml"), "type: string\n");
+            const after = await hashFilesWithLocalRefs(inputs);
+
+            expect(after).not.toEqual(before);
+        });
+
         it("changes when a locally referenced file changes", async () => {
             await mkdir(file("schemas"));
             await writeFile(
