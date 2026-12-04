@@ -41,8 +41,13 @@ export class PersistentResultCache {
         await mkdir(this.directory, { recursive: true });
         const filepath = this.getFilepath(key);
         const temporaryFilepath = `${filepath}.${randomUUID()}.tmp`;
-        await writeFile(temporaryFilepath, contents);
-        await rename(temporaryFilepath, filepath);
+        try {
+            await writeFile(temporaryFilepath, contents);
+            await rename(temporaryFilepath, filepath);
+        } catch (error) {
+            await rm(temporaryFilepath, { force: true });
+            throw error;
+        }
         await this.prune();
     }
 

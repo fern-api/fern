@@ -40,6 +40,15 @@ describe("PersistentResultCache", () => {
         expect((await readdir(directory)).sort()).toEqual(["middle.json", "new.json"]);
     });
 
+    it("removes the temporary file when a write fails", async () => {
+        const directory = file("cache");
+        const cache = new PersistentResultCache({ directory });
+        await mkdir(path.join(directory, "blocked.json"), { recursive: true });
+
+        await expect(cache.write("blocked", "contents")).rejects.toThrow();
+        expect(await readdir(directory)).toEqual(["blocked.json"]);
+    });
+
     describe("hashFilesWithLocalRefs", () => {
         it("changes when a locally referenced file changes", async () => {
             await mkdir(file("schemas"));

@@ -1,4 +1,4 @@
-import type { OpenAPISpec } from "@fern-api/api-workspace-commons";
+import { getOpenAPISettings, type OpenAPISpec } from "@fern-api/api-workspace-commons";
 import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { IntermediateRepresentation, serialization } from "@fern-api/ir-sdk";
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
@@ -64,13 +64,14 @@ describe("OSSWorkspace.enablePersistentResultCaching", () => {
     });
 
     // Each call creates a fresh workspace, like a new CLI process would.
-    function createWorkspace(): OSSWorkspace {
+    function createWorkspace(settings?: OpenAPISpec["settings"]): OSSWorkspace {
         const spec: OpenAPISpec = {
             type: "openapi",
             absoluteFilepath: specPath,
             absoluteFilepathToOverrides: undefined,
             absoluteFilepathToOverlays: undefined,
-            source: { type: "openapi", file: specPath }
+            source: { type: "openapi", file: specPath },
+            settings
         };
         const workspace = new OSSWorkspace({
             absoluteFilePath: apiDirectory,
@@ -132,6 +133,17 @@ describe("OSSWorkspace.enablePersistentResultCaching", () => {
         const workspace = createWorkspace();
         const build = vi.spyOn(internals(workspace), "buildIntermediateRepresentation");
         await workspace.getIntermediateRepresentation(IR_ARGS, { docsVisibility: "private" });
+
+        expect(build).toHaveBeenCalledTimes(1);
+    });
+
+    it("rebuilds when a parser option changes", async () => {
+        await createWorkspace().getIntermediateRepresentation(IR_ARGS);
+        await waitForCacheEntries(1);
+
+        const workspace = createWorkspace(getOpenAPISettings({ options: { respectReadonlySchemas: true } }));
+        const build = vi.spyOn(internals(workspace), "buildIntermediateRepresentation");
+        await workspace.getIntermediateRepresentation(IR_ARGS);
 
         expect(build).toHaveBeenCalledTimes(1);
     });

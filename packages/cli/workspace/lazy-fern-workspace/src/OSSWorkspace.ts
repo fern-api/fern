@@ -157,8 +157,32 @@ const PERSISTENT_CACHE_FORMAT_VERSION = 1;
 interface PersistedIntermediateRepresentation {
     /** The IR in its serialized (wire) form; parsing it restores the `_visit` methods on union values. */
     ir: unknown;
-    errorSummaries: string[];
+    validationSummaries: ValidationSummary[];
 }
+
+interface ValidationSummary {
+    level: "error" | "warn";
+    message: string;
+}
+
+/**
+ * Instance state that doesn't affect build output, left out of the persistent cache key. Everything
+ * else on the instance (parser options, specs, config) is part of the key, so a new option can't
+ * cause a stale hit.
+ */
+const RUNTIME_STATE_PROPERTIES = new Set<string>([
+    "loader",
+    "converter",
+    "graphqlOperations",
+    "graphqlTypes",
+    "openApiSpecsCache",
+    // Source ids are random per process; the source files are already keyed through `specs`.
+    "sources",
+    "hasWarnedOrphanedAuthSchemes",
+    "intermediateRepresentationCache",
+    "fernWorkspaceCache",
+    "persistentResultCache"
+]);
 
 const IR_SERIALIZATION_OPTIONS = { unrecognizedObjectKeys: "passthrough", skipValidation: true } as const;
 
@@ -502,9 +526,10 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                     IR_SERIALIZATION_OPTIONS
                 );
                 args.context.logger.debug(`Reusing cached API definition for ${this.getCacheLabel()}`);
-                for (const summary of persisted.errorSummaries) {
-                    args.context.logger.error(
-                        `${summary} (cached; edit the spec or delete ${persistentCache.getDirectory()} to see details)`
+                for (const { level, message } of persisted.validationSummaries) {
+                    args.context.logger.log(
+                        level,
+                        `${message} (cached; edit the spec or delete ${persistentCache.getDirectory()} to see details)`
                     );
                 }
                 return ir;
@@ -512,12 +537,12 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                 args.context.logger.debug(`Ignoring unreadable cached API definition: ${extractErrorMessage(error)}`);
             }
         }
-        const errorSummaries: string[] = [];
-        const ir = await this.buildIntermediateRepresentation(args, settings, errorSummaries);
+        const validationSummaries: ValidationSummary[] = [];
+        const ir = await this.buildIntermediateRepresentation(args, settings, validationSummaries);
         // Serialize before returning: callers mutate the IR in place.
         const persisted: PersistedIntermediateRepresentation = {
             ir: serialization.IntermediateRepresentation.jsonOrThrow(ir, IR_SERIALIZATION_OPTIONS),
-            errorSummaries
+            validationSummaries
         };
         this.writePersistentCacheEntry({ context: args.context, key, contents: JSON.stringify(persisted) });
         return ir;
@@ -559,27 +584,16 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
         if (inputsHash == null) {
             return undefined;
         }
-        // Workspace-level parser options (e.g. `inlinePathParameters`) live on the instance as primitives.
-        const workspaceOptions = Object.fromEntries(
-            Object.entries(this).filter(
-                ([name, value]) =>
-                    name !== "hasWarnedOrphanedAuthSchemes" &&
-                    (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
-            )
+        const instanceState = Object.fromEntries(
+            Object.entries(this).filter(([name]) => !RUNTIME_STATE_PROPERTIES.has(name))
         );
         try {
             return hashCacheKey({
                 formatVersion: PERSISTENT_CACHE_FORMAT_VERSION,
-                cliVersion: this.cliVersion,
                 cliBuildId: getCliBuildId(),
                 kind,
                 args,
-                absoluteFilePath: this.absoluteFilePath,
-                workspaceName: this.workspaceName,
-                specs: this.allSpecs,
-                generatorsConfiguration: this.generatorsConfiguration,
-                exampleGeneration: this.exampleGeneration,
-                workspaceOptions,
+                instanceState,
                 inputsHash
             });
         } catch {
@@ -603,7 +617,7 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             logWarnings: boolean;
         },
         settings?: OSSWorkspace.Settings,
-        errorSummaries?: string[]
+        validationSummaries?: ValidationSummary[]
     ): Promise<IntermediateRepresentation> {
         // Start protobuf IR generation in parallel with OpenAPI processing
         const protobufIRResultsPromise = this.generateAllProtobufIRs({ context });
@@ -786,14 +800,13 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                     : "";
 
                 if (errorStats.numErrors > 0) {
-                    const summary = `API validation${specInfo} completed with ${errorStats.numErrors} errors.`;
-                    errorSummaries?.push(summary);
-                    context.logger.log("error", summary);
+                    const message = `API validation${specInfo} completed with ${errorStats.numErrors} errors.`;
+                    validationSummaries?.push({ level: "error", message });
+                    context.logger.log("error", message);
                 } else if (errorStats.numWarnings > 0 && logWarnings) {
-                    context.logger.log(
-                        "warn",
-                        `API validation${specInfo} completed with ${errorStats.numWarnings} warnings.`
-                    );
+                    const message = `API validation${specInfo} completed with ${errorStats.numWarnings} warnings.`;
+                    validationSummaries?.push({ level: "warn", message });
+                    context.logger.log("warn", message);
                 }
 
                 await errorCollector.logErrors({ logWarnings });
