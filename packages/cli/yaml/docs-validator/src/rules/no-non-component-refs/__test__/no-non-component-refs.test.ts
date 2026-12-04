@@ -106,13 +106,17 @@ info:
 
     describe("canContainYamlComments", () => {
         it("should skip comment checks for JSON specs", () => {
-            expect(canContainYamlComments("/specs/openapi.json")).toBe(false);
-            expect(canContainYamlComments("/specs/OPENAPI.JSON")).toBe(false);
+            expect(canContainYamlComments("/specs/openapi.json", '{"openapi":"3.0.0"}')).toBe(false);
+            expect(canContainYamlComments("/specs/OPENAPI.JSON", '\n  [{"a":1}]')).toBe(false);
         });
 
         it("should keep comment checks for YAML specs", () => {
-            expect(canContainYamlComments("/specs/openapi.yml")).toBe(true);
-            expect(canContainYamlComments("/specs/openapi.yaml")).toBe(true);
+            expect(canContainYamlComments("/specs/openapi.yml", "openapi: 3.0.0")).toBe(true);
+            expect(canContainYamlComments("/specs/openapi.yaml", "openapi: 3.0.0")).toBe(true);
+        });
+
+        it("should keep comment checks for YAML content in a .json file", () => {
+            expect(canContainYamlComments("/specs/openapi.json", "# comment\nopenapi: 3.0.0")).toBe(true);
         });
     });
 });

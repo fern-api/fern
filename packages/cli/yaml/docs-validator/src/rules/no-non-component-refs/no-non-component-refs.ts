@@ -52,7 +52,7 @@ export const NoNonComponentRefsRule: Rule = {
 
                                     // Find all $ref references in the OpenAPI spec
                                     const refMatches = contents.matchAll(/["']?\$ref["']?\s*:\s*["']([^"']+)["']/g);
-                                    const checkComments = canContainYamlComments(spec.absoluteFilepath);
+                                    const checkComments = canContainYamlComments(spec.absoluteFilepath, contents);
 
                                     for (const match of refMatches) {
                                         const ref = match[1];
