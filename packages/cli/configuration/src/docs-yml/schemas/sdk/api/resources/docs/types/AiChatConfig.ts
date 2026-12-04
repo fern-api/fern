@@ -35,4 +35,11 @@ export interface AiChatConfig {
      * (default: "Ask AI", translated on localized sites).
      */
     buttonText?: string;
+    /**
+     * If set to true, Ask Fern also indexes GraphQL API reference pages
+     * (operations and types), so it can answer questions about a GraphQL API.
+     *
+     * @default: false
+     */
+    indexGraphql?: boolean;
 }
