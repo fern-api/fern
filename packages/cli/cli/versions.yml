@@ -1,4 +1,12 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.241.0
+  changelogEntry:
+    - summary: |
+        Add `ai-search.index-graphql` to `docs.yml`. When set to `true`, Ask Fern also
+        indexes GraphQL API reference pages (operations and types). Defaults to `false`.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
 - version: 5.240.2
   changelogEntry:
     - summary: |
