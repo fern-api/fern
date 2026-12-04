@@ -1,6 +1,7 @@
 import {
     AbstractAPIWorkspace,
     BaseOpenAPIWorkspace,
+    FernDefinition,
     FernWorkspace,
     GraphQLSpec,
     getAPIDefinitionSettings,
@@ -34,6 +35,7 @@ import { OpenRPCConverter, OpenRPCConverterContext3_1 } from "@fern-api/openrpc-
 import { CliError, TaskContext } from "@fern-api/task-context";
 
 import { ErrorCollector } from "@fern-api/v3-importer-commons";
+import { statSync } from "fs";
 import { readFile } from "fs/promises";
 import yaml from "js-yaml";
 import { OpenAPIV3_1 } from "openapi-types";
@@ -42,6 +44,7 @@ import { loadOpenRpc } from "./loaders/index.js";
 import { OpenAPILoader } from "./loaders/OpenAPILoader.js";
 import { ProtobufIRGenerator } from "./protobuf/ProtobufIRGenerator.js";
 import { getAllOpenAPISpecs } from "./utils/getAllOpenAPISpecs.js";
+import { hashCacheKey, hashFilesWithLocalRefs, PersistentResultCache } from "./utils/PersistentResultCache.js";
 
 export declare namespace OSSWorkspace {
     export interface Args extends AbstractAPIWorkspace.Args {
@@ -79,6 +82,22 @@ function getOrCreateCached<T>(cache: Map<string, Promise<T>>, key: string, creat
         });
     }
     return cached;
+}
+
+/** Restores `sourceDerivedGlobalHeaderNames`, which `FernDefinitionConverter` sets as non-enumerable. */
+function withSourceDerivedGlobalHeaderNames(
+    definition: FernDefinition,
+    sourceDerivedGlobalHeaderNames: string[] | undefined
+): FernDefinition {
+    if (sourceDerivedGlobalHeaderNames != null) {
+        Object.defineProperty(definition, "sourceDerivedGlobalHeaderNames", {
+            configurable: true,
+            enumerable: false,
+            value: sourceDerivedGlobalHeaderNames,
+            writable: true
+        });
+    }
+    return definition;
 }
 
 /**
@@ -132,6 +151,62 @@ function convertRemoveDiscriminantsFromSchemas(
     return generatorsYml.RemoveDiscriminantsFromSchemas.Always;
 }
 
+/** Bump when the shape of persisted results changes, so older entries are ignored. */
+const PERSISTENT_CACHE_FORMAT_VERSION = 1;
+
+interface PersistedIntermediateRepresentation {
+    /** The IR in its serialized (wire) form; parsing it restores the `_visit` methods on union values. */
+    ir: unknown;
+    validationSummaries: ValidationSummary[];
+}
+
+interface ValidationSummary {
+    level: "error" | "warn";
+    message: string;
+}
+
+/**
+ * Instance state that doesn't affect build output, left out of the persistent cache key. Everything
+ * else on the instance (parser options, specs, config) is part of the key, so a new option can't
+ * cause a stale hit.
+ */
+const RUNTIME_STATE_PROPERTIES = new Set<string>([
+    "loader",
+    "converter",
+    "graphqlOperations",
+    "graphqlTypes",
+    "openApiSpecsCache",
+    // Source ids are random per process; the source files are already keyed through `specs`.
+    "sources",
+    "hasWarnedOrphanedAuthSchemes",
+    "intermediateRepresentationCache",
+    "fernWorkspaceCache",
+    "persistentResultCache"
+]);
+
+const IR_SERIALIZATION_OPTIONS = { unrecognizedObjectKeys: "passthrough", skipValidation: true } as const;
+
+interface PersistedFernDefinition {
+    definition: FernDefinition;
+    sourceDerivedGlobalHeaderNames: string[] | undefined;
+}
+
+let cachedCliBuildId: string | undefined;
+
+/** Identifies the running CLI build, so a reinstalled or rebuilt CLI doesn't reuse results from an older build. */
+function getCliBuildId(): string {
+    if (cachedCliBuildId == null) {
+        const entrypoint = process.argv[1];
+        try {
+            const stats = entrypoint != null ? statSync(entrypoint) : undefined;
+            cachedCliBuildId = `${entrypoint}:${stats?.size}:${stats?.mtimeMs}`;
+        } catch {
+            cachedCliBuildId = `${entrypoint}`;
+        }
+    }
+    return cachedCliBuildId;
+}
+
 export class OSSWorkspace extends BaseOpenAPIWorkspace {
     public type: string = "oss";
     public readonly exposesSourceSpecs = true;
@@ -155,6 +230,8 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
     // Set by `enableResultCaching()`, keyed by the call's arguments.
     private intermediateRepresentationCache: Map<string, Promise<IntermediateRepresentation>> | undefined;
     private fernWorkspaceCache: Map<string, Promise<FernWorkspace>> | undefined;
+    // Set by `enablePersistentResultCaching()`.
+    private persistentResultCache: PersistentResultCache | undefined;
 
     constructor({ allSpecs, specs, ...superArgs }: OSSWorkspace.Args) {
         const openapiSpecs = specs.filter((spec) => spec.type === "openapi" && spec.source.type === "openapi");
@@ -392,6 +469,17 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
         this.fernWorkspaceCache = undefined;
     }
 
+    /**
+     * Persists `getIntermediateRepresentation()` (for calls that pass `cacheResult: true`) and the
+     * definition behind `toFernWorkspace()` in `directory`, so a later CLI process (e.g. the next
+     * `fern docs dev`) skips rebuilding unchanged APIs. Entries are keyed by the CLI build, the
+     * call's arguments, the workspace config and a hash of every spec, override and overlay file
+     * plus the local files they `$ref`. Specs with remote `$ref`s and non-OpenAPI specs aren't persisted.
+     */
+    public enablePersistentResultCaching({ directory }: { directory: AbsoluteFilePath }): void {
+        this.persistentResultCache ??= new PersistentResultCache({ directory });
+    }
+
     public async getIntermediateRepresentation(
         args: {
             context: TaskContext;
@@ -405,14 +493,116 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
         settings?: OSSWorkspace.Settings
     ): Promise<IntermediateRepresentation> {
         const cache = this.intermediateRepresentationCache;
-        if (cache == null || args.cacheResult !== true) {
+        if (args.cacheResult !== true || (cache == null && this.persistentResultCache == null)) {
             return this.buildIntermediateRepresentation(args, settings);
         }
         const { context, cacheResult, ...cacheArgs } = args;
+        if (cache == null) {
+            return this.buildIntermediateRepresentationWithPersistentCache(args, { ...cacheArgs, settings }, settings);
+        }
         const ir = await getOrCreateCached(cache, JSON.stringify({ ...cacheArgs, settings }), () =>
-            this.buildIntermediateRepresentation(args, settings)
+            this.buildIntermediateRepresentationWithPersistentCache(args, { ...cacheArgs, settings }, settings)
         );
         return cloneIntermediateRepresentation(ir);
+    }
+
+    private async buildIntermediateRepresentationWithPersistentCache(
+        args: Parameters<OSSWorkspace["buildIntermediateRepresentation"]>[0],
+        cacheArgs: Record<string, unknown>,
+        settings: OSSWorkspace.Settings | undefined
+    ): Promise<IntermediateRepresentation> {
+        const persistentCache = this.persistentResultCache;
+        const key = persistentCache != null ? await this.getPersistentCacheKey("ir", cacheArgs) : undefined;
+        if (persistentCache == null || key == null) {
+            return this.buildIntermediateRepresentation(args, settings);
+        }
+        const cached = await persistentCache.read(key);
+        if (cached != null) {
+            try {
+                // Written by this method below from a successfully built IR.
+                const persisted = JSON.parse(cached) as PersistedIntermediateRepresentation;
+                const ir = serialization.IntermediateRepresentation.parseOrThrow(
+                    persisted.ir,
+                    IR_SERIALIZATION_OPTIONS
+                );
+                args.context.logger.debug(`Reusing cached API definition for ${this.getCacheLabel()}`);
+                for (const { level, message } of persisted.validationSummaries) {
+                    args.context.logger.log(
+                        level,
+                        `${message} (cached; edit the spec or delete ${persistentCache.getDirectory()} to see details)`
+                    );
+                }
+                return ir;
+            } catch (error) {
+                args.context.logger.debug(`Ignoring unreadable cached API definition: ${extractErrorMessage(error)}`);
+            }
+        }
+        const validationSummaries: ValidationSummary[] = [];
+        const ir = await this.buildIntermediateRepresentation(args, settings, validationSummaries);
+        // Serialize before returning: callers mutate the IR in place.
+        const persisted: PersistedIntermediateRepresentation = {
+            ir: serialization.IntermediateRepresentation.jsonOrThrow(ir, IR_SERIALIZATION_OPTIONS),
+            validationSummaries
+        };
+        this.writePersistentCacheEntry({ context: args.context, key, contents: JSON.stringify(persisted) });
+        return ir;
+    }
+
+    private writePersistentCacheEntry({
+        context,
+        key,
+        contents
+    }: {
+        context: TaskContext;
+        key: string;
+        contents: string;
+    }): void {
+        // Not awaited: a cache write shouldn't delay the command, and a failed write is only a future cache miss.
+        void this.persistentResultCache?.write(key, contents).catch((error: unknown) => {
+            context.logger.debug(`Failed to write API definition cache: ${extractErrorMessage(error)}`);
+        });
+    }
+
+    private getCacheLabel(): string {
+        return this.workspaceName ?? this.absoluteFilePath;
+    }
+
+    private async getPersistentCacheKey(kind: string, args: Record<string, unknown>): Promise<string | undefined> {
+        if (this.allSpecs.some((spec) => spec.type !== "openapi")) {
+            return undefined;
+        }
+        const inputFiles = this.allSpecs.flatMap((spec) =>
+            spec.type === "openapi"
+                ? [
+                      spec.absoluteFilepath,
+                      ...[spec.absoluteFilepathToOverrides ?? []].flat(),
+                      ...(spec.absoluteFilepathToOverlays != null ? [spec.absoluteFilepathToOverlays] : []),
+                      ...(typeof spec.settings?.errorResponses?.schema === "string"
+                          ? [AbsoluteFilePath.of(spec.settings.errorResponses.schema)]
+                          : [])
+                  ]
+                : []
+        );
+        const inputsHash = await hashFilesWithLocalRefs(inputFiles);
+        if (inputsHash == null) {
+            return undefined;
+        }
+        const instanceState = Object.fromEntries(
+            Object.entries(this).filter(([name]) => !RUNTIME_STATE_PROPERTIES.has(name))
+        );
+        try {
+            return hashCacheKey({
+                formatVersion: PERSISTENT_CACHE_FORMAT_VERSION,
+                cliBuildId: getCliBuildId(),
+                kind,
+                args,
+                instanceState,
+                inputsHash
+            });
+        } catch {
+            // Config that can't be serialized can't be keyed; build without the cache.
+            return undefined;
+        }
     }
 
     private async buildIntermediateRepresentation(
@@ -429,7 +619,8 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             generateV1Examples: boolean;
             logWarnings: boolean;
         },
-        settings?: OSSWorkspace.Settings
+        settings?: OSSWorkspace.Settings,
+        validationSummaries?: ValidationSummary[]
     ): Promise<IntermediateRepresentation> {
         // Start protobuf IR generation in parallel with OpenAPI processing
         const protobufIRResultsPromise = this.generateAllProtobufIRs({ context });
@@ -612,15 +803,13 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                     : "";
 
                 if (errorStats.numErrors > 0) {
-                    context.logger.log(
-                        "error",
-                        `API validation${specInfo} completed with ${errorStats.numErrors} errors.`
-                    );
+                    const message = `API validation${specInfo} completed with ${errorStats.numErrors} errors.`;
+                    validationSummaries?.push({ level: "error", message });
+                    context.logger.log("error", message);
                 } else if (errorStats.numWarnings > 0 && logWarnings) {
-                    context.logger.log(
-                        "warn",
-                        `API validation${specInfo} completed with ${errorStats.numWarnings} warnings.`
-                    );
+                    const message = `API validation${specInfo} completed with ${errorStats.numWarnings} warnings.`;
+                    validationSummaries?.push({ level: "warn", message });
+                    context.logger.log("warn", message);
                 }
 
                 await errorCollector.logErrors({ logWarnings });
@@ -754,7 +943,7 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             }
         }
 
-        const definition = await this.getDefinition({ context }, effectiveSettings);
+        const definition = await this.getDefinitionWithPersistentCache({ context }, effectiveSettings);
         return new FernWorkspace({
             absoluteFilePath: this.absoluteFilePath,
             workspaceName: this.workspaceName,
@@ -766,6 +955,38 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             cliVersion: this.cliVersion,
             sources: this.sources
         });
+    }
+
+    private async getDefinitionWithPersistentCache(
+        { context }: { context: TaskContext },
+        settings: OSSWorkspace.Settings | undefined
+    ): Promise<FernDefinition> {
+        const persistentCache = this.persistentResultCache;
+        const key = persistentCache != null ? await this.getPersistentCacheKey("definition", { settings }) : undefined;
+        if (persistentCache == null || key == null) {
+            return this.getDefinition({ context }, settings);
+        }
+        const cached = await persistentCache.read(key);
+        if (cached != null) {
+            try {
+                // Written by this method below from a successfully built definition.
+                const persisted = JSON.parse(cached) as PersistedFernDefinition;
+                context.logger.debug(`Reusing cached Fern definition for ${this.getCacheLabel()}`);
+                return withSourceDerivedGlobalHeaderNames(
+                    persisted.definition,
+                    persisted.sourceDerivedGlobalHeaderNames
+                );
+            } catch (error) {
+                context.logger.debug(`Ignoring unreadable cached Fern definition: ${extractErrorMessage(error)}`);
+            }
+        }
+        const definition = await this.getDefinition({ context }, settings);
+        const persisted: PersistedFernDefinition = {
+            definition,
+            sourceDerivedGlobalHeaderNames: definition.sourceDerivedGlobalHeaderNames
+        };
+        this.writePersistentCacheEntry({ context, key, contents: JSON.stringify(persisted) });
+        return definition;
     }
 
     public async getSourceSpecs(): Promise<Spec[]> {
