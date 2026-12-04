@@ -1,4 +1,41 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.240.0
+  changelogEntry:
+    - summary: |
+        A generator group with `untagged-endpoints-in-all-audiences: true` keeps endpoints that have no
+        `audiences` (or `x-fern-audiences`) for every audience in its `audiences` list, so a public build
+        only needs the internal endpoints tagged. Off by default.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.239.1
+  changelogEntry:
+    - summary: |
+        Docs profiles: a page now gets the profile values that its `{% if %}` / `{% elif %}` tags read, even when the page never writes `${NAME}`, so those conditionals resolve on the published site.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
+- version: 5.239.0
+  changelogEntry:
+    - summary: |
+        Add a per-spec `base-url-name` setting for `group-multi-api-environments`. It sets the name of
+        the spec's base URL in each grouped environment and in its endpoints' `url`. Without it, the
+        name is still derived from the hostname of the spec's first server, so changing the hostname
+        (for example `api.acme.com` to `api.us1.acme.com`) renamed the URL from `acme` to `us1`.
+      type: feat
+    - summary: |
+        With `group-multi-api-environments: true`, `x-fern-audiences` on OpenAPI servers now applies to the
+        grouped environment, so an audience-filtered build (for example `audiences: [public]`) drops the
+        environments that aren't in that audience. Before, the audiences were lost when the environments were
+        grouped and every build kept every environment. If the APIs' servers for one environment declare
+        different audiences, the environment keeps only the audiences they share, with a warning.
+      type: fix
+    - summary: |
+        The CLI now warns when audience filtering removes the `default-environment`, instead of silently
+        generating an SDK with no default environment.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
 - version: 5.238.2
   changelogEntry:
     - summary: |

@@ -4781,6 +4781,9 @@
                       "groupMultiApiEnvironments": {
                         "type": "boolean"
                       },
+                      "baseUrlName": {
+                        "type": "string"
+                      },
                       "defaultIntegerFormat": {
                         "type": "string",
                         "enum": [
@@ -5447,6 +5450,9 @@
                         },
                         "groupMultiApiEnvironments": {
                           "type": "boolean"
+                        },
+                        "baseUrlName": {
+                          "type": "string"
                         },
                         "defaultIntegerFormat": {
                           "type": "string",

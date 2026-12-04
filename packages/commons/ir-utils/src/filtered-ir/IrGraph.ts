@@ -292,17 +292,17 @@ export class IrGraph {
         audiences: AudienceId[]
     ): void {
         if (this.hasAudience(audiences)) {
-            const serviceId = IdGenerator.generateServiceId(declaredServiceName);
-            this.servicesNeededForAudience.add(serviceId);
-            httpEndpoints.forEach((httpEndpoint) => {
-                const endpointId = httpEndpoint.id;
-                this.endpointsNeededForAudience.add(endpointId);
-                this.endpoints[endpointId]?.referencedSubpackages.forEach((fernFilePath) => {
-                    this.addSubpackages(fernFilePath);
-                });
-            });
-            this.servicesNeededForAudience.add(serviceId);
-            this.addSubpackages(declaredServiceName.fernFilepath);
+            this.includeEndpoints(declaredServiceName, httpEndpoints);
+        }
+    }
+
+    /**
+     * Marks endpoints that neither they nor their service tag with audiences. They are kept only
+     * when the audience filter includes untagged endpoints.
+     */
+    public markUntaggedEndpoints(declaredServiceName: DeclaredServiceName, httpEndpoints: HttpEndpoint[]): void {
+        if (this.audiences.type === "filtered" && this.audiences.includeUntaggedEndpoints) {
+            this.includeEndpoints(declaredServiceName, httpEndpoints);
         }
     }
 
@@ -675,6 +675,19 @@ export class IrGraph {
         }
     }
 
+    private includeEndpoints(declaredServiceName: DeclaredServiceName, httpEndpoints: HttpEndpoint[]): void {
+        const serviceId = IdGenerator.generateServiceId(declaredServiceName);
+        this.servicesNeededForAudience.add(serviceId);
+        httpEndpoints.forEach((httpEndpoint) => {
+            const endpointId = httpEndpoint.id;
+            this.endpointsNeededForAudience.add(endpointId);
+            this.endpoints[endpointId]?.referencedSubpackages.forEach((fernFilePath) => {
+                this.addSubpackages(fernFilePath);
+            });
+        });
+        this.addSubpackages(declaredServiceName.fernFilepath);
+    }
+
     private addSubpackages(fernFilePath: FernFilepath): void {
         for (let i = 1; i <= fernFilePath.allParts.length; ++i) {
             const packageFilePath = {
@@ -695,6 +708,7 @@ interface NoAudience {
 interface FilteredAudiences {
     type: "filtered";
     audiences: Set<string>;
+    includeUntaggedEndpoints: boolean;
 }
 
 /**
@@ -725,7 +739,11 @@ function audiencesFromConfig(configAudiences: ConfigAudiences): Audiences {
         case "all":
             return { type: "none" };
         case "select":
-            return { type: "filtered", audiences: new Set(configAudiences.audiences) };
+            return {
+                type: "filtered",
+                audiences: new Set(configAudiences.audiences),
+                includeUntaggedEndpoints: configAudiences.includeUntaggedEndpoints ?? false
+            };
         default:
             assertNever(configAudiences);
     }

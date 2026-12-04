@@ -46,6 +46,46 @@ function isGroupedMultiApiServer(server: unknown): server is GroupedMultiApiServ
     );
 }
 
+/**
+ * The audiences of a grouped environment are the audiences its APIs' servers declare.
+ * If the APIs declare different audiences, only the audiences they all share are kept.
+ */
+function getGroupedServerAudiences(
+    server: GroupedMultiApiServer,
+    context: OpenApiIrConverterContext
+): string[] | undefined {
+    // x-fern-audiences isn't validated, so a single audience may be a string.
+    const declared = Object.values(server.urls).flatMap((apiConfig) => {
+        const audiences: unknown = apiConfig.audiences;
+        return audiences == null ? [] : [typeof audiences === "string" ? [audiences] : (audiences as string[])];
+    });
+    const [first, ...rest] = declared;
+    if (first == null) {
+        return undefined;
+    }
+    const environmentName = server.name ?? "(unnamed)";
+    const shared = first.filter((audience) => rest.every((audiences) => audiences.includes(audience)));
+    const undeclared = Object.keys(server.urls).filter((apiName) => server.urls[apiName]?.audiences == null);
+    if (undeclared.length > 0) {
+        context.logger.warn(
+            `The servers of ${undeclared.join(", ")} declare no x-fern-audiences for environment ${environmentName}. ` +
+                "The environment uses the audiences of the other APIs' servers."
+        );
+    }
+    if (shared.length === 0) {
+        context.logger.warn(
+            `The servers of environment ${environmentName} share no x-fern-audiences across APIs, ` +
+                "so audience-filtered builds don't include the environment."
+        );
+    } else if (declared.some((audiences) => audiences.length !== shared.length)) {
+        context.logger.warn(
+            `The servers of environment ${environmentName} declare different x-fern-audiences across APIs. ` +
+                `The environment uses the audiences they all declare: [${shared.join(", ")}].`
+        );
+    }
+    return shared;
+}
+
 const DEFAULT_URL_NAME = "Base";
 const DEFAULT_ENVIRONMENT_NAME = "Default";
 
@@ -234,6 +274,11 @@ export function buildEnvironments(context: OpenApiIrConverterContext): void {
                 multiUrlEnvironment["url-templates"] = groupedUrlTemplates;
                 multiUrlEnvironment["default-urls"] = groupedDefaultUrls;
                 multiUrlEnvironment.variables = groupedVariables;
+            }
+
+            const audiences = getGroupedServerAudiences(server, context);
+            if (audiences != null) {
+                multiUrlEnvironment.audiences = audiences;
             }
 
             if (server.name) {
