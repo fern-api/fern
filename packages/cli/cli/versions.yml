@@ -1,4 +1,13 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.240.0
+  changelogEntry:
+    - summary: |
+        A generator group with `untagged-endpoints-in-all-audiences: true` keeps endpoints that have no
+        `audiences` (or `x-fern-audiences`) for every audience in its `audiences` list, so a public build
+        only needs the internal endpoints tagged. Off by default.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
 - version: 5.239.1
   changelogEntry:
     - summary: |
