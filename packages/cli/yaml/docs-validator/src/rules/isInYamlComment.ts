@@ -9,3 +9,11 @@ export function isInYamlComment(contents: string, matchIndex: number): boolean {
     const withoutQuotes = textBeforeMatch.replace(/"[^"]*"|'[^']*'/g, "");
     return withoutQuotes.includes("#");
 }
+
+/**
+ * JSON has no comments, so JSON specs can skip `isInYamlComment`. Minified JSON specs are a single
+ * line, which makes the per-match line scan in `isInYamlComment` quadratic in the file size.
+ */
+export function canContainYamlComments(absoluteFilepath: string): boolean {
+    return !absoluteFilepath.toLowerCase().endsWith(".json");
+}

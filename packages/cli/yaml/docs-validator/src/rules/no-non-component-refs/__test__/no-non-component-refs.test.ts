@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RuleContext } from "../../../Rule.js";
-import { isInYamlComment } from "../../isInYamlComment.js";
+import { canContainYamlComments, isInYamlComment } from "../../isInYamlComment.js";
 import { NoNonComponentRefsRule } from "../no-non-component-refs.js";
 
 describe("NoNonComponentRefsRule", () => {
@@ -101,6 +101,18 @@ info:
             const commentIndex = contents.lastIndexOf("$ref");
             expect(isInYamlComment(contents, realIndex)).toBe(false);
             expect(isInYamlComment(contents, commentIndex)).toBe(true);
+        });
+    });
+
+    describe("canContainYamlComments", () => {
+        it("should skip comment checks for JSON specs", () => {
+            expect(canContainYamlComments("/specs/openapi.json")).toBe(false);
+            expect(canContainYamlComments("/specs/OPENAPI.JSON")).toBe(false);
+        });
+
+        it("should keep comment checks for YAML specs", () => {
+            expect(canContainYamlComments("/specs/openapi.yml")).toBe(true);
+            expect(canContainYamlComments("/specs/openapi.yaml")).toBe(true);
         });
     });
 });
