@@ -22,7 +22,18 @@ export function buildEndpointExample({
 }): RawSchemas.ExampleEndpointCallSchema {
     const example: RawSchemas.ExampleEndpointCallSchema = {};
     if (endpointExample.type !== "full") {
-        return endpointExample.value as RawSchemas.ExampleEndpointCallSchema;
+        if (!context.options.deconflictRequestParameters) {
+            return endpointExample.value as RawSchemas.ExampleEndpointCallSchema;
+        }
+        // Free-form x-fern-examples reach here verbatim, but they still use the
+        // original parameter names. Apply the importer's parameter renames so the
+        // example matches the generated (deconflicted) definition.
+        const exampleValue = endpointExample.value as RawSchemas.ExampleEndpointCallSchema | undefined;
+        return renameFreeformExampleParameters({
+            example: exampleValue,
+            renames: pathParameterRenames,
+            key: "path-parameters"
+        });
     }
 
     if (endpointExample.name != null) {
@@ -184,6 +195,34 @@ export function buildEndpointExample({
 interface NamedFullExample {
     name: string;
     value: FullExample;
+}
+
+/**
+ * Renames the keys of a free-form (x-fern-examples) example's parameter section
+ * (e.g. `path-parameters`) through the given rename map. Keys that are not in the
+ * map are left unchanged, and the input example object is not mutated.
+ */
+function renameFreeformExampleParameters({
+    example,
+    renames,
+    key
+}: {
+    example: RawSchemas.ExampleEndpointCallSchema | undefined;
+    renames: Record<string, string> | undefined;
+    key: "path-parameters";
+}): RawSchemas.ExampleEndpointCallSchema {
+    if (example == null || renames == null || Object.keys(renames).length === 0) {
+        return example ?? {};
+    }
+    const parameters = example[key];
+    if (parameters == null) {
+        return example;
+    }
+    const renamedParameters: Record<string, RawSchemas.ExampleTypeReferenceSchema> = {};
+    for (const [name, value] of Object.entries(parameters)) {
+        renamedParameters[renames[name] ?? name] = value;
+    }
+    return { ...example, [key]: renamedParameters };
 }
 
 function convertPathParameterExample(

@@ -31,6 +31,8 @@ export declare namespace BaseOpenAPIWorkspace {
         pathParameterOrder: generatorsYml.PathParameterOrder | undefined;
         coerceConstsTo: "literals" | "enums" | "enums-coerceable-to-literals" | undefined;
         respectOperationIdWordBoundaries: boolean | undefined;
+        /** Set for SDK Config (post-cutover) generation only; see ConvertOpenAPIOptions. */
+        deconflictRequestParameters?: boolean;
     }
 
     export type Settings = Partial<OpenAPISettings>;

@@ -123,7 +123,8 @@ export async function createSdkConfigWorkspace({
             generatorsConfiguration,
             workspaceName,
             cliVersion,
-            absoluteFilePath: AbsoluteFilePath.of(configDirectory)
+            absoluteFilePath: AbsoluteFilePath.of(configDirectory),
+            deconflictRequestParameters: true
         });
         await workspace.processGraphQLSpecs(context);
         return { workspace, cleanup };

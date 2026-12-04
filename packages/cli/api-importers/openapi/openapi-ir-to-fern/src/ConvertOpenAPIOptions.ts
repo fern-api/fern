@@ -133,6 +133,15 @@ export interface ConvertOpenAPIOptions {
      * Defaults to true. When false, SDK users must explicitly provide a base URL.
      */
     inferDefaultEnvironment: boolean;
+
+    /**
+     * If true, a query parameter whose SDK name collides (after camelCase normalization) with an inlined
+     * request body property is given a non-colliding SDK name, and free-form `x-fern-examples` follow the
+     * path parameter renames the importer applies. Only enabled for SDK Config generation, i.e. for generators
+     * at or past their Postman cutover version; legacy generator output is unchanged.
+     * Defaults to false.
+     */
+    deconflictRequestParameters: boolean;
 }
 
 export const DEFAULT_CONVERT_OPENAPI_OPTIONS: ConvertOpenAPIOptions = {
@@ -152,7 +161,8 @@ export const DEFAULT_CONVERT_OPENAPI_OPTIONS: ConvertOpenAPIOptions = {
     groupEnvironmentsByHost: false,
     multiServerStrategy: generatorsYml.MultiServerStrategy.EnvironmentPerServer,
     removeDiscriminantsFromSchemas: generatorsYml.RemoveDiscriminantsFromSchemas.Always,
-    inferDefaultEnvironment: true
+    inferDefaultEnvironment: true,
+    deconflictRequestParameters: false
 };
 
 function mergeOptions<T extends object>(params: {
