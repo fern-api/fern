@@ -20,6 +20,10 @@ export async function runFernCli(
         // with `::error::` / `::warning::` lines that break exact-match assertions in ete tests.
         // Tests that want to exercise annotation behavior can override this via the `env` arg.
         GITHUB_ACTIONS: "",
+        // Keep the use-sdk-gen-api PostHog flag out of the ete suite. When it is on for a test org, upgrades and
+        // generation go to the sdk-gen-api beta origin, which GitHub runners cannot reach, so those tests hang until
+        // their timeout. A test that exercises sdk-gen-api can override this through `env`.
+        FERN_USE_SDK_GEN_API: "false",
         ...execaOptions?.env,
         ...(includeAuthToken ? { FERN_TOKEN: process.env.FERN_ORG_TOKEN_DEV } : {})
     };
@@ -56,6 +60,8 @@ export function captureFernCli(
                 // See `runFernCli` for the rationale — suppress inherited `GITHUB_ACTIONS=true`
                 // so the CLI doesn't emit annotation workflow commands on stdout under CI.
                 GITHUB_ACTIONS: "",
+                // See `runFernCli`: the use-sdk-gen-api flag must not route ete runs to an unreachable origin.
+                FERN_USE_SDK_GEN_API: "false",
                 ...execaOptions?.env,
                 FERN_TOKEN: process.env.FERN_ORG_TOKEN_DEV
             },
