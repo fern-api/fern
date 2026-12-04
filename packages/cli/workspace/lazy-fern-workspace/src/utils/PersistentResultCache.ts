@@ -1,0 +1,119 @@
+import { AbsoluteFilePath, dirname, join, RelativeFilePath } from "@fern-api/fs-utils";
+import { createHash, randomUUID } from "crypto";
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "fs/promises";
+import path from "path";
+
+const CACHE_FILE_EXTENSION = ".json";
+const DEFAULT_MAX_ENTRIES = 20;
+const LOCAL_REF_PATTERN = /["']?\$ref["']?\s*:\s*["']?([^"'\s,}\]]+)/g;
+
+/**
+ * Stores serialized results on disk under content-addressed keys, so they survive across CLI processes.
+ * Reads and writes never throw: a missing, corrupt or unwritable entry is treated as a cache miss.
+ */
+export class PersistentResultCache {
+    private readonly directory: AbsoluteFilePath;
+    private readonly maxEntries: number;
+
+    constructor({ directory, maxEntries = DEFAULT_MAX_ENTRIES }: { directory: AbsoluteFilePath; maxEntries?: number }) {
+        this.directory = directory;
+        this.maxEntries = maxEntries;
+    }
+
+    public getDirectory(): AbsoluteFilePath {
+        return this.directory;
+    }
+
+    public async read(key: string): Promise<string | undefined> {
+        const filepath = this.getFilepath(key);
+        try {
+            const contents = await readFile(filepath, "utf-8");
+            const now = new Date();
+            await utimes(filepath, now, now);
+            return contents;
+        } catch {
+            // A missing or unreadable entry is a cache miss.
+            return undefined;
+        }
+    }
+
+    public async write(key: string, contents: string): Promise<void> {
+        await mkdir(this.directory, { recursive: true });
+        const filepath = this.getFilepath(key);
+        const temporaryFilepath = `${filepath}.${randomUUID()}.tmp`;
+        await writeFile(temporaryFilepath, contents);
+        await rename(temporaryFilepath, filepath);
+        await this.prune();
+    }
+
+    private getFilepath(key: string): AbsoluteFilePath {
+        return join(this.directory, RelativeFilePath.of(`${key}${CACHE_FILE_EXTENSION}`));
+    }
+
+    private async prune(): Promise<void> {
+        const filenames = (await readdir(this.directory)).filter((filename) => filename.endsWith(CACHE_FILE_EXTENSION));
+        if (filenames.length <= this.maxEntries) {
+            return;
+        }
+        const entries = await Promise.all(
+            filenames.map(async (filename) => {
+                const filepath = join(this.directory, RelativeFilePath.of(filename));
+                return { filepath, mtimeMs: (await stat(filepath)).mtimeMs };
+            })
+        );
+        entries.sort((a, b) => b.mtimeMs - a.mtimeMs);
+        await Promise.all(entries.slice(this.maxEntries).map(({ filepath }) => rm(filepath, { force: true })));
+    }
+}
+
+export function hashCacheKey(value: unknown): string {
+    return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+/**
+ * Hashes the given files plus every local file they reach through `$ref`, so an edit to any of them changes the hash.
+ * Returns `undefined` when a file references a remote URL, since its contents can change without a local edit.
+ */
+export async function hashFilesWithLocalRefs(filepaths: AbsoluteFilePath[]): Promise<string | undefined> {
+    const hash = createHash("sha256");
+    const visited = new Set<string>();
+    const queue = [...filepaths];
+    for (let filepath = queue.shift(); filepath != null; filepath = queue.shift()) {
+        if (visited.has(filepath)) {
+            continue;
+        }
+        visited.add(filepath);
+        let contents: string;
+        try {
+            contents = await readFile(filepath, "utf-8");
+        } catch {
+            // Hash a missing ref target too, so creating the file later invalidates the cache.
+            hash.update(`${filepath}\0<missing>\0`);
+            continue;
+        }
+        hash.update(`${filepath}\0${contents}\0`);
+        for (const match of contents.matchAll(LOCAL_REF_PATTERN)) {
+            const ref = match[1];
+            if (ref == null || ref.startsWith("#")) {
+                continue;
+            }
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(ref)) {
+                return undefined;
+            }
+            const refFilepath = safeDecodeURIComponent(ref.split("#")[0] ?? "");
+            if (refFilepath.length > 0) {
+                queue.push(AbsoluteFilePath.of(path.resolve(dirname(filepath), refFilepath)));
+            }
+        }
+    }
+    return hash.digest("hex");
+}
+
+function safeDecodeURIComponent(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        // Not percent-encoded; use the ref as written.
+        return value;
+    }
+}

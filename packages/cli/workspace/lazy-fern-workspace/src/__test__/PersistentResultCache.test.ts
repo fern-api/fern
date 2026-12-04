@@ -1,0 +1,86 @@
+import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
+import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import path from "path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { hashFilesWithLocalRefs, PersistentResultCache } from "../utils/PersistentResultCache.js";
+
+describe("PersistentResultCache", () => {
+    let workdir: AbsoluteFilePath;
+
+    beforeEach(async () => {
+        workdir = AbsoluteFilePath.of(await mkdtemp(path.join(tmpdir(), "fern-result-cache-")));
+    });
+
+    afterEach(async () => {
+        await rm(workdir, { recursive: true, force: true });
+    });
+
+    function file(name: string): AbsoluteFilePath {
+        return join(workdir, RelativeFilePath.of(name));
+    }
+
+    it("reads back what it wrote and misses unknown keys", async () => {
+        const cache = new PersistentResultCache({ directory: file("cache") });
+        await cache.write("a", "contents");
+
+        expect(await cache.read("a")).toEqual("contents");
+        expect(await cache.read("b")).toBeUndefined();
+    });
+
+    it("keeps only the most recently used entries", async () => {
+        const directory = file("cache");
+        const cache = new PersistentResultCache({ directory, maxEntries: 2 });
+        await cache.write("old", "1");
+        await utimes(path.join(directory, "old.json"), new Date(0), new Date(0));
+        await cache.write("middle", "2");
+        await cache.write("new", "3");
+
+        expect((await readdir(directory)).sort()).toEqual(["middle.json", "new.json"]);
+    });
+
+    describe("hashFilesWithLocalRefs", () => {
+        it("changes when a locally referenced file changes", async () => {
+            await mkdir(file("schemas"));
+            await writeFile(
+                file("openapi.yml"),
+                "components:\n  schemas:\n    User:\n      $ref: ./schemas/user.yml\n"
+            );
+            await writeFile(file("schemas/user.yml"), "type: object\n");
+            const before = await hashFilesWithLocalRefs([file("openapi.yml")]);
+
+            await writeFile(file("schemas/user.yml"), "type: string\n");
+            const after = await hashFilesWithLocalRefs([file("openapi.yml")]);
+
+            expect(before).toBeDefined();
+            expect(after).not.toEqual(before);
+        });
+
+        it("follows refs in JSON with fragments and ignores internal refs", async () => {
+            await writeFile(
+                file("openapi.json"),
+                JSON.stringify({ a: { $ref: "#/components/schemas/A" }, b: { $ref: "other.json#/B" } })
+            );
+            await writeFile(file("other.json"), "{}");
+            const before = await hashFilesWithLocalRefs([file("openapi.json")]);
+
+            await writeFile(file("other.json"), '{"B":{}}');
+
+            expect(await hashFilesWithLocalRefs([file("openapi.json")])).not.toEqual(before);
+        });
+
+        it("returns undefined for remote refs", async () => {
+            await writeFile(file("openapi.yml"), "x:\n  $ref: https://example.com/schema.yml\n");
+
+            expect(await hashFilesWithLocalRefs([file("openapi.yml")])).toBeUndefined();
+        });
+
+        it("terminates on circular refs", async () => {
+            await writeFile(file("a.yml"), "$ref: ./b.yml\n");
+            await writeFile(file("b.yml"), "$ref: ./a.yml\n");
+
+            expect(await hashFilesWithLocalRefs([file("a.yml")])).toBeDefined();
+        });
+    });
+});
