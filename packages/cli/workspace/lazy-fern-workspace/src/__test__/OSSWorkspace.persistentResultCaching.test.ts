@@ -148,6 +148,21 @@ describe("OSSWorkspace.enablePersistentResultCaching", () => {
         expect(build).toHaveBeenCalledTimes(1);
     });
 
+    it("rebuilds when the error-responses schema file changes", async () => {
+        const schemaPath = join(apiDirectory, RelativeFilePath.of("error-schema.yml"));
+        await writeFile(schemaPath, "type: object\nproperties:\n  message:\n    type: string\n");
+        const settings = { ...getOpenAPISettings(), errorResponses: { schema: schemaPath } };
+        await createWorkspace(settings).getIntermediateRepresentation(IR_ARGS);
+        await waitForCacheEntries(1);
+
+        await writeFile(schemaPath, "type: object\nproperties:\n  code:\n    type: integer\n");
+        const workspace = createWorkspace(settings);
+        const build = vi.spyOn(internals(workspace), "buildIntermediateRepresentation");
+        await workspace.getIntermediateRepresentation(IR_ARGS);
+
+        expect(build).toHaveBeenCalledTimes(1);
+    });
+
     it("rebuilds when the cache entry is corrupt", async () => {
         await createWorkspace().getIntermediateRepresentation(IR_ARGS);
         const [entry] = await waitForCacheEntries(1);

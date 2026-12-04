@@ -29,15 +29,37 @@ describe("PersistentResultCache", () => {
         expect(await cache.read("b")).toBeUndefined();
     });
 
-    it("keeps only the most recently used entries", async () => {
+    it("evicts the least recently used entries beyond the size limit", async () => {
         const directory = file("cache");
-        const cache = new PersistentResultCache({ directory, maxEntries: 2 });
+        const cache = new PersistentResultCache({ directory, maxBytes: 2 });
         await cache.write("old", "1");
         await utimes(path.join(directory, "old.json"), new Date(0), new Date(0));
         await cache.write("middle", "2");
         await cache.write("new", "3");
 
         expect((await readdir(directory)).sort()).toEqual(["middle.json", "new.json"]);
+    });
+
+    it("keeps the newest entry even when it exceeds the size limit", async () => {
+        const directory = file("cache");
+        const cache = new PersistentResultCache({ directory, maxBytes: 1 });
+        await cache.write("old", "1");
+        await utimes(path.join(directory, "old.json"), new Date(0), new Date(0));
+        await cache.write("large", "large contents");
+
+        expect(await readdir(directory)).toEqual(["large.json"]);
+    });
+
+    it("removes temporary files left behind by a process that died mid-write", async () => {
+        const directory = file("cache");
+        await mkdir(directory, { recursive: true });
+        await writeFile(path.join(directory, "stale.json.1.tmp"), "partial");
+        await utimes(path.join(directory, "stale.json.1.tmp"), new Date(0), new Date(0));
+        await writeFile(path.join(directory, "inflight.json.2.tmp"), "partial");
+
+        await new PersistentResultCache({ directory }).write("a", "contents");
+
+        expect((await readdir(directory)).sort()).toEqual(["a.json", "inflight.json.2.tmp"]);
     });
 
     it("removes the temporary file when a write fails", async () => {

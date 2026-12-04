@@ -4,7 +4,11 @@ import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "f
 import path from "path";
 
 const CACHE_FILE_EXTENSION = ".json";
-const DEFAULT_MAX_ENTRIES = 20;
+const TEMPORARY_FILE_EXTENSION = ".tmp";
+// One large spec's IR and Fern definition take about 20 MB, so this keeps a dozen or so large APIs.
+const DEFAULT_MAX_BYTES = 256 * 1024 * 1024;
+// A temporary file this old belongs to a process that died mid-write.
+const STALE_TEMPORARY_FILE_MS = 60 * 60 * 1000;
 const LOCAL_REF_PATTERN = /["']?\$ref["']?\s*:\s*["']?([^"'\s,}\]]+)/g;
 const OVERRIDES_FILEPATH_PATTERN = /["']?x-fern-overrides-filepath["']?\s*:\s*["']?([^"'\s,}\]]+)/g;
 
@@ -14,11 +18,11 @@ const OVERRIDES_FILEPATH_PATTERN = /["']?x-fern-overrides-filepath["']?\s*:\s*["
  */
 export class PersistentResultCache {
     private readonly directory: AbsoluteFilePath;
-    private readonly maxEntries: number;
+    private readonly maxBytes: number;
 
-    constructor({ directory, maxEntries = DEFAULT_MAX_ENTRIES }: { directory: AbsoluteFilePath; maxEntries?: number }) {
+    constructor({ directory, maxBytes = DEFAULT_MAX_BYTES }: { directory: AbsoluteFilePath; maxBytes?: number }) {
         this.directory = directory;
-        this.maxEntries = maxEntries;
+        this.maxBytes = maxBytes;
     }
 
     public getDirectory(): AbsoluteFilePath {
@@ -30,7 +34,8 @@ export class PersistentResultCache {
         try {
             const contents = await readFile(filepath, "utf-8");
             const now = new Date();
-            await utimes(filepath, now, now);
+            // Marking the entry as recently used is best effort, e.g. on a read-only file system.
+            await utimes(filepath, now, now).catch(() => undefined);
             return contents;
         } catch {
             // A missing or unreadable entry is a cache miss.
@@ -41,7 +46,7 @@ export class PersistentResultCache {
     public async write(key: string, contents: string): Promise<void> {
         await mkdir(this.directory, { recursive: true });
         const filepath = this.getFilepath(key);
-        const temporaryFilepath = `${filepath}.${randomUUID()}.tmp`;
+        const temporaryFilepath = `${filepath}.${randomUUID()}${TEMPORARY_FILE_EXTENSION}`;
         try {
             await writeFile(temporaryFilepath, contents);
             await rename(temporaryFilepath, filepath);
@@ -56,19 +61,32 @@ export class PersistentResultCache {
         return join(this.directory, RelativeFilePath.of(`${key}${CACHE_FILE_EXTENSION}`));
     }
 
+    /** Evicts the least recently used entries beyond `maxBytes`, always keeping the newest one. */
     private async prune(): Promise<void> {
-        const filenames = (await readdir(this.directory)).filter((filename) => filename.endsWith(CACHE_FILE_EXTENSION));
-        if (filenames.length <= this.maxEntries) {
-            return;
+        const now = Date.now();
+        const entries: { filepath: AbsoluteFilePath; mtimeMs: number; size: number }[] = [];
+        for (const filename of await readdir(this.directory)) {
+            const filepath = join(this.directory, RelativeFilePath.of(filename));
+            const stats = await stat(filepath).catch(() => undefined);
+            if (stats == null) {
+                // Another process removed it in the meantime.
+                continue;
+            }
+            if (filename.endsWith(TEMPORARY_FILE_EXTENSION)) {
+                if (now - stats.mtimeMs > STALE_TEMPORARY_FILE_MS) {
+                    await rm(filepath, { force: true });
+                }
+            } else if (filename.endsWith(CACHE_FILE_EXTENSION)) {
+                entries.push({ filepath, mtimeMs: stats.mtimeMs, size: stats.size });
+            }
         }
-        const entries = await Promise.all(
-            filenames.map(async (filename) => {
-                const filepath = join(this.directory, RelativeFilePath.of(filename));
-                return { filepath, mtimeMs: (await stat(filepath)).mtimeMs };
-            })
-        );
         entries.sort((a, b) => b.mtimeMs - a.mtimeMs);
-        await Promise.all(entries.slice(this.maxEntries).map(({ filepath }) => rm(filepath, { force: true })));
+        let totalBytes = 0;
+        const evicted = entries.filter((entry, index) => {
+            totalBytes += entry.size;
+            return index > 0 && totalBytes > this.maxBytes;
+        });
+        await Promise.all(evicted.map(({ filepath }) => rm(filepath, { force: true })));
     }
 }
 

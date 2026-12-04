@@ -576,7 +576,10 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
                 ? [
                       spec.absoluteFilepath,
                       ...[spec.absoluteFilepathToOverrides ?? []].flat(),
-                      ...(spec.absoluteFilepathToOverlays != null ? [spec.absoluteFilepathToOverlays] : [])
+                      ...(spec.absoluteFilepathToOverlays != null ? [spec.absoluteFilepathToOverlays] : []),
+                      ...(typeof spec.settings?.errorResponses?.schema === "string"
+                          ? [AbsoluteFilePath.of(spec.settings.errorResponses.schema)]
+                          : [])
                   ]
                 : []
         );

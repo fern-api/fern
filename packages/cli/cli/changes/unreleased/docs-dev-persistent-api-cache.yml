@@ -2,5 +2,6 @@
     `fern docs dev` now caches built API references in `~/.fern/docs-dev-api-cache`, so later
     starts skip rebuilding OpenAPI specs that haven't changed. Entries are keyed by the CLI build,
     the API configuration and a hash of every spec, override, overlay and locally `$ref`'d file.
-    Specs with remote `$ref`s are always rebuilt.
+    Specs with remote `$ref`s are always rebuilt. The cache keeps at most 256 MB, evicting the least
+    recently used entries first.
   type: feat
