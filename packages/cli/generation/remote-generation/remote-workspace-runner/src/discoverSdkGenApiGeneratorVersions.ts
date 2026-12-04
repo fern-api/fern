@@ -58,6 +58,8 @@ export async function discoverLatestSdkGenApiGeneratorVersions({
     }
 }
 
+const DISCOVERY_REQUEST_TIMEOUT_MS = 15_000;
+
 export async function discoverSdkGenApiGeneratorVersions({
     origin,
     organization,
@@ -80,6 +82,8 @@ export async function discoverSdkGenApiGeneratorVersions({
     let response: Response;
     try {
         response = await fetch(endpoint, {
+            // An unreachable origin otherwise hangs until the OS connect timeout (over a minute per call).
+            signal: AbortSignal.timeout(DISCOVERY_REQUEST_TIMEOUT_MS),
             method: "POST",
             headers: {
                 Authorization: `Bearer ${token.value}`,
