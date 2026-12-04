@@ -291,7 +291,7 @@ export class IrGraph {
         httpEndpoints: HttpEndpoint[],
         audiences: AudienceId[]
     ): void {
-        if (this.hasAudience(audiences)) {
+        if (this.hasAudience(audiences) || (audiences.length === 0 && this.includesUntaggedEndpoints())) {
             const serviceId = IdGenerator.generateServiceId(declaredServiceName);
             this.servicesNeededForAudience.add(serviceId);
             httpEndpoints.forEach((httpEndpoint) => {
@@ -675,6 +675,10 @@ export class IrGraph {
         }
     }
 
+    private includesUntaggedEndpoints(): boolean {
+        return this.audiences.type === "filtered" && this.audiences.includeUntaggedEndpoints;
+    }
+
     private addSubpackages(fernFilePath: FernFilepath): void {
         for (let i = 1; i <= fernFilePath.allParts.length; ++i) {
             const packageFilePath = {
@@ -695,6 +699,7 @@ interface NoAudience {
 interface FilteredAudiences {
     type: "filtered";
     audiences: Set<string>;
+    includeUntaggedEndpoints: boolean;
 }
 
 /**
@@ -725,7 +730,11 @@ function audiencesFromConfig(configAudiences: ConfigAudiences): Audiences {
         case "all":
             return { type: "none" };
         case "select":
-            return { type: "filtered", audiences: new Set(configAudiences.audiences) };
+            return {
+                type: "filtered",
+                audiences: new Set(configAudiences.audiences),
+                includeUntaggedEndpoints: configAudiences.includeUntaggedEndpoints ?? false
+            };
         default:
             assertNever(configAudiences);
     }

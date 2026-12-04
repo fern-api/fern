@@ -677,7 +677,14 @@ async function convertGroup({
     return {
         groupName,
         reviewers: group.reviewers,
-        audiences: group.audiences == null ? { type: "all" } : { type: "select", audiences: group.audiences },
+        audiences:
+            group.audiences == null
+                ? { type: "all" }
+                : {
+                      type: "select",
+                      audiences: group.audiences,
+                      includeUntaggedEndpoints: group.untaggedEndpointsInAllAudiences ?? false
+                  },
         generators: await Promise.all(
             group.generators.map((generator) =>
                 convertGenerator({

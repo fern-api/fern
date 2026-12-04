@@ -11,6 +11,11 @@ types:
     properties:
       audiences:
         type: optional<list<string>>
+      untagged-endpoints-in-all-audiences:
+        type: optional<boolean>
+        docs: |
+          When true, endpoints without `audiences` (or `x-fern-audiences`) are kept for every
+          audience in `audiences`, so only the endpoints to exclude need to be tagged. Defaults to false.
       generators:
         type: list<GeneratorInvocationSchema>
       metadata:
