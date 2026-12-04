@@ -633,6 +633,13 @@ types:
         docs: |
           Overrides the "Ask AI" label on the header button and in the search dialog
           (default: "Ask AI", translated on localized sites).
+      "index-graphql":
+        type: optional<boolean>
+        docs: |
+          If set to true, Ask Fern also indexes GraphQL API reference pages
+          (operations and types), so it can answer questions about a GraphQL API.
+
+          @default: false
 
   AIChatLocation:
     enum:

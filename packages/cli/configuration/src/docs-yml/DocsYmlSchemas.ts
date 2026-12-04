@@ -299,7 +299,8 @@ export const AIChatConfig = z.object({
     datasources: z.array(AIChatDatasource).optional(),
     "mask-pii": z.boolean().optional(),
     disclaimer: z.string().optional(),
-    "button-text": z.string().optional()
+    "button-text": z.string().optional(),
+    "index-graphql": z.boolean().optional()
 });
 
 // ===== Font schemas =====

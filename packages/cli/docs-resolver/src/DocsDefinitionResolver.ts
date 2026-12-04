@@ -79,11 +79,12 @@ interface DocsConfigWithTranslations extends DocsV1Write.DocsConfig {
 }
 
 // TODO: Remove this shim once the published @fern-api/fdr-sdk type for
-// DocsV1Write.AIChatConfig includes the maskPii, disclaimer and buttonText fields.
+// DocsV1Write.AIChatConfig includes the maskPii, disclaimer, buttonText and indexGraphql fields.
 type AIChatConfigWithUnpublishedFields = NonNullable<DocsV1Write.DocsConfig["aiChatConfig"]> & {
     maskPii?: boolean;
     disclaimer?: string;
     buttonText?: string;
+    indexGraphql?: boolean;
 };
 
 import { ApiReferenceNodeConverter } from "./ApiReferenceNodeConverter.js";
@@ -1222,7 +1223,8 @@ export class DocsDefinitionResolver {
                           })),
                           maskPii: this.parsedDocsConfig.aiChatConfig.maskPii,
                           disclaimer: this.parsedDocsConfig.aiChatConfig.disclaimer,
-                          buttonText: this.parsedDocsConfig.aiChatConfig.buttonText
+                          buttonText: this.parsedDocsConfig.aiChatConfig.buttonText,
+                          indexGraphql: this.parsedDocsConfig.aiChatConfig.indexGraphql
                       } as AIChatConfigWithUnpublishedFields as DocsV1Write.DocsConfig["aiChatConfig"])
                     : undefined,
             hideNavLinks: undefined,
