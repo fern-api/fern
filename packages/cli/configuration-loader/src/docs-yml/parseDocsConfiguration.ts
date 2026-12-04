@@ -625,7 +625,7 @@ function convertSettingsConfig(
     const defaultFilterByCurrentProduct =
         (settings.search?.defaultFilterByCurrentProduct ?? false) || (settings.defaultSearchFilters ?? false);
 
-    return {
+    const converted: docsYml.ParsedDocsConfiguration["settings"] = {
         darkModeCode: settings.darkModeCode ?? false,
         defaultSearchFilters: defaultFilterByCurrentProduct,
         search: {
@@ -647,11 +647,10 @@ function convertSettingsConfig(
         websocketOneofDisplay: settings.websocketOneofDisplay ?? undefined,
         embedding: settings.embedding,
         showHeadersInExamples: settings.showHeadersInExamples ?? false,
-        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false,
-        // Resolved by the docs renderer; part of the `as unknown as` cast below until the
-        // published FDR SDK adds the field.
-        stripTrailingSlash: settings.stripTrailingSlash ?? false
-    } as unknown as docsYml.ParsedDocsConfiguration["settings"];
+        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false
+    };
+    // Resolved by the docs renderer. Move into the literal once the published FDR SDK adds the field.
+    return Object.assign(converted, { stripTrailingSlash: settings.stripTrailingSlash ?? false });
 }
 
 async function parseTextFile({
