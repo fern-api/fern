@@ -292,17 +292,7 @@ export class IrGraph {
         audiences: AudienceId[]
     ): void {
         if (this.hasAudience(audiences)) {
-            const serviceId = IdGenerator.generateServiceId(declaredServiceName);
-            this.servicesNeededForAudience.add(serviceId);
-            httpEndpoints.forEach((httpEndpoint) => {
-                const endpointId = httpEndpoint.id;
-                this.endpointsNeededForAudience.add(endpointId);
-                this.endpoints[endpointId]?.referencedSubpackages.forEach((fernFilePath) => {
-                    this.addSubpackages(fernFilePath);
-                });
-            });
-            this.servicesNeededForAudience.add(serviceId);
-            this.addSubpackages(declaredServiceName.fernFilepath);
+            this.includeEndpoints(declaredServiceName, httpEndpoints);
         }
     }
 
@@ -312,7 +302,7 @@ export class IrGraph {
      */
     public markUntaggedEndpoints(declaredServiceName: DeclaredServiceName, httpEndpoints: HttpEndpoint[]): void {
         if (this.audiences.type === "filtered" && this.audiences.includeUntaggedEndpoints) {
-            this.markEndpointForAudience(declaredServiceName, httpEndpoints, [...this.audiences.audiences]);
+            this.includeEndpoints(declaredServiceName, httpEndpoints);
         }
     }
 
@@ -683,6 +673,19 @@ export class IrGraph {
             default:
                 assertNever(configuredAudiences);
         }
+    }
+
+    private includeEndpoints(declaredServiceName: DeclaredServiceName, httpEndpoints: HttpEndpoint[]): void {
+        const serviceId = IdGenerator.generateServiceId(declaredServiceName);
+        this.servicesNeededForAudience.add(serviceId);
+        httpEndpoints.forEach((httpEndpoint) => {
+            const endpointId = httpEndpoint.id;
+            this.endpointsNeededForAudience.add(endpointId);
+            this.endpoints[endpointId]?.referencedSubpackages.forEach((fernFilePath) => {
+                this.addSubpackages(fernFilePath);
+            });
+        });
+        this.addSubpackages(declaredServiceName.fernFilepath);
     }
 
     private addSubpackages(fernFilePath: FernFilepath): void {

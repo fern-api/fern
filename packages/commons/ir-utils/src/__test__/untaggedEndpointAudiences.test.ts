@@ -57,4 +57,12 @@ describe("IrGraph untagged endpoints", () => {
         expect(filtered.hasEndpoint(endpoint("internal"))).toBe(false);
         expect(filtered.hasEndpoint(endpoint("public"))).toBe(true);
     });
+
+    it("keeps an untagged endpoint when the group selects no audiences", () => {
+        const graph = graphWithEndpoints({ type: "select", audiences: [], includeUntaggedEndpoints: true }, [
+            "untagged"
+        ]);
+        graph.markUntaggedEndpoints(serviceName, [endpoint("untagged")]);
+        expect(graph.build().hasEndpoint(endpoint("untagged"))).toBe(true);
+    });
 });
