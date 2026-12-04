@@ -4,6 +4,11 @@ import type * as GeneratorsYml from "../../../index.js";
 
 export interface GeneratorGroupSchema {
     audiences?: string[];
+    /**
+     * When true, endpoints without `audiences` (or `x-fern-audiences`) are kept for every
+     * audience in `audiences`, so only the endpoints to exclude need to be tagged. Defaults to false.
+     */
+    untaggedEndpointsInAllAudiences?: boolean;
     generators: GeneratorsYml.GeneratorInvocationSchema[];
     metadata?: GeneratorsYml.OutputMetadataSchema;
     reviewers?: GeneratorsYml.ReviewersSchema;

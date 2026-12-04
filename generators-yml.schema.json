@@ -5779,6 +5779,17 @@
             }
           ]
         },
+        "untagged-endpoints-in-all-audiences": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, endpoints without `audiences` (or `x-fern-audiences`) are kept for every\naudience in `audiences`, so only the endpoints to exclude need to be tagged. Defaults to false."
+        },
         "generators": {
           "type": "array",
           "items": {

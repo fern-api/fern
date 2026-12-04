@@ -192,6 +192,9 @@ export class ProtofileConverter extends AbstractSpecConverter<ProtofileConverter
             this.irGraph.addEndpoint(service, endpoint);
             // TODO: This method should be "markEndpointsForAudience"
             this.irGraph.markEndpointForAudience(service.name, [endpoint], audiences);
+            if (audiences.length === 0) {
+                this.irGraph.markUntaggedEndpoints(service.name, [endpoint]);
+            }
         }
     }
 
