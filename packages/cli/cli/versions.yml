@@ -1,4 +1,12 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.240.1
+  changelogEntry:
+    - summary: |
+        SDK Gen API generator version discovery now gives up after 15 seconds instead of waiting for the OS connect
+        timeout when the SDK Gen API origin is unreachable.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
 - version: 5.240.0
   changelogEntry:
     - summary: |
