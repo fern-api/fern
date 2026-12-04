@@ -346,6 +346,9 @@ export abstract class AbstractSpecConverter<
             this.irGraph.addEndpoint(service, endpoint);
             // TODO: This method should be "markEndpointsForAudience"
             this.irGraph.markEndpointForAudience(service.name, [endpoint], audiences);
+            if (audiences.length === 0) {
+                this.irGraph.markUntaggedEndpoints(service.name, [endpoint]);
+            }
             if (
                 inlinedRequestPropertiesByAudience != null &&
                 Object.keys(inlinedRequestPropertiesByAudience).length > 0

@@ -291,7 +291,7 @@ export class IrGraph {
         httpEndpoints: HttpEndpoint[],
         audiences: AudienceId[]
     ): void {
-        if (this.hasAudience(audiences) || (audiences.length === 0 && this.includesUntaggedEndpoints())) {
+        if (this.hasAudience(audiences)) {
             const serviceId = IdGenerator.generateServiceId(declaredServiceName);
             this.servicesNeededForAudience.add(serviceId);
             httpEndpoints.forEach((httpEndpoint) => {
@@ -303,6 +303,16 @@ export class IrGraph {
             });
             this.servicesNeededForAudience.add(serviceId);
             this.addSubpackages(declaredServiceName.fernFilepath);
+        }
+    }
+
+    /**
+     * Marks endpoints that neither they nor their service tag with audiences. They are kept only
+     * when the audience filter includes untagged endpoints.
+     */
+    public markUntaggedEndpoints(declaredServiceName: DeclaredServiceName, httpEndpoints: HttpEndpoint[]): void {
+        if (this.audiences.type === "filtered" && this.audiences.includeUntaggedEndpoints) {
+            this.markEndpointForAudience(declaredServiceName, httpEndpoints, [...this.audiences.audiences]);
         }
     }
 
@@ -673,10 +683,6 @@ export class IrGraph {
             default:
                 assertNever(configuredAudiences);
         }
-    }
-
-    private includesUntaggedEndpoints(): boolean {
-        return this.audiences.type === "filtered" && this.audiences.includeUntaggedEndpoints;
     }
 
     private addSubpackages(fernFilePath: FernFilepath): void {

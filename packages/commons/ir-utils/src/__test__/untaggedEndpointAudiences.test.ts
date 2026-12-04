@@ -31,8 +31,16 @@ function graphWithEndpoints(audiences: ConstructorParameters<typeof IrGraph>[0],
 describe("IrGraph untagged endpoints", () => {
     it("drops an untagged endpoint under an audience filter by default", () => {
         const graph = graphWithEndpoints({ type: "select", audiences: ["public"] }, ["untagged"]);
-        graph.markEndpointForAudience(serviceName, [endpoint("untagged")], []);
+        graph.markUntaggedEndpoints(serviceName, [endpoint("untagged")]);
         expect(graph.build().hasEndpoint(endpoint("untagged"))).toBe(false);
+    });
+
+    it("does not admit endpoints marked with an empty audience list", () => {
+        const graph = graphWithEndpoints({ type: "select", audiences: ["public"], includeUntaggedEndpoints: true }, [
+            "internal"
+        ]);
+        graph.markEndpointForAudience(serviceName, [endpoint("internal")], []);
+        expect(graph.build().hasEndpoint(endpoint("internal"))).toBe(false);
     });
 
     it("keeps an untagged endpoint when includeUntaggedEndpoints is set", () => {
@@ -41,7 +49,7 @@ describe("IrGraph untagged endpoints", () => {
             "internal",
             "public"
         ]);
-        graph.markEndpointForAudience(serviceName, [endpoint("untagged")], []);
+        graph.markUntaggedEndpoints(serviceName, [endpoint("untagged")]);
         graph.markEndpointForAudience(serviceName, [endpoint("internal")], ["internal"]);
         graph.markEndpointForAudience(serviceName, [endpoint("public")], ["public"]);
         const filtered = graph.build();

@@ -395,6 +395,13 @@ export function generateIntermediateRepresentation({
                             endpoint.audiences
                         );
                     }
+                    if (
+                        convertedEndpoint != null &&
+                        (service.audiences ?? []).length === 0 &&
+                        (endpoint.audiences ?? []).length === 0
+                    ) {
+                        irGraph.markUntaggedEndpoints(convertedHttpService.name, [convertedEndpoint]);
+                    }
                 });
             },
             webhooks: (webhooks) => {
