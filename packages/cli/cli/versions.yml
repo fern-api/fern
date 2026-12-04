@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.240.2
+  changelogEntry:
+    - summary: |
+        `fern generate --local` now pulls the on-prem SDK adapter at the exact version it resolves to,
+        from `fernenterprise/fern-<language>-sdk:<version>`, for any generator at or above its SDK Config
+        cutover. This removes the `USE_FERN_RC` switch and its moving `rc` tag, so migrated `sdk-config.yml`
+        targets no longer 404 against `fernapi/*`. An explicit `image` or digest pin still takes precedence.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
 - version: 5.240.1
   changelogEntry:
     - summary: |
