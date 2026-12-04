@@ -160,30 +160,13 @@ export function generatorWantsSdkConfigIr(generatorName: string, version: string
     return isOnPremAdapter(generatorName, version);
 }
 
-/**
- * Runs the adapter's current pre-release instead of the version a workspace asks for.
- *
- * For following the adapter internally before its release versions exist. Postman publishes one
- * moving `rc` tag per language, so this needs no version: whatever `rc` points at is the newest
- * pre-release of that language.
- *
- * An environment variable rather than a generators.yml key or a flag, because it is a property of
- * who is running rather than of the workspace — the same configuration has to work for a customer on
- * a release version and for us on a pre-release, without the file differing.
- */
-export const USE_FERN_RC_ENV_VAR = "USE_FERN_RC";
-
-export function usesOnPremAdapterPrerelease(env: NodeJS.ProcessEnv = process.env): boolean {
-    const value = env[USE_FERN_RC_ENV_VAR]?.trim().toLowerCase();
-    return value === "true" || value === "1";
-}
-
 /** Default namespace Postman publishes the on-prem adapter under. */
 const DEFAULT_ONPREM_ADAPTER_NAMESPACE = "fernenterprise";
 
 /**
- * Overrides the namespace the adapter's pre-release is pulled from, for pointing a run at a staging
- * registry or a personal namespace without editing generators.yml.
+ * Overrides the namespace the adapter is pulled from, for pointing a run at a staging registry or a
+ * personal namespace without editing configuration. Pair it with `DOCKERHUB_OAT_USERNAME` so the
+ * Docker Hub login targets that organization too.
  */
 export const ONPREM_ADAPTER_NAMESPACE_ENV_VAR = "FERN_RC_NAMESPACE";
 
@@ -192,12 +175,13 @@ export function getOnPremAdapterNamespace(env: NodeJS.ProcessEnv = process.env):
     return value !== undefined && value !== "" ? value : DEFAULT_ONPREM_ADAPTER_NAMESPACE;
 }
 
-/** The moving tag the adapter's publish workflow points at each language's newest pre-release. */
-const ONPREM_ADAPTER_PRERELEASE_TAG = "rc";
-
 /**
  * The image reference a generator invocation resolves to. Structurally typed so every caller agrees
  * on exactly which image is run.
+ *
+ * An adapter invocation runs the exact version it asks for from the adapter's namespace, because the
+ * adapter is published as `<namespace>/fern-<language>-sdk` rather than under the Fern generator name
+ * that selects it.
  *
  * `ContainerExecutionEnvironment` logs what it is given, so a reference substituted here is the
  * reference reported in the run's output rather than the one the workspace asked for.
@@ -217,16 +201,14 @@ export function resolveGeneratorImage(
         return repository;
     }
 
-    // Only the adapter has pre-releases to run, and only when this invocation already resolves to it:
-    // a generator below the cutover is Fern's own, and Fern publishes no `rc` tag. A digest pin above
-    // wins, because pinning an exact artifact is a deliberate act that this should not quietly undo.
+    // An explicit container image (a customer's mirror) wins over the default adapter namespace.
     const language = onPremAdapterLanguage(generatorInvocation.name);
     if (
+        generatorInvocation.containerImage == null &&
         language != null &&
-        isOnPremAdapter(generatorInvocation.name, generatorInvocation.version) &&
-        usesOnPremAdapterPrerelease(env)
+        isOnPremAdapter(generatorInvocation.name, generatorInvocation.version)
     ) {
-        return `${getOnPremAdapterNamespace(env)}/fern-${language}-sdk:${ONPREM_ADAPTER_PRERELEASE_TAG}`;
+        return `${getOnPremAdapterNamespace(env)}/fern-${language}-sdk:${generatorInvocation.version}`;
     }
 
     return `${repository}:${generatorInvocation.version}`;
