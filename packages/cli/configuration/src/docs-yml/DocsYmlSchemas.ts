@@ -399,6 +399,10 @@ export const SearchSettingsConfig = z.object({
     "popular-searches": z.boolean().optional()
 });
 
+export const FeedbackSettingsConfig = z.object({
+    "require-email": z.boolean().optional()
+});
+
 export const DocsSettingsConfig = z.object({
     "search-text": z.string().optional(),
     "disable-search": z.boolean().optional(),
@@ -411,6 +415,7 @@ export const DocsSettingsConfig = z.object({
     "disable-explorer-proxy": z.boolean().optional(),
     "disable-analytics": z.boolean().optional(),
     "require-analytics-consent": z.boolean().optional(),
+    feedback: FeedbackSettingsConfig.optional(),
     language: Language.optional(),
     "folder-title-source": TitleSource.optional(),
     "substitute-env-vars": z.boolean().optional(),
