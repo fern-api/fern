@@ -415,13 +415,23 @@ function generateSecurity(operation: OpenAPIV3.OperationObject): EndpointSecurit
 }
 
 function isEndpointAuthed(operation: OpenAPIV3.OperationObject, document: OpenAPIV3.Document): boolean {
-    if (operation.security != null) {
-        return Object.keys(operation.security).length > 0;
+    const security = operation.security ?? document.security;
+    if (security == null || security.length === 0) {
+        return false;
     }
-    if (document.security != null) {
-        return Object.keys(document.security).length > 0;
+    const securitySchemes = document.components?.securitySchemes;
+    if (securitySchemes == null) {
+        return Object.keys(security).length > 0;
     }
-    return false;
+    return security.some((requirement) =>
+        Object.keys(requirement).some((schemeName) => {
+            const scheme = securitySchemes[schemeName];
+            if (scheme == null || "$ref" in scheme) {
+                return true;
+            }
+            return (scheme as { type?: string }).type !== "mutualTLS";
+        })
+    );
 }
 
 function endpointHasNonRequestBodyParameters({
