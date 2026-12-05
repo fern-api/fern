@@ -2728,16 +2728,28 @@ function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliC
             yargs
                 .option("limit", {
                     type: "number",
-                    description: "Maximum number of preview deployments to display"
+                    requiresArg: true,
+                    description: "Show only the N most recent preview deployments. With --page, the page size."
                 })
                 .option("page", {
                     type: "number",
-                    description: "Page number for pagination (starts at 1)"
+                    requiresArg: true,
+                    description: "Show a single page of preview deployments (starts at 1). Omit to list all of them."
                 }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({
                 command: "fern docs preview list"
             });
+            for (const [name, value] of [
+                ["limit", argv.limit],
+                ["page", argv.page]
+            ] as const) {
+                if (value != null && (!Number.isInteger(value) || value < 1)) {
+                    return cliContext.failAndThrow(`--${name} must be a positive integer.`, undefined, {
+                        code: CliError.Code.ConfigError
+                    });
+                }
+            }
             await listDocsPreview({
                 cliContext,
                 limit: argv.limit,
