@@ -5,7 +5,7 @@ import { mkdir, readdir, readFile, stat } from "fs/promises";
 import path from "path";
 import tmp from "tmp-promise";
 import yazl from "yazl";
-import { extractZipToDirectory } from "../RemoteTaskHandler.js";
+import { extractZipToDirectory, modeWithExecuteBits } from "../RemoteTaskHandler.js";
 
 async function createTestZip(
     tmpDir: tmp.DirectoryResult,
@@ -57,8 +57,10 @@ describe("extractZipToDirectory", () => {
 
             const modeOf = async (name: string): Promise<number> =>
                 (await stat(path.join(outputDir, name))).mode & 0o7777;
-            expect(await modeOf("gradlew")).toBe(0o755);
-            expect(await modeOf("run.sh")).toBe(0o755);
+            // The caller's umask still applies: execute is added only where the file is readable.
+            expect(await modeOf("gradlew")).toBe(modeWithExecuteBits(0o755, await modeOf("README.md")));
+            expect((await modeOf("gradlew")) & 0o100).toBe(0o100);
+            expect((await modeOf("run.sh")) & 0o7000).toBe(0);
             expect((await modeOf("README.md")) & 0o111).toBe(0);
             expect((await modeOf("plain.txt")) & 0o111).toBe(0);
 
@@ -195,5 +197,20 @@ describe("extractZipToDirectory", () => {
         expect(entries).toHaveLength(0);
 
         await tmpDir.cleanup();
+    });
+});
+
+describe("modeWithExecuteBits", () => {
+    it("adds execute for every class that can read, as an entry with 0755 and a 022 umask", () => {
+        expect(modeWithExecuteBits(0o755, 0o644)).toBe(0o755);
+    });
+
+    it("does not give group or other access that the umask removed", () => {
+        expect(modeWithExecuteBits(0o755, 0o600)).toBe(0o700);
+        expect(modeWithExecuteBits(0o755, 0o640)).toBe(0o750);
+    });
+
+    it("grants only the classes the entry asks for", () => {
+        expect(modeWithExecuteBits(0o700, 0o644)).toBe(0o744);
     });
 });

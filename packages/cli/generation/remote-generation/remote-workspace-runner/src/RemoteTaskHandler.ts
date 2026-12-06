@@ -13,7 +13,7 @@ import { FernFiddle } from "@fern-fern/fiddle-sdk";
 import axios from "axios";
 import chalk from "chalk";
 import { createWriteStream } from "fs";
-import { chmod, cp, mkdir, readdir, readFile, rm } from "fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rm, stat } from "fs/promises";
 import path from "path";
 import { pipeline } from "stream/promises";
 import terminalLink from "terminal-link";
@@ -700,20 +700,34 @@ async function downloadAndExtractZipToDirectory({
 
 const UNIX_HOST = 3;
 const ANY_EXECUTE_BIT = 0o111;
+const READ_BITS = 0o444;
 
 /**
- * Entries from a unix host carry their permissions in the high half of the external attributes. Stream
- * writes ignore them, so a generated `gradlew` or `install.sh` would land as a plain file; restore the
- * mode of an executable entry. Only the permission bits are applied, never setuid or setgid.
+ * The mode for an extracted file that its archive entry marks executable. `currentMode` is what the write left
+ * behind, so it already reflects the caller's umask. Like `unzip`, grant execute only to the classes the entry
+ * asks for and that can already read the file; the archive never widens access beyond what the umask allows.
+ */
+export function modeWithExecuteBits(entryMode: number, currentMode: number): number {
+    const requested = entryMode & ANY_EXECUTE_BIT;
+    const allowed = (currentMode & READ_BITS) >>> 2;
+    return (currentMode & 0o777) | (requested & allowed);
+}
+
+/**
+ * Entries from a unix host carry their permissions in the high half of the external attributes. Stream writes
+ * ignore them, so a generated `gradlew` or `install.sh` would land as a plain file; restore the execute bits of an
+ * executable entry. Setuid and setgid are never applied.
  */
 async function applyExecutableBit(entry: yauzl.Entry, outputPath: string): Promise<void> {
     if (entry.versionMadeBy >>> 8 !== UNIX_HOST) {
         return;
     }
-    const mode = (entry.externalFileAttributes >>> 16) & 0o777;
-    if ((mode & ANY_EXECUTE_BIT) !== 0) {
-        await chmod(outputPath, mode);
+    const entryMode = (entry.externalFileAttributes >>> 16) & 0o777;
+    if ((entryMode & ANY_EXECUTE_BIT) === 0) {
+        return;
     }
+    const { mode: currentMode } = await stat(outputPath);
+    await chmod(outputPath, modeWithExecuteBits(entryMode, currentMode));
 }
 
 export async function extractZipToDirectory(zipPath: string, outputDir: AbsoluteFilePath): Promise<void> {
