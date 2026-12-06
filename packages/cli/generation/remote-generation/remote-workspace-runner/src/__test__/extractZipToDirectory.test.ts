@@ -1,7 +1,7 @@
 import { AbsoluteFilePath } from "@fern-api/fs-utils";
 import { randomBytes } from "crypto";
 import { createWriteStream } from "fs";
-import { mkdir, readdir, readFile } from "fs/promises";
+import { mkdir, readdir, readFile, stat } from "fs/promises";
 import path from "path";
 import tmp from "tmp-promise";
 import yazl from "yazl";
@@ -9,7 +9,7 @@ import { extractZipToDirectory } from "../RemoteTaskHandler.js";
 
 async function createTestZip(
     tmpDir: tmp.DirectoryResult,
-    entries: { name: string; content?: string }[]
+    entries: { name: string; content?: string; mode?: number }[]
 ): Promise<string> {
     const zipPath = path.join(tmpDir.path, "test.zip");
     const zipfile = new yazl.ZipFile();
@@ -18,7 +18,11 @@ async function createTestZip(
         if (entry.name.endsWith("/")) {
             zipfile.addEmptyDirectory(entry.name);
         } else {
-            zipfile.addBuffer(Buffer.from(entry.content ?? ""), entry.name);
+            zipfile.addBuffer(
+                Buffer.from(entry.content ?? ""),
+                entry.name,
+                entry.mode != null ? { mode: entry.mode } : {}
+            );
         }
     }
 
@@ -35,6 +39,33 @@ async function createTestZip(
 }
 
 describe("extractZipToDirectory", () => {
+    it.skipIf(process.platform === "win32")(
+        "keeps the executable bit of an entry and leaves others plain",
+        async () => {
+            const tmpDir = await tmp.dir({ unsafeCleanup: true });
+            const zipPath = await createTestZip(tmpDir, [
+                { name: "gradlew", content: "#!/bin/sh\n", mode: 0o100755 },
+                { name: "run.sh", content: "#!/bin/sh\n", mode: 0o104755 },
+                { name: "README.md", content: "docs", mode: 0o100644 },
+                { name: "plain.txt", content: "no mode recorded" }
+            ]);
+
+            const outputDir = AbsoluteFilePath.of(path.join(tmpDir.path, "output"));
+            await mkdir(outputDir, { recursive: true });
+
+            await extractZipToDirectory(zipPath, outputDir);
+
+            const modeOf = async (name: string): Promise<number> =>
+                (await stat(path.join(outputDir, name))).mode & 0o7777;
+            expect(await modeOf("gradlew")).toBe(0o755);
+            expect(await modeOf("run.sh")).toBe(0o755);
+            expect((await modeOf("README.md")) & 0o111).toBe(0);
+            expect((await modeOf("plain.txt")) & 0o111).toBe(0);
+
+            await tmpDir.cleanup();
+        }
+    );
+
     it("extracts every file after a large compressed one", async () => {
         const tmpDir = await tmp.dir({ unsafeCleanup: true });
         // Varied text that compresses to well over a read chunk, like a large generated source file.

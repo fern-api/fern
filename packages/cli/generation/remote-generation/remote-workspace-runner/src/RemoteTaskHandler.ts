@@ -698,6 +698,24 @@ async function downloadAndExtractZipToDirectory({
     await extractZipToDirectory(outputZipPath, outputPath);
 }
 
+const UNIX_HOST = 3;
+const ANY_EXECUTE_BIT = 0o111;
+
+/**
+ * Entries from a unix host carry their permissions in the high half of the external attributes. Stream
+ * writes ignore them, so a generated `gradlew` or `install.sh` would land as a plain file; restore the
+ * mode of an executable entry. Only the permission bits are applied, never setuid or setgid.
+ */
+async function applyExecutableBit(entry: yauzl.Entry, outputPath: string): Promise<void> {
+    if (entry.versionMadeBy >>> 8 !== UNIX_HOST) {
+        return;
+    }
+    const mode = (entry.externalFileAttributes >>> 16) & 0o777;
+    if ((mode & ANY_EXECUTE_BIT) !== 0) {
+        await chmod(outputPath, mode);
+    }
+}
+
 export async function extractZipToDirectory(zipPath: string, outputDir: AbsoluteFilePath): Promise<void> {
     // Read the archive into memory rather than with yauzl.open: on Node 24, yauzl's file reader can stop
     // partway through a large compressed entry without an error or an end event, so the files after it were
@@ -732,7 +750,11 @@ export async function extractZipToDirectory(zipPath: string, outputDir: Absolute
                             }
                             readStream
                                 .pipe(createWriteStream(outputPath))
-                                .on("finish", () => zipFile.readEntry())
+                                .on("finish", () => {
+                                    applyExecutableBit(entry, outputPath)
+                                        .then(() => zipFile.readEntry())
+                                        .catch(reject);
+                                })
                                 .on("error", reject);
                         });
                     })
