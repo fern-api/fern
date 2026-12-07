@@ -1171,7 +1171,11 @@ async function getNavigationConfiguration({
                     viewers: parseRoles(product.viewers),
                     orphaned: product.orphaned,
                     featureFlags: convertFeatureFlag(product.featureFlag),
-                    announcement: product.announcement
+                    announcement: product.announcement,
+                    ogBackgroundImage:
+                        product.ogBackgroundImage != null
+                            ? resolve(absolutePathToFernFolder, product.ogBackgroundImage)
+                            : undefined
                 });
             } else if ("href" in product && product.href != null) {
                 productNavbars.push({

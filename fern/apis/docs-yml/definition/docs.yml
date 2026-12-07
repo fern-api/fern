@@ -3090,6 +3090,10 @@ types:
         type: optional<string>
         docs: The "slug" is this version's basePath. If not set, the slug will be generated from the display-name.
       announcement: optional<AnnouncementConfig>
+      og-background-image:
+        type: optional<string>
+        docs: >-
+          Background image for the generated OG card on every page in this product. Overrides `metadata.og:dynamic:background-image` for these pages; the title, description, and section on the card still come from each page.
 
   ExternalProduct:
     extends: [ProductConfigBase]

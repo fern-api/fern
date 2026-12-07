@@ -1169,7 +1169,8 @@ export const InternalProduct = ProductConfigBase.merge(
     z.object({
         path: z.string(),
         slug: z.string().optional(),
-        announcement: AnnouncementConfig.optional()
+        announcement: AnnouncementConfig.optional(),
+        "og-background-image": z.string().optional()
     })
 );
 
