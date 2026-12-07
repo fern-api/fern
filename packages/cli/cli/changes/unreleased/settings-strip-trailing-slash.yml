@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add `settings.strip-trailing-slash` to `docs.yml`. When `true`, every docs page URL that ends in a
+    slash (`/guides/setup/`) permanently redirects (308) to the same URL without it (`/guides/setup`).
+  type: feat
