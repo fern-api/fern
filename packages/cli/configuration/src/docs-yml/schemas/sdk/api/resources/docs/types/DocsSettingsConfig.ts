@@ -120,4 +120,12 @@ export interface DocsSettingsConfig {
      * @default: false
      */
     requireAnalyticsConsent?: boolean;
+    /**
+     * If set to true, a redirect whose `source` ends in a zero-or-more catch-all (e.g. `/docs/:slug*`)
+     * also matches the bare path (`/docs`), not only `/docs/` and `/docs/<anything>`. A one-or-more
+     * catch-all (`:slug+`) is unchanged.
+     *
+     * @default: false
+     */
+    barePathCatchAllRedirects?: boolean;
 }

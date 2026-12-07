@@ -1446,6 +1446,14 @@ types:
           `new Event("fern-analytics-consent")` on `window`.
 
           @default: false
+      bare-path-catch-all-redirects:
+        type: optional<boolean>
+        docs: |
+          If set to true, a redirect whose `source` ends in a zero-or-more catch-all (e.g. `/docs/:slug*`)
+          also matches the bare path (`/docs`), not only `/docs/` and `/docs/<anything>`. A one-or-more
+          catch-all (`:slug+`) is unchanged.
+
+          @default: false
 
   SearchSettingsConfig:
     properties:

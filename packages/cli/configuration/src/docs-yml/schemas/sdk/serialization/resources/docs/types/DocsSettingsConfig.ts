@@ -50,6 +50,10 @@ export const DocsSettingsConfig: core.serialization.ObjectSchema<
         "require-analytics-consent",
         core.serialization.boolean().optional(),
     ),
+    barePathCatchAllRedirects: core.serialization.property(
+        "bare-path-catch-all-redirects",
+        core.serialization.boolean().optional(),
+    ),
 });
 
 export declare namespace DocsSettingsConfig {
@@ -72,5 +76,6 @@ export declare namespace DocsSettingsConfig {
         embedding?: EmbeddingConfig.Raw | null;
         "show-headers-in-examples"?: boolean | null;
         "require-analytics-consent"?: boolean | null;
+        "bare-path-catch-all-redirects"?: boolean | null;
     }
 }

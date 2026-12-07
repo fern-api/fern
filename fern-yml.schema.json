@@ -3755,6 +3755,9 @@
             "require-analytics-consent": {
               "type": "boolean"
             },
+            "bare-path-catch-all-redirects": {
+              "type": "boolean"
+            },
             "language": {
               "type": "string",
               "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"

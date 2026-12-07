@@ -1,0 +1,4 @@
+- summary: |
+    Add `settings.bare-path-catch-all-redirects` to docs.yml. When enabled, a redirect whose
+    `source` ends in `/:slug*` also matches the bare path (e.g. `/docs/:slug*` matches `/docs`).
+  type: feat
