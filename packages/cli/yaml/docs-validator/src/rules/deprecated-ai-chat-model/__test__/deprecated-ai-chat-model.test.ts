@@ -18,7 +18,9 @@ describe("deprecated-ai-chat-model", () => {
     });
 
     it("warns when ai-search.model is set", async () => {
-        expect(await violationsFor({ aiSearch: { model: "claude-4" } })).toHaveLength(1);
+        const violations = await violationsFor({ aiSearch: { model: "claude-4" } });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]?.message).toMatch(/^ai-search\.model/);
     });
 
     it("passes when no model is set", async () => {
