@@ -1,0 +1,9 @@
+- summary: |
+    Fix `fern generate --sdk-config` failing validation on OpenAPI specs where a query parameter
+    collides, after camelCase normalization, with an inlined request body property (for example query
+    `envelope_ids` and body `envelopeIds`), or where `x-fern-examples` use the original name of a path
+    parameter the importer renamed. The importer now gives the colliding query parameter an SDK name
+    (`envelope_ids_query`; the wire name is unchanged) and applies path parameter renames to free-form
+    examples. Only applies to SDK Config generation, that is generators at or past their cutover version;
+    legacy generator output is unchanged.
+  type: fix

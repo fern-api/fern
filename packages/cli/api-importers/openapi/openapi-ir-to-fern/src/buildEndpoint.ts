@@ -12,6 +12,7 @@ import {
 } from "@fern-api/openapi-ir";
 import { RelativeFilePath } from "@fern-api/path-utils";
 import { CliError } from "@fern-api/task-context";
+import { camelCase } from "lodash-es";
 import { buildEndpointExample } from "./buildEndpointExample.js";
 import { ERROR_DECLARATIONS_FILENAME, EXTERNAL_AUDIENCE } from "./buildFernDefinition.js";
 import { buildHeader } from "./buildHeader.js";
@@ -37,6 +38,68 @@ import {
 import { isWriteMethod } from "./utils/isWriteMethod.js";
 
 const PATH_PARAM_DECONFLICT_SUFFIX = "PathParam";
+const QUERY_PARAM_DECONFLICT_SUFFIX = "_query";
+
+/**
+ * Collects the SDK-facing names of the request body properties for an endpoint:
+ * the multipart property keys, the inlined json/formUrlEncoded object properties
+ * (including allOf-inherited properties), or `body` when the request body is
+ * emitted as a single referenced property.
+ */
+function getRequestBodyPropertyNames({
+    request,
+    context,
+    namespace
+}: {
+    request: Request | undefined;
+    context: OpenApiIrConverterContext;
+    namespace: string | undefined;
+}): Set<string> {
+    const bodyPropertyNames = new Set<string>();
+
+    if (request == null) {
+        return bodyPropertyNames;
+    }
+    switch (request.type) {
+        case "multipart":
+            for (const property of request.properties) {
+                bodyPropertyNames.add(property.key);
+            }
+            break;
+        case "json":
+        case "formUrlEncoded": {
+            const maybeSchemaId = request.schema.type === "reference" ? request.schema.schema : undefined;
+            const resolvedSchema =
+                request.schema.type === "reference"
+                    ? context.getSchema(request.schema.schema, namespace)
+                    : request.schema;
+            if (
+                resolvedSchema?.type !== "object" ||
+                (maybeSchemaId != null && context.isResponseReachable(maybeSchemaId))
+            ) {
+                // the request body is emitted as a single referenced `body` property
+                bodyPropertyNames.add("body");
+                break;
+            }
+            for (const property of resolvedSchema.properties) {
+                bodyPropertyNames.add(property.nameOverride ?? property.key);
+            }
+            for (const allOfRef of resolvedSchema.allOf) {
+                const { properties: allOfProperties } = getProperties(context, allOfRef.schema, namespace);
+                for (const property of allOfProperties) {
+                    bodyPropertyNames.add(property.nameOverride ?? property.key);
+                }
+            }
+            break;
+        }
+        case "octetStream":
+            break;
+        default:
+            assertNever(request);
+    }
+
+    return bodyPropertyNames;
+}
 
 /**
  * Collects the SDK-facing names of all non-path request properties (query parameters,
@@ -53,55 +116,13 @@ function getReservedRequestPropertyNames({
     context: OpenApiIrConverterContext;
     namespace: string | undefined;
 }): Set<string> {
-    const reservedNames = new Set<string>();
+    const reservedNames = getRequestBodyPropertyNames({ request: endpoint.request, context, namespace });
 
     for (const queryParameter of endpoint.queryParameters) {
         reservedNames.add(queryParameter.name);
     }
     for (const header of endpoint.headers) {
         reservedNames.add(header.parameterNameOverride ?? header.name);
-    }
-
-    const request = endpoint.request;
-    if (request == null) {
-        return reservedNames;
-    }
-    switch (request.type) {
-        case "multipart":
-            for (const property of request.properties) {
-                reservedNames.add(property.key);
-            }
-            break;
-        case "json":
-        case "formUrlEncoded": {
-            const maybeSchemaId = request.schema.type === "reference" ? request.schema.schema : undefined;
-            const resolvedSchema =
-                request.schema.type === "reference"
-                    ? context.getSchema(request.schema.schema, namespace)
-                    : request.schema;
-            if (
-                resolvedSchema?.type !== "object" ||
-                (maybeSchemaId != null && context.isResponseReachable(maybeSchemaId))
-            ) {
-                // the request body is emitted as a single referenced `body` property
-                reservedNames.add("body");
-                break;
-            }
-            for (const property of resolvedSchema.properties) {
-                reservedNames.add(property.nameOverride ?? property.key);
-            }
-            for (const allOfRef of resolvedSchema.allOf) {
-                const { properties: allOfProperties } = getProperties(context, allOfRef.schema, namespace);
-                for (const property of allOfProperties) {
-                    reservedNames.add(property.nameOverride ?? property.key);
-                }
-            }
-            break;
-        }
-        case "octetStream":
-            break;
-        default:
-            assertNever(request);
     }
 
     return reservedNames;
@@ -132,6 +153,29 @@ function deconflictPathParameterName({
     let counter = 2;
     while (reservedNames.has(candidate) || otherPathParameterNames.has(candidate)) {
         candidate = `${pathParameterName}${PATH_PARAM_DECONFLICT_SUFFIX}${counter}`;
+        counter++;
+    }
+    return candidate;
+}
+
+/**
+ * Returns a deterministic, non-colliding SDK name for a query parameter whose SDK name
+ * resolves (after camelCase normalization) to the same generated name as an inlined
+ * request body property. The wire format is unchanged: the rename only sets the `name`
+ * override on the query parameter schema, so the query parameter key (the wire name)
+ * stays the same.
+ */
+function deconflictQueryParameterName({
+    queryParameterName,
+    camelCaseNormalizedReservedNames
+}: {
+    queryParameterName: string;
+    camelCaseNormalizedReservedNames: Set<string>;
+}): string {
+    let candidate = `${queryParameterName}${QUERY_PARAM_DECONFLICT_SUFFIX}`;
+    let counter = 2;
+    while (camelCaseNormalizedReservedNames.has(camelCase(candidate))) {
+        candidate = `${queryParameterName}${QUERY_PARAM_DECONFLICT_SUFFIX}${counter}`;
         counter++;
     }
     return candidate;
@@ -188,8 +232,46 @@ export function buildEndpoint({
         });
     }
 
+    // A query parameter whose SDK name camelCases to the same generated name as an inlined
+    // request body property (e.g. query `envelope_ids` vs body property `envelopeIds`) trips the
+    // validator's no-conflicting-request-wrapper-properties rule, so give the query parameter a
+    // non-colliding `name` override. The wire name (the query parameter key) is unchanged.
+    const requestBodyPropertyNames = getRequestBodyPropertyNames({
+        request: endpoint.request,
+        context,
+        namespace: maybeEndpointNamespace
+    });
+    const camelCaseNormalizedBodyPropertyNames = new Set<string>();
+    for (const bodyPropertyName of requestBodyPropertyNames) {
+        camelCaseNormalizedBodyPropertyNames.add(camelCase(bodyPropertyName));
+    }
+    const camelCaseNormalizedReservedNames = new Set<string>();
+    for (const reservedName of reservedRequestPropertyNames) {
+        camelCaseNormalizedReservedNames.add(camelCase(reservedName));
+    }
+    for (const pathParameter of endpoint.pathParameters) {
+        camelCaseNormalizedReservedNames.add(camelCase(pathParameter.parameterNameOverride ?? pathParameter.name));
+    }
+    const queryParameterSdkNameOverrides: Record<string, string> = {};
+    for (const queryParameter of context.options.deconflictRequestParameters ? endpoint.queryParameters : []) {
+        if (queryParameter.parameterNameOverride != null) {
+            // an explicit x-fern-parameter-name override is left untouched
+            camelCaseNormalizedReservedNames.add(camelCase(queryParameter.parameterNameOverride));
+            continue;
+        }
+        if (camelCaseNormalizedBodyPropertyNames.has(camelCase(queryParameter.name))) {
+            const sdkNameOverride = deconflictQueryParameterName({
+                queryParameterName: queryParameter.name,
+                camelCaseNormalizedReservedNames
+            });
+            queryParameterSdkNameOverrides[queryParameter.name] = sdkNameOverride;
+            camelCaseNormalizedReservedNames.add(camelCase(sdkNameOverride));
+        }
+    }
+
     const queryParameters: Record<string, RawSchemas.HttpQueryParameterSchema> = {};
     for (const queryParameter of endpoint.queryParameters) {
+        const sdkNameOverride = queryParameterSdkNameOverrides[queryParameter.name];
         const convertedQueryParameter = buildQueryParameter({
             queryParameter,
             context,
@@ -200,8 +282,15 @@ export function buildEndpoint({
             // TODO(dsinghvi): HACKHACK we are just excluding certain query params from the SDK
             continue;
         }
-        queryParameters[queryParameter.name] = convertedQueryParameter;
-        names.add(queryParameter.name);
+        if (sdkNameOverride != null) {
+            queryParameters[queryParameter.name] =
+                typeof convertedQueryParameter === "string"
+                    ? { type: convertedQueryParameter, name: sdkNameOverride }
+                    : { ...convertedQueryParameter, name: sdkNameOverride };
+        } else {
+            queryParameters[queryParameter.name] = convertedQueryParameter;
+        }
+        names.add(sdkNameOverride ?? queryParameter.name);
     }
 
     let pagination: RawSchemas.PaginationSchema | undefined = undefined;

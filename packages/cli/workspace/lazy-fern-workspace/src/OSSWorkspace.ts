@@ -47,6 +47,7 @@ export declare namespace OSSWorkspace {
     export interface Args extends AbstractAPIWorkspace.Args {
         allSpecs: Spec[];
         specs: (OpenAPISpec | ProtobufSpec)[];
+        deconflictRequestParameters?: boolean;
     }
 
     export type Settings = BaseOpenAPIWorkspace.Settings;
