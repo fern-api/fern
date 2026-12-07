@@ -1235,6 +1235,7 @@ export const DocsConfiguration = z.object({
     tabs: z.record(TabId, TabConfig).optional(),
     versions: z.array(VersionConfig).optional(),
     products: z.array(ProductConfig).optional(),
+    changelog: ChangelogConfiguration.optional(),
     "landing-page": PageConfiguration.optional(),
     navigation: NavigationConfig.optional(),
     "navbar-links": z.array(NavbarLink).optional(),
