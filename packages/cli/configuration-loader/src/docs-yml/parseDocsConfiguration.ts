@@ -647,6 +647,7 @@ function convertSettingsConfig(
         websocketOneofDisplay: settings.websocketOneofDisplay ?? undefined,
         embedding: settings.embedding,
         showHeadersInExamples: settings.showHeadersInExamples ?? false,
+        wrapJsonExamples: settings.wrapJsonExamples ?? false,
         requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false
     };
 }

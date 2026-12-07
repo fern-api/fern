@@ -1437,6 +1437,13 @@ types:
           showing the response status line and response headers alongside the body.
 
           @default: false
+      wrap-json-examples:
+        type: optional<boolean>
+        docs: |
+          If set to true, JSON request and response examples in the API Reference wrap long lines
+          at spaces instead of scrolling horizontally. Wrapped lines stay indented under their property.
+
+          @default: false
       require-analytics-consent:
         type: optional<boolean>
         docs: |
