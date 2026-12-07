@@ -3752,6 +3752,9 @@
             "disable-analytics": {
               "type": "boolean"
             },
+            "wrap-json-examples": {
+              "type": "boolean"
+            },
             "require-analytics-consent": {
               "type": "boolean"
             },
