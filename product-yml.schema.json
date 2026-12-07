@@ -132,6 +132,30 @@
       "type": "string",
       "description": "The relative path to a folder containing markdown files broken down by date.\n\nExample:\n```\nchangelog: \"changelog\"\n```\n\nThis will look for markdown files in the `/fern/changelog` directory, which should contain files named like\n- `/fern/changelog/2024-04-29.mdx`.\n- `/fern/changelog/2023-01-02.mdx`."
     },
+    "docs.ChangelogSubscribeConfig": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Button text. Defaults to \"Subscribe\"."
+        },
+        "href": {
+          "type": "string",
+          "description": "URL or path the button links to, e.g. `/docs/subscribe-to-release-notes` or `https://community.example.com/changelog`."
+        }
+      },
+      "required": [
+        "href"
+      ],
+      "additionalProperties": false
+    },
     "docs.TabId": {
       "type": "string"
     },
@@ -442,6 +466,17 @@
               "type": "null"
             }
           ]
+        },
+        "subscribe": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.ChangelogSubscribeConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only applies when the tab has a `changelog`. Replaces the \"Subscribe via RSS\" button on the changelog overview with a link, such as an email signup page."
         },
         "blog": {
           "oneOf": [
@@ -2297,6 +2332,17 @@
               "type": "null"
             }
           ]
+        },
+        "subscribe": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.ChangelogSubscribeConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Replaces the \"Subscribe via RSS\" button on the changelog overview with a link, such as an email signup page."
         }
       },
       "required": [

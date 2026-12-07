@@ -788,13 +788,19 @@ export const PageConfiguration = WithPermissions.merge(WithFeatureFlags).merge(
 
 // ===== Changelog Configuration =====
 
+export const ChangelogSubscribeConfig = z.object({
+    label: z.string().optional(),
+    href: z.string()
+});
+
 export const ChangelogConfiguration = WithPermissions.merge(WithFeatureFlags).merge(
     z.object({
         changelog: ChangelogFolderRelativePath,
         title: z.string().optional(),
         slug: z.string().optional(),
         icon: z.string().optional(),
-        hidden: z.boolean().optional()
+        hidden: z.boolean().optional(),
+        subscribe: ChangelogSubscribeConfig.optional()
     })
 );
 
@@ -1116,6 +1122,7 @@ export const TabConfig = WithPermissions.merge(WithFeatureFlags).merge(
         href: z.string().optional(),
         target: Target.optional(),
         changelog: ChangelogFolderRelativePath.optional(),
+        subscribe: ChangelogSubscribeConfig.optional(),
         blog: ChangelogFolderRelativePath.optional(),
         "tab-menu": z.array(TabMenuEntry).optional(),
         "tab-menu-column-height": VariantsColumnHeight.nullable().optional()

@@ -1,3 +1,4 @@
+import type { docsYml } from "@fern-api/configuration-loader";
 import { FernNavigation } from "@fern-api/fdr-sdk";
 import { AbsoluteFilePath, RelativeFilePath, relative } from "@fern-api/fs-utils";
 import { DocsWorkspace } from "@fern-api/workspace-loader";
@@ -20,6 +21,7 @@ interface ConvertOptions {
     slug?: string;
     viewers?: string[];
     orphaned?: boolean;
+    subscribe?: docsYml.ChangelogSubscribe;
     // skipUrlSlug?: boolean;
 }
 
@@ -127,6 +129,7 @@ export class ChangelogNodeConverter {
             viewers: opts.viewers,
             orphaned: opts.orphaned,
             featureFlags: undefined,
+            ...(opts.subscribe != null ? { subscribe: opts.subscribe } : {}),
             ...this.profileVars.forNode({ texts: [title], absolutePath: overviewPagePath })
         };
     }

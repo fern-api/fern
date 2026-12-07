@@ -427,6 +427,21 @@
               "changelog": {
                 "type": "string"
               },
+              "subscribe": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ],
+                "additionalProperties": false
+              },
               "blog": {
                 "type": "string"
               },
@@ -6898,6 +6913,21 @@
             },
             "hidden": {
               "type": "boolean"
+            },
+            "subscribe": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

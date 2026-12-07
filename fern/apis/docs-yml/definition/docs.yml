@@ -712,6 +712,10 @@ types:
           Tabs with `href` must not have children in the navigation config.
       target: optional<Target>
       changelog: optional<ChangelogFolderRelativePath>
+      subscribe:
+        type: optional<ChangelogSubscribeConfig>
+        docs: |
+          Only applies when the tab has a `changelog`. Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page.
       blog: optional<ChangelogFolderRelativePath>
       profile:
         type: optional<string>
@@ -1831,7 +1835,20 @@ types:
       slug: optional<string>
       icon: optional<string>
       hidden: optional<boolean>
+      subscribe:
+        type: optional<ChangelogSubscribeConfig>
+        docs: |
+          Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page.
       # skip-slug: optional<boolean> # skip-slug is not needed for changelog
+
+  ChangelogSubscribeConfig:
+    properties:
+      label:
+        type: optional<string>
+        docs: Button text. Defaults to "Subscribe".
+      href:
+        type: string
+        docs: URL or path the button links to, e.g. `/docs/subscribe-to-release-notes` or `https://community.example.com/changelog`.
 
   BlogConfiguration:
     extends: [WithPermissions, WithFeatureFlags]

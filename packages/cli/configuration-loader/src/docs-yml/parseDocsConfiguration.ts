@@ -1599,7 +1599,8 @@ async function convertNavigationTabConfiguration({
             hidden: tab.hidden,
             child: {
                 type: "changelog",
-                changelog: await listFiles(resolveFilepath(changelogPath, absolutePathToConfig), "{md,mdx}")
+                changelog: await listFiles(resolveFilepath(changelogPath, absolutePathToConfig), "{md,mdx}"),
+                subscribe: convertChangelogSubscribe(tab.subscribe)
             },
             viewers: parseRoles(tab.viewers),
             orphaned: tab.orphaned,
@@ -2120,8 +2121,19 @@ async function convertChangelogConfiguration({
         slug: rawConfig.slug,
         viewers: parseRoles(rawConfig.viewers),
         orphaned: rawConfig.orphaned,
-        featureFlags: convertFeatureFlag(rawConfig.featureFlag)
+        featureFlags: convertFeatureFlag(rawConfig.featureFlag),
+        subscribe: convertChangelogSubscribe(rawConfig.subscribe)
     };
+}
+
+function convertChangelogSubscribe(
+    raw: docsYml.RawSchemas.ChangelogSubscribeConfig | undefined
+): docsYml.ChangelogSubscribe | undefined {
+    const href = raw?.href.trim();
+    if (raw == null || href == null || href.length === 0) {
+        return undefined;
+    }
+    return { label: raw.label?.trim() || undefined, href };
 }
 
 function isRawBlogConfig(item: unknown): item is docsYml.RawSchemas.BlogConfiguration {
