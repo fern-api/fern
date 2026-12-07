@@ -112,12 +112,12 @@ export interface DocsSettingsConfig {
      */
     showHeadersInExamples?: boolean;
     /**
-     * If set to true, JSON request and response examples in the API Reference wrap long lines
-     * at spaces instead of scrolling horizontally. Wrapped lines stay indented under their property.
+     * If set to true, code snippets and examples in the API Reference and API Explorer wrap long lines
+     * at spaces instead of scrolling horizontally. Wrapped lines stay indented under the start of their line.
      *
      * @default: false
      */
-    wrapJsonExamples?: boolean;
+    wrapApiReferenceCode?: boolean;
     /**
      * If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:
      * no script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent

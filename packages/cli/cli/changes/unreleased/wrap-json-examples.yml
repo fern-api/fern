@@ -1,5 +1,0 @@
-- summary: |
-    Add `settings.wrap-json-examples` to docs.yml. When enabled, JSON request and
-    response examples in the API Reference wrap long lines at spaces instead of
-    scrolling horizontally, with wrapped lines indented under their property.
-  type: feat

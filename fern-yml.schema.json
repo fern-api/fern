@@ -3752,7 +3752,7 @@
             "disable-analytics": {
               "type": "boolean"
             },
-            "wrap-json-examples": {
+            "wrap-api-reference-code": {
               "type": "boolean"
             },
             "require-analytics-consent": {

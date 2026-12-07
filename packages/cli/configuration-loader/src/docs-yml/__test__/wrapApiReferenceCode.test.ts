@@ -18,23 +18,23 @@ async function parseRawDocsYml(rawDocsYml: unknown): Promise<docsYml.ParsedDocsC
     });
 }
 
-describe("parseDocsConfiguration — settings.wrap-json-examples", () => {
+describe("parseDocsConfiguration — settings.wrap-api-reference-code", () => {
     it("defaults to false when settings are present but the key is omitted", async () => {
         const parsed = await parseRawDocsYml({
             instances: [],
             navigation: [],
             settings: { "disable-analytics": false }
         });
-        expect(parsed.settings?.wrapJsonExamples).toBe(false);
+        expect(parsed.settings?.wrapApiReferenceCode).toBe(false);
     });
 
-    it("passes wrap-json-examples through as wrapJsonExamples", async () => {
+    it("passes wrap-api-reference-code through as wrapApiReferenceCode", async () => {
         const parsed = await parseRawDocsYml({
             instances: [],
             navigation: [],
-            settings: { "wrap-json-examples": true }
+            settings: { "wrap-api-reference-code": true }
         });
-        expect(parsed.settings?.wrapJsonExamples).toBe(true);
+        expect(parsed.settings?.wrapApiReferenceCode).toBe(true);
     });
 
     it("rejects a non-boolean value", () => {
@@ -42,13 +42,13 @@ describe("parseDocsConfiguration — settings.wrap-json-examples", () => {
             docsYml.RawSchemas.Serializer.DocsConfiguration.parseOrThrow({
                 instances: [],
                 navigation: [],
-                settings: { "wrap-json-examples": "yes" }
+                settings: { "wrap-api-reference-code": "yes" }
             })
         ).toThrow();
     });
 
     it("is preserved by the docs.yml zod schema", () => {
-        const result = docsYml.DocsYmlSchemas.DocsSettingsConfig.parse({ "wrap-json-examples": true });
-        expect(result["wrap-json-examples"]).toBe(true);
+        const result = docsYml.DocsYmlSchemas.DocsSettingsConfig.parse({ "wrap-api-reference-code": true });
+        expect(result["wrap-api-reference-code"]).toBe(true);
     });
 });
