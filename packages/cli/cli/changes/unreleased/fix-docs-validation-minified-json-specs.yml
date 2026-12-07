@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Speed up docs validation (`fern check`, and the validation that `fern docs dev` runs at startup) for
+    minified single-line OpenAPI JSON specs. The `$ref` comment check scanned the whole line before every
+    `$ref`, which is quadratic for a one-line file; JSON has no comments, so JSON specs now skip it.
+  type: fix
