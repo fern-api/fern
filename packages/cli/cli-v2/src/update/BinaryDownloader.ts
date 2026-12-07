@@ -2,7 +2,7 @@ import { AbsoluteFilePath, doesPathExist, join, RelativeFilePath } from "@fern-a
 import { createWriteStream } from "fs";
 import fs from "fs/promises";
 import { Readable } from "stream";
-import { finished } from "stream/promises";
+import { pipeline } from "stream/promises";
 import type { ReadableStream as WebReadableStream } from "stream/web";
 
 /**
@@ -72,7 +72,7 @@ export class BinaryDownloader {
         try {
             const fileStream = createWriteStream(partialPath);
             const nodeStream = Readable.fromWeb(response.body);
-            await finished(nodeStream.pipe(fileStream));
+            await pipeline(nodeStream, fileStream);
             await fs.chmod(partialPath, 0o755);
             await fs.rename(partialPath, finalPath);
         } catch (error) {
