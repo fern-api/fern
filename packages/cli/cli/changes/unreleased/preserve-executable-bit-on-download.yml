@@ -1,0 +1,5 @@
+- summary: |
+    `fern generate` now keeps the executable bit of files it extracts from a generated SDK archive. Files such as a
+    Java SDK's `gradlew` and a Python or C# SDK's `install.sh` were written as plain files, so `./gradlew` failed
+    with "permission denied".
+  type: fix
