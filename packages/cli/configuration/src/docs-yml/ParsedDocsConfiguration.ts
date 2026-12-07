@@ -384,6 +384,7 @@ export declare namespace TabbedNavigationChild {
     export interface Changelog {
         type: "changelog";
         changelog: AbsoluteFilePath[];
+        subscribe: ChangelogSubscribe | undefined;
     }
 
     export interface Variants {
@@ -603,6 +604,7 @@ export declare namespace DocsNavigationItem {
         icon: string | AbsoluteFilePath | undefined;
         hidden: boolean | undefined;
         slug: string | undefined;
+        subscribe: ChangelogSubscribe | undefined;
     }
 
     export interface LibrarySection
@@ -891,4 +893,10 @@ export interface VariantOverlay {
 export interface RemotePathConfig {
     path: string;
     destination: string;
+}
+
+/** docs.yml `subscribe` on a changelog: replaces the "Subscribe via RSS" button with a link. */
+export interface ChangelogSubscribe {
+    label: string | undefined;
+    href: string;
 }

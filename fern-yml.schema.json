@@ -427,6 +427,21 @@
               "changelog": {
                 "type": "string"
               },
+              "subscribe": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "href"
+                ],
+                "additionalProperties": false
+              },
               "blog": {
                 "type": "string"
               },
@@ -1290,6 +1305,99 @@
               }
             ]
           }
+        },
+        "changelog": {
+          "type": "object",
+          "properties": {
+            "viewers": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "orphaned": {
+              "type": "boolean"
+            },
+            "feature-flag": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "flag": {
+                      "type": "string"
+                    },
+                    "fallback-value": {},
+                    "match": {}
+                  },
+                  "required": [
+                    "flag"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "flag": {
+                        "type": "string"
+                      },
+                      "fallback-value": {},
+                      "match": {}
+                    },
+                    "required": [
+                      "flag"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              ]
+            },
+            "changelog": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "subscribe": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "changelog"
+          ],
+          "additionalProperties": false
         },
         "landing-page": {
           "type": "object",
@@ -6898,6 +7006,21 @@
             },
             "hidden": {
               "type": "boolean"
+            },
+            "subscribe": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

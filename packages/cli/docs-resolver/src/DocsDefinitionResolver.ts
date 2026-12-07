@@ -2709,7 +2709,8 @@ export class DocsDefinitionResolver {
             icon: this.resolveIconFileId(item.icon),
             viewers: item.viewers,
             hidden: hideChildren || item.hidden,
-            slug: item.slug
+            slug: item.slug,
+            subscribe: item.subscribe
         });
     }
 
@@ -3296,7 +3297,7 @@ export class DocsDefinitionResolver {
         return visitDiscriminatedUnion(item.child)._visit<Promise<FernNavigation.V1.TabChild>>({
             link: ({ href, target }) => this.toTabLinkNode(item, href, target),
             layout: ({ layout }) => this.toTabNode(prefix, item, layout, parentSlug, contentSource),
-            changelog: ({ changelog }) => this.toTabChangelogNode(item, changelog, parentSlug),
+            changelog: ({ changelog, subscribe }) => this.toTabChangelogNode(item, changelog, subscribe, parentSlug),
             variants: (child) => this.toTabNodeWithVariants(prefix, item, child, parentSlug, contentSource)
         });
     }
@@ -3304,6 +3305,7 @@ export class DocsDefinitionResolver {
     private async toTabChangelogNode(
         item: docsYml.TabbedNavigation,
         changelog: AbsoluteFilePath[],
+        subscribe: docsYml.ChangelogSubscribe | undefined,
         parentSlug: FernNavigation.V1.SlugGenerator
     ): Promise<FernNavigation.V1.ChangelogNode> {
         const changelogResolver = new ChangelogNodeConverter(
@@ -3321,7 +3323,8 @@ export class DocsDefinitionResolver {
             icon: this.resolveIconFileId(item.icon),
             viewers: item.viewers,
             hidden: item.hidden,
-            slug: item.slug
+            slug: item.slug,
+            subscribe
         });
     }
 

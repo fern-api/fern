@@ -8,4 +8,6 @@ export interface ChangelogConfiguration extends FernDocsConfig.WithPermissions, 
     slug?: string;
     icon?: string;
     hidden?: boolean;
+    /** Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page. */
+    subscribe?: FernDocsConfig.ChangelogSubscribeConfig;
 }
