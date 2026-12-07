@@ -46,7 +46,10 @@ export const DocsSettingsConfig: core.serialization.ObjectSchema<
         "show-headers-in-examples",
         core.serialization.boolean().optional(),
     ),
-    wrapApiReferenceCode: core.serialization.property("wrap-api-reference-code", core.serialization.boolean().optional()),
+    wrapApiReferenceCode: core.serialization.property(
+        "wrap-api-reference-code",
+        core.serialization.boolean().optional(),
+    ),
     requireAnalyticsConsent: core.serialization.property(
         "require-analytics-consent",
         core.serialization.boolean().optional(),
