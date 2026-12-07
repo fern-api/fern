@@ -1,4 +1,20 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.242.0
+  changelogEntry:
+    - summary: |
+        Add a `subscribe` option to changelogs in `docs.yml` (on a `changelog` navigation item, the
+        top-level `changelog`, or a changelog tab). When set, the changelog's "Subscribe via RSS"
+        button links to the given `href` instead, with an optional `label` (defaults to "Subscribe"):
+
+        ```yaml
+        - changelog: ./changelog
+          subscribe:
+            label: Get release notes by email
+            href: /docs/subscribe-to-release-notes
+        ```
+      type: feat
+  createdAt: "2026-12-07"
+  irVersion: 67
 - version: 5.241.0
   changelogEntry:
     - summary: |
