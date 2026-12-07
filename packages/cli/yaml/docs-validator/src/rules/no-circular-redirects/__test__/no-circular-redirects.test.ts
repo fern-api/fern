@@ -27,6 +27,26 @@ describe("detectCircularRedirects", () => {
         expect(violations[0]?.message).toContain("infinite loop");
     });
 
+    it("should allow a redirect that only strips the trailing slash", () => {
+        const redirects = [
+            { source: "/foo/", destination: "/foo" },
+            { source: "/blog/:slug/", destination: "/blog/:slug" },
+            { source: "/bar/", destination: "/bar?ref=slash" }
+        ];
+        expect(detectCircularRedirects(redirects)).toHaveLength(0);
+    });
+
+    it("should still detect a chain through the slash-less page of a trailing-slash strip", () => {
+        const redirects = [
+            { source: "/foo/", destination: "/foo" },
+            { source: "/foo", destination: "/bar" },
+            { source: "/bar", destination: "/foo" }
+        ];
+        const violations = detectCircularRedirects(redirects);
+        expect(violations).toHaveLength(1);
+        expect(violations[0]?.message).toContain("Circular redirect chain");
+    });
+
     it("should detect simple circular chain (A -> B -> A)", () => {
         const redirects = [
             { source: "/foo", destination: "/bar" },
