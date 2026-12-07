@@ -36,6 +36,7 @@ export const DOCS_RULE_INSTRUCTIONS_TOPICS: ReadonlyMap<string, InstructionsTopi
     ["valid-skills-page-action", InstructionsTopic.DocsAi],
     ["valid-well-known-skills", InstructionsTopic.DocsAi],
     ["valid-embedding-origins", InstructionsTopic.DocsAi],
+    ["deprecated-ai-chat-model", InstructionsTopic.DocsAi],
     ["valid-instance-url", InstructionsTopic.DocsPublishDomain],
     ["valid-remote-paths", InstructionsTopic.DocsPublishDomain],
     ["accent-color-contrast", InstructionsTopic.DocsConfigure]
