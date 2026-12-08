@@ -1,6 +1,6 @@
 import { AbsoluteFilePath } from "@fern-api/fs-utils";
 import { randomUUID } from "crypto";
-import { mkdir, readFile, readdir, rm } from "fs/promises";
+import { mkdir, readdir, readFile, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join as pathJoin } from "path";
 import { ReadableStream } from "stream/web";
@@ -36,7 +36,11 @@ describe("BinaryDownloader", () => {
                 )
         });
 
-        const path = await downloader.download({ url: "https://example.com/fern", destinationDir: testDir, binaryName: "fern" });
+        const path = await downloader.download({
+            url: "https://example.com/fern",
+            destinationDir: testDir,
+            binaryName: "fern"
+        });
 
         expect(await readFile(path, "utf-8")).toBe("hello");
         expect(await readdir(testDir)).toEqual(["fern"]);
