@@ -7569,6 +7569,23 @@
       ],
       "additionalProperties": false
     },
+    "docs.FeedbackSettingsConfig": {
+      "type": "object",
+      "properties": {
+        "require-email": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, the feedback form at the bottom of each page always shows an email field,\nand readers must enter a valid email address before they can submit feedback.\n\n@default: false"
+        }
+      },
+      "additionalProperties": false
+    },
     "docs.DocsSettingsConfig": {
       "type": "object",
       "properties": {
@@ -7767,6 +7784,17 @@
             }
           ],
           "description": "If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:\nno script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent\nmanager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching\n`new Event(\"fern-analytics-consent\")` on `window`.\n\n@default: false"
+        },
+        "feedback": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.FeedbackSettingsConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configures the \"Was this page helpful?\" feedback form at the bottom of each page."
         }
       },
       "additionalProperties": false

@@ -120,4 +120,6 @@ export interface DocsSettingsConfig {
      * @default: false
      */
     requireAnalyticsConsent?: boolean;
+    /** Configures the "Was this page helpful?" feedback form at the bottom of each page. */
+    feedback?: FernDocsConfig.FeedbackSettingsConfig;
 }
