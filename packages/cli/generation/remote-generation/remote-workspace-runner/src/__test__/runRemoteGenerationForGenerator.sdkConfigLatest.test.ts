@@ -522,6 +522,23 @@ describe("runRemoteGenerationForGenerator synthesized SDK Config latest", () => 
                 requestedOutput: { type: "github", repository: "acme/sdk", mode: "push" }
             });
         });
+
+        it("sends the changelog entry with the GitHub output for an explicit version", async () => {
+            const { target } = await submittedTarget({
+                absolutePathToPreview: undefined,
+                isPreview: false,
+                fiddlePreview: true,
+                pushPreviewBranch: true,
+                changelogEntry: "### Added\n- New `widgets.list` endpoint"
+            });
+            expect(target).toMatchObject({
+                requestedOutput: {
+                    type: "github",
+                    repository: "acme/sdk",
+                    changelogEntry: "### Added\n- New `widgets.list` endpoint"
+                }
+            });
+        });
     });
 
     it("keeps legacy Postman publication on Fiddle without sdk-gen-api output mapping", async () => {

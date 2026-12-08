@@ -60,6 +60,7 @@ export async function generateWorkspace({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     generateTests,
     automation,
     pack,
@@ -99,6 +100,7 @@ export async function generateWorkspace({
     automationMode?: boolean;
     autoMerge?: boolean;
     skipIfNoDiff?: boolean;
+    changelogEntry?: string;
     generateTests?: boolean;
     /**
      * When provided, this call runs in fan-out automation mode: iterate every group (ignoring
@@ -230,6 +232,7 @@ export async function generateWorkspace({
                         automationMode,
                         autoMerge,
                         skipIfNoDiff,
+                        changelogEntry,
                         generateTests,
                         generateFullProject: pack,
                         verify,
@@ -268,6 +271,7 @@ export async function generateWorkspace({
                         automation,
                         occurrenceTracker,
                         skipIfNoDiff,
+                        changelogEntry,
                         noReplay,
                         verify,
                         disableTelemetry: isTelemetryDisabled(),
