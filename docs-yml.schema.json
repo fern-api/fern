@@ -7774,6 +7774,17 @@
           ],
           "description": "If set to true, response examples in the API Reference include a raw HTTP block\nshowing the response status line and response headers alongside the body.\n\n@default: false"
         },
+        "wrap-api-reference-code": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, code snippets and examples in the API Reference and API Explorer wrap long lines\nat spaces instead of scrolling horizontally. Wrapped lines stay indented under the start of their line.\n\n@default: false"
+        },
         "require-analytics-consent": {
           "oneOf": [
             {

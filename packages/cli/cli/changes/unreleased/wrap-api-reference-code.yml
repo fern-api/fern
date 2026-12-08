@@ -1,0 +1,5 @@
+- summary: |
+    Add `settings.wrap-api-reference-code` to docs.yml. When enabled, code snippets and
+    examples in the API Reference and API Explorer wrap long lines at spaces instead of
+    scrolling horizontally, with wrapped lines indented under the start of their line.
+  type: feat

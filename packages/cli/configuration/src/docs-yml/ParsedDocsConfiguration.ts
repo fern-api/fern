@@ -54,6 +54,7 @@ interface ParsedDocsSettingsConfig extends Omit<CjsFdrSdk.docs.v1.commons.DocsSe
     websocketOneofDisplay: "flat" | "grouped" | undefined;
     embedding: EmbeddingConfig | undefined;
     showHeadersInExamples: boolean | undefined;
+    wrapApiReferenceCode: boolean | undefined;
     requireAnalyticsConsent: boolean | undefined;
     feedback: { requireEmail: boolean } | undefined;
     search:
