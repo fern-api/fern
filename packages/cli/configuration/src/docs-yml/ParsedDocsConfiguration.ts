@@ -56,6 +56,7 @@ interface ParsedDocsSettingsConfig extends Omit<CjsFdrSdk.docs.v1.commons.DocsSe
     showHeadersInExamples: boolean | undefined;
     wrapApiReferenceCode: boolean | undefined;
     requireAnalyticsConsent: boolean | undefined;
+    feedback: { requireEmail: boolean } | undefined;
     search:
         | {
               prioritizeCurrentProduct: boolean | undefined;

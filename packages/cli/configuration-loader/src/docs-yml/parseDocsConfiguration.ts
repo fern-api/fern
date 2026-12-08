@@ -648,7 +648,8 @@ function convertSettingsConfig(
         embedding: settings.embedding,
         showHeadersInExamples: settings.showHeadersInExamples ?? false,
         wrapApiReferenceCode: settings.wrapApiReferenceCode ?? false,
-        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false
+        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false,
+        feedback: settings.feedback != null ? { requireEmail: settings.feedback.requireEmail ?? false } : undefined
     };
 }
 
