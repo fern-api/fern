@@ -4764,6 +4764,11 @@ function addOrgCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                                     type: "string",
                                     description: "Name/description for the key"
                                 })
+                                .option("role", {
+                                    type: "string",
+                                    choices: ["admin", "viewer"] as const,
+                                    description: "Role for the key (admin or viewer; defaults to admin)"
+                                })
                                 .option("json", { type: "boolean", description: "Output as JSON" }),
                         async (argv) => {
                             cliContext.instrumentPostHogEvent({ command: "fern org token create" });
@@ -4771,6 +4776,7 @@ function addOrgCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                                 cliContext,
                                 org: argv.org,
                                 description: argv.description,
+                                role: argv.role,
                                 json: argv.json
                             });
                         }
