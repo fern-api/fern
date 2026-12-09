@@ -956,6 +956,7 @@ export const ApiSpecImportSettings = z.object({
     "infer-forward-compatible": z.boolean().optional(),
     "preserve-one-of-in-all-of": z.boolean().optional(),
     "any-of-sibling-properties-as-object": z.boolean().optional(),
+    "explode-multipart-arrays-with-brackets": z.boolean().optional(),
     "error-responses": ApiSpecErrorResponses.optional()
 });
 

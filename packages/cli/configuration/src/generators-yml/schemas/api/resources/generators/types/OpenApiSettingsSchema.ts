@@ -23,6 +23,12 @@ export interface OpenApiSettingsSchema extends GeneratorsYml.BaseApiSettingsSche
     "use-bytes-for-binary-response"?: boolean;
     /** The default encoding of form parameters. Defaults to JSON. */
     "default-form-parameter-encoding"?: GeneratorsYml.FormParameterEncoding;
+    /**
+     * When true, appends `[]` to the wire key of multipart/form-data array properties
+     * that are explicitly exploded (`encoding.<property>.explode: true`), while keeping
+     * the unbracketed property name in generated SDKs and Docs. Defaults to false.
+     */
+    "explode-multipart-arrays-with-brackets"?: boolean;
     /** Filter to apply to the OpenAPI specification. */
     filter?: GeneratorsYml.OpenApiFilterSchema;
     /** Fine-tune your example generation */

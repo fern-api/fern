@@ -82,6 +82,7 @@ export interface APIDefinitionSettings {
     respectOptionalRequestBody: boolean | undefined;
     filter: OpenApiFilterSchema | undefined;
     defaultFormParameterEncoding: "form" | "json" | undefined;
+    explodeMultipartArraysWithBrackets: boolean | undefined;
     exampleGeneration: generatorsYml.OpenApiExampleGenerationSchema | undefined;
     additionalPropertiesDefaultsTo: boolean | undefined;
     typeDatesAsStrings: boolean | undefined;

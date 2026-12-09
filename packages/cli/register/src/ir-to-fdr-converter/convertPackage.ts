@@ -787,16 +787,24 @@ function convertRequestBody(irRequest: Ir.http.HttpRequestBody): FdrCjsSdk.api.v
                                     }
                                     return { type: "file", value: fileValue };
                                 },
-                                bodyProperty: (bodyProperty) => ({
-                                    type: "bodyProperty",
-                                    key: FdrCjsSdk.PropertyKey(getWireValue(bodyProperty.name)),
-                                    valueType: convertTypeReference(bodyProperty.valueType, bodyProperty.defaultValue),
-                                    contentType: bodyProperty.contentType,
-                                    description: bodyProperty.docs ?? undefined,
-                                    availability: convertIrAvailability(bodyProperty.availability),
-                                    exploded: bodyProperty.style === "exploded",
-                                    propertyAccess: undefined
-                                }),
+                                bodyProperty: (bodyProperty) => {
+                                    const wireValue = getWireValue(bodyProperty.name);
+                                    const originalName = getOriginalName(bodyProperty.name);
+                                    return {
+                                        type: "bodyProperty",
+                                        key: FdrCjsSdk.PropertyKey(wireValue),
+                                        ...(originalName !== wireValue ? { displayName: originalName } : {}),
+                                        valueType: convertTypeReference(
+                                            bodyProperty.valueType,
+                                            bodyProperty.defaultValue
+                                        ),
+                                        contentType: bodyProperty.contentType,
+                                        description: bodyProperty.docs ?? undefined,
+                                        availability: convertIrAvailability(bodyProperty.availability),
+                                        exploded: bodyProperty.style === "exploded",
+                                        propertyAccess: undefined
+                                    };
+                                },
                                 _other: () => undefined
                             });
                         })
@@ -1242,16 +1250,18 @@ function convertV2HttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const example =
+                                    fullExample[wireValue] ?? fullExample[getOriginalName(bodyProperty.name)];
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },
@@ -1449,16 +1459,18 @@ function convertHttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const example =
+                                    fullExample[wireValue] ?? fullExample[getOriginalName(bodyProperty.name)];
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },

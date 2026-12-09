@@ -2851,6 +2851,17 @@
           ],
           "description": "The default encoding of form parameters. Defaults to JSON."
         },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, appends `[]` to the wire key of multipart/form-data array properties\nthat are explicitly exploded (`encoding.<property>.explode: true`), while keeping\nthe unbracketed property name in generated SDKs and Docs. Defaults to false."
+        },
         "filter": {
           "oneOf": [
             {
@@ -3609,6 +3620,17 @@
             }
           ],
           "description": "The default encoding of form parameters. Defaults to JSON."
+        },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, appends `[]` to the wire key of multipart/form-data array properties\nthat are explicitly exploded (`encoding.<property>.explode: true`), while keeping\nthe unbracketed property name in generated SDKs and Docs. Defaults to false."
         },
         "filter": {
           "oneOf": [

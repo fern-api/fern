@@ -2575,6 +2575,16 @@
             }
           ]
         },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "error-responses": {
           "oneOf": [
             {

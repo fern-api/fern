@@ -34,6 +34,10 @@ export const ApiSpecImportSettings: core.serialization.ObjectSchema<
         "any-of-sibling-properties-as-object",
         core.serialization.boolean().optional(),
     ),
+    explodeMultipartArraysWithBrackets: core.serialization.property(
+        "explode-multipart-arrays-with-brackets",
+        core.serialization.boolean().optional(),
+    ),
     errorResponses: core.serialization.property("error-responses", ApiSpecErrorResponses.optional()),
 });
 
@@ -46,6 +50,7 @@ export declare namespace ApiSpecImportSettings {
         "infer-forward-compatible"?: boolean | null;
         "preserve-one-of-in-all-of"?: boolean | null;
         "any-of-sibling-properties-as-object"?: boolean | null;
+        "explode-multipart-arrays-with-brackets"?: boolean | null;
         "error-responses"?: ApiSpecErrorResponses.Raw | null;
     }
 }

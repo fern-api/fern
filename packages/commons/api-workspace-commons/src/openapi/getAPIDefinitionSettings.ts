@@ -49,6 +49,7 @@ const FIELD_MAPPINGS: Partial<MappableFields> = {
     respectOptionalRequestBody: "respectOptionalRequestBody",
     filter: "filter",
     defaultFormParameterEncoding: "defaultFormParameterEncoding",
+    explodeMultipartArraysWithBrackets: "explodeMultipartArraysWithBrackets",
     exampleGeneration: "exampleGeneration",
     additionalPropertiesDefaultsTo: "additionalPropertiesDefaultsTo",
     typeDatesAsStrings: "typeDatesAsStrings",

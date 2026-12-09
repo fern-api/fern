@@ -1048,6 +1048,16 @@ function getRequest({
                             propertySchema.style = "exploded";
                         }
 
+                        if (
+                            context.options.explodeMultipartArraysWithBrackets &&
+                            propertySchema.style === "exploded" &&
+                            !property.key.endsWith("[]") &&
+                            isMultipartArraySchema(property.schema.value, context, namespace)
+                        ) {
+                            propertySchema.name ??= property.key;
+                            return [`${property.key}[]`, propertySchema];
+                        }
+
                         propertyTypeReference = propertySchema;
                     }
                     return [property.key, propertyTypeReference];
@@ -1109,5 +1119,34 @@ function endpointRequestSupportsInlinedPathParameters({
             return true;
         default:
             assertNever(request);
+    }
+}
+
+function isMultipartArraySchema(
+    schema: Schema,
+    context: OpenApiIrConverterContext,
+    namespace: string | undefined,
+    visited: Set<string> = new Set()
+): boolean {
+    switch (schema.type) {
+        case "array":
+            return true;
+        case "optional":
+            return isMultipartArraySchema(schema.value, context, namespace, visited);
+        case "nullable":
+            return isMultipartArraySchema(schema.value, context, namespace, visited);
+        case "reference": {
+            if (visited.has(schema.schema)) {
+                return false;
+            }
+            visited.add(schema.schema);
+            const resolved = context.getSchema(schema.schema, namespace);
+            if (resolved == null) {
+                return false;
+            }
+            return isMultipartArraySchema(resolved, context, namespace, visited);
+        }
+        default:
+            return false;
     }
 }

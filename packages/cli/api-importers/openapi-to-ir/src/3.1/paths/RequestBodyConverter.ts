@@ -9,7 +9,7 @@ import {
     TypeReference,
     V2SchemaExamples
 } from "@fern-api/ir-sdk";
-import { getWireValue } from "@fern-api/ir-utils";
+import { getOriginalName, getWireValue } from "@fern-api/ir-utils";
 import { Converters } from "@fern-api/v3-importer-commons";
 import { OpenAPIV3_1 } from "openapi-types";
 
@@ -378,11 +378,24 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                 );
             }
         }
+        const style = getMultipartPartEncoding({ encoding });
+        const wireValue = getWireValue(property.name);
+        const shouldAppendBrackets =
+            this.context.settings.explodeMultipartArraysWithBrackets &&
+            style === "exploded" &&
+            !wireValue.endsWith("[]") &&
+            this.isArrayTypeReference(property.valueType);
+        const name = shouldAppendBrackets
+            ? this.context.casingsGenerator.generateNameAndWireValue({
+                  name: getOriginalName(property.name),
+                  wireValue: `${wireValue}[]`
+              })
+            : property.name;
         return FileUploadRequestProperty.bodyProperty({
             ...property,
             contentType: encoding?.contentType ?? contentType,
-            style: getMultipartPartEncoding({ encoding }),
-            name: property.name
+            style,
+            name
         });
     }
 
@@ -585,6 +598,23 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
             isOptional: isOptional ?? false,
             isArray: isArray ?? false
         };
+    }
+
+    private isArrayTypeReference(typeReference: TypeReference): boolean {
+        if (typeReference.type !== "container") {
+            return false;
+        }
+        switch (typeReference.container.type) {
+            case "list":
+            case "set":
+                return true;
+            case "optional":
+                return this.isArrayTypeReference(typeReference.container.optional);
+            case "nullable":
+                return this.isArrayTypeReference(typeReference.container.nullable);
+            default:
+                return false;
+        }
     }
 
     private hasBodyQueryParameterOverlap(bodyProperties: ObjectProperty[]): boolean {
