@@ -1,4 +1,13 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.245.0
+  changelogEntry:
+    - summary: |
+        Support the `x-fern-deprecation` OpenAPI extension on operations and webhooks. Its `announced` and
+        `sunset` dates and `successor` (`method`, `path`, `docsUrl`) are sent to the docs, so the endpoint's
+        Markdown page shows when it was deprecated, when it stops working, and what replaces it.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
 - version: 5.244.1
   changelogEntry:
     - summary: |
