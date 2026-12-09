@@ -401,9 +401,8 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
         const style = getMultipartPartEncoding({ encoding });
         const wireValue = getWireValue(property.name);
         const isArrayProperty =
-            rawPropertySchema != null
-                ? this.isArrayOpenApiSchema(rawPropertySchema)
-                : this.isArrayTypeReference(property.valueType, inlinedTypes);
+            this.isArrayTypeReference(property.valueType, inlinedTypes, rawPropertySchema == null) ||
+            (rawPropertySchema != null && this.isArrayOpenApiSchema(rawPropertySchema));
         const shouldAppendBrackets =
             this.context.settings.explodeMultipartArraysWithBrackets &&
             style === "exploded" &&
@@ -627,6 +626,7 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
     private isArrayTypeReference(
         typeReference: TypeReference,
         inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>,
+        allowComponentFallback: boolean = true,
         visited: Set<string> = new Set()
     ): boolean {
         if (typeReference.type === "container") {
@@ -635,9 +635,19 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                 case "set":
                     return true;
                 case "optional":
-                    return this.isArrayTypeReference(typeReference.container.optional, inlinedTypes, visited);
+                    return this.isArrayTypeReference(
+                        typeReference.container.optional,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
                 case "nullable":
-                    return this.isArrayTypeReference(typeReference.container.nullable, inlinedTypes, visited);
+                    return this.isArrayTypeReference(
+                        typeReference.container.nullable,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
                 default:
                     return false;
             }
@@ -652,8 +662,16 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                 : undefined;
             if (inlined != null) {
                 if (inlined.typeDeclaration.shape.type === "alias") {
-                    return this.isArrayTypeReference(inlined.typeDeclaration.shape.aliasOf, inlinedTypes, visited);
+                    return this.isArrayTypeReference(
+                        inlined.typeDeclaration.shape.aliasOf,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
                 }
+                return false;
+            }
+            if (!allowComponentFallback) {
                 return false;
             }
             for (const candidateName of [getOriginalName(typeReference.name), typeReference.typeId]) {
