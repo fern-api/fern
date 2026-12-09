@@ -281,11 +281,17 @@ export function handleExplorerProxyUpgrade(req: http.IncomingMessage, socket: Du
             }
             accepted.on("message", (data, isBinary) => upstream.send(data, { binary: isBinary }));
             const closeBoth = (code?: number, reason?: Buffer): void => {
-                const closeCode =
-                    code != null && code >= 1000 && code < 5000 && code !== 1005 && code !== 1006 ? code : 1011;
+                const hasForwardableCode =
+                    code != null && code >= 1000 && code < 5000 && code !== 1005 && code !== 1006;
                 for (const ws of [accepted, upstream]) {
                     if (ws.readyState === WebSocket.OPEN) {
-                        ws.close(closeCode, reason);
+                        if (hasForwardableCode) {
+                            ws.close(code, reason);
+                        } else if (code === 1005) {
+                            ws.close();
+                        } else {
+                            ws.close(1011);
+                        }
                     } else if (ws.readyState === WebSocket.CONNECTING) {
                         ws.terminate();
                     }
