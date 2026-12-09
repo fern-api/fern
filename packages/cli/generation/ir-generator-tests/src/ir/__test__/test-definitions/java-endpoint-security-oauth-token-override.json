@@ -400,6 +400,7 @@
                     "name": "getToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -751,6 +752,7 @@
                     "name": "getWithOAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1055,6 +1057,7 @@
                     "name": "getWithApiKey",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1359,6 +1362,7 @@
                     "name": "getWithAnyAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

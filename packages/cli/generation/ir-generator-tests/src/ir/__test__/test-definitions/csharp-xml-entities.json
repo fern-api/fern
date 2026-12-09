@@ -237,6 +237,7 @@
                     "name": "getTimeZone",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

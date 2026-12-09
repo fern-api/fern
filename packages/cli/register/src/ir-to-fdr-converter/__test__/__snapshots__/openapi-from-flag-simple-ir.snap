@@ -228,6 +228,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Health check endpoint",
           "docs": "Returns the health status of the service",
           "errors": [
@@ -437,6 +438,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Get user by ID",
           "docs": "Retrieves a user by their unique identifier",
           "errors": [
@@ -703,6 +705,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Create a new user",
           "docs": "Creates a new user with the provided information",
           "errors": [

@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Deprecation API
+  version: 1.0.0
+paths:
+  /v3.1/revenue:
+    get:
+      operationId: getRevenueV31
+      summary: List revenue v3.1
+      deprecated: true
+      x-fern-deprecation:
+        announced: "2026-10-29"
+        sunset: "2027-01-15T00:00:00Z"
+        successor:
+          method: GET
+          path: /v3.2/revenue
+          docsUrl: https://docs.example.com/api-reference/revenue/get-revenue-v-32
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: string
+  /v3.2/revenue:
+    get:
+      operationId: getRevenueV32
+      summary: List revenue v3.2
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: string

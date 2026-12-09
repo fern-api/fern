@@ -110,6 +110,7 @@
                     "name": "bulkUpdateTasks",
                     "displayName": "Bulk-update tasks. Query params and body share some property names.",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

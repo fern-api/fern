@@ -73,6 +73,7 @@
                     "name": "getWithBearerToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

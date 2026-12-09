@@ -150,6 +150,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "List all users with custom SDK naming",
           "docs": undefined,
           "errors": [
@@ -385,6 +386,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Retrieve a specific user by ID",
           "docs": undefined,
           "errors": [],

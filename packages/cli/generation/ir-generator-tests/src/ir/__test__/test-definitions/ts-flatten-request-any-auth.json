@@ -165,6 +165,7 @@
                     "name": "updateUser",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -741,6 +742,7 @@
                     "name": "updateUserProfile",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

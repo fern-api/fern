@@ -313,6 +313,7 @@
                     "name": "getToken",
                     "displayName": "Exchange client credentials for an access token",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -806,6 +807,7 @@
                     "name": "list",
                     "displayName": "List widgets",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1043,6 +1045,7 @@
                     "name": "health",
                     "displayName": "Health check",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

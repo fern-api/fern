@@ -72,6 +72,7 @@ export class MethodConverter extends AbstractConverter<ProtofileConverterContext
                 v2Responses: undefined,
                 displayName: this.context.maybeRemoveGrpcPackagePrefix(this.operation.name),
                 subtitle: undefined,
+                deprecation: undefined,
                 method: HttpMethod.Post,
                 baseUrl: undefined,
                 v2BaseUrls: undefined,

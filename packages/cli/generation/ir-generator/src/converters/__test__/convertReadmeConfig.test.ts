@@ -80,6 +80,7 @@ describe("convertReadmeConfig", () => {
             v2Examples: undefined,
             displayName: undefined,
             subtitle: undefined,
+            deprecation: undefined,
             source: undefined,
             retries: undefined,
             globalParameters: undefined,

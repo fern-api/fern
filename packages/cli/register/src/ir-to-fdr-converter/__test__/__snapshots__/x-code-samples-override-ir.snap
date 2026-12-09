@@ -119,6 +119,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Get a user by ID",
           "docs": undefined,
           "errors": [],

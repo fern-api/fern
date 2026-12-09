@@ -149,6 +149,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Create a new product",
           "docs": "Creates a product with various min/max constrained fields",
           "errors": [
@@ -466,6 +467,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Get product by ID",
           "docs": undefined,
           "errors": [],

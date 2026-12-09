@@ -2441,6 +2441,7 @@
                     "name": "getAndReturnListOfPrimitives",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2691,6 +2692,7 @@
                     "name": "getAndReturnListOfObjects",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -3176,6 +3178,7 @@
                     "name": "getAndReturnSetOfPrimitives",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -3400,6 +3403,7 @@
                     "name": "getAndReturnSetOfObjects",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -3759,6 +3763,7 @@
                     "name": "getAndReturnMapPrimToPrim",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -4066,6 +4071,7 @@
                     "name": "getAndReturnMapOfPrimToObject",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -4508,6 +4514,7 @@
                     "name": "getAndReturnMapOfPrimToUndiscriminatedUnion",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -4896,6 +4903,7 @@
                     "name": "getAndReturnOptional",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -5218,6 +5226,7 @@
                     "name": "postJsonPatchContentType",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -5894,6 +5903,7 @@
                     "name": "postJsonPatchContentWithCharsetType",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -6603,6 +6613,7 @@
                     "name": "create",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -7627,6 +7638,7 @@
                     "name": "get",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -7818,6 +7830,7 @@
                     "name": "list",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -7998,6 +8011,7 @@
                     "name": "create",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -9022,6 +9036,7 @@
                     "name": "get",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -9212,6 +9227,7 @@
                     "name": "list",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -9392,6 +9408,7 @@
                     "name": "create",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -10416,6 +10433,7 @@
                     "name": "get",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -10606,6 +10624,7 @@
                     "name": "list",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -10786,6 +10805,7 @@
                     "name": "getAndReturnEnum",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -11024,6 +11044,7 @@
                     "name": "testGet",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -11203,6 +11224,7 @@
                     "name": "testPost",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -12241,6 +12263,7 @@
                     "name": "testPut",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -13353,6 +13376,7 @@
                     "name": "testPatch",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -14950,6 +14974,7 @@
                     "name": "testDelete",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -15162,6 +15187,7 @@
                     "name": "getAndReturnWithOptionalField",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -16682,6 +16708,7 @@
                     "name": "getAndReturnWithRequiredField",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -16957,6 +16984,7 @@
                     "name": "getAndReturnWithMapOfMap",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -17474,6 +17502,7 @@
                     "name": "getAndReturnNestedWithOptionalField",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -18730,6 +18759,7 @@
                     "name": "getAndReturnNestedWithRequiredField",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -20505,6 +20535,7 @@
                     "name": "getAndReturnNestedWithRequiredFieldAsList",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -22881,6 +22912,7 @@
                     "name": "getAndReturnWithUnknownField",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -23303,6 +23335,7 @@
                     "name": "getAndReturnWithDatetimeLikeString",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -23878,6 +23911,7 @@
                     "name": "listItems",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -24452,6 +24486,7 @@
                     "name": "getWithPath",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -24631,6 +24666,7 @@
                     "name": "getWithInlinePath",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -24820,6 +24856,7 @@
                     "name": "getWithQuery",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -24990,6 +25027,7 @@
                     "name": "getWithAllowMultipleQuery",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -25160,6 +25198,7 @@
                     "name": "getWithPathAndQuery",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -25364,6 +25403,7 @@
                     "name": "getWithInlinePathAndQuery",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -25568,6 +25608,7 @@
                     "name": "modifyWithPath",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -25800,6 +25841,7 @@
                     "name": "modifyWithInlinePath",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26018,6 +26060,7 @@
                     "name": "uploadWithPath",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26305,6 +26348,7 @@
                     "name": "getAndReturnString",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26463,6 +26507,7 @@
                     "name": "getAndReturnInt",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26617,6 +26662,7 @@
                     "name": "getAndReturnLong",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26771,6 +26817,7 @@
                     "name": "getAndReturnDouble",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -26925,6 +26972,7 @@
                     "name": "getAndReturnBool",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -27076,6 +27124,7 @@
                     "name": "getAndReturnDatetime",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -27220,6 +27269,7 @@
                     "name": "getAndReturnDate",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -27362,6 +27412,7 @@
                     "name": "getAndReturnUUID",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -27504,6 +27555,7 @@
                     "name": "getAndReturnBase64",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -27679,6 +27731,7 @@
                     "name": "add",
                     "displayName": "Put",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -28489,6 +28542,7 @@
                     "name": "getAndReturnUnion",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -28883,6 +28937,7 @@
                     "name": "withMixedCase",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -28988,6 +29043,7 @@
                     "name": "noEndingSlash",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -29093,6 +29149,7 @@
                     "name": "withEndingSlash",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -29198,6 +29255,7 @@
                     "name": "withUnderscores",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -29333,6 +29391,7 @@
                     "name": "postWithObjectBodyandResponse",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -31649,6 +31708,7 @@
                     "name": "postWithNoAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -31922,6 +31982,7 @@
                     "name": "getWithNoRequestBody",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -32842,6 +32903,7 @@
                     "name": "postWithNoRequestBody",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -33001,6 +33063,7 @@
                     "name": "getWithCustomHeader",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

@@ -198,6 +198,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get resource protected by API key",
           "docs": undefined,
           "errors": [
@@ -378,6 +379,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get resource protected by bearer token",
           "docs": undefined,
           "errors": [
@@ -558,6 +560,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get public resource (will inherit global auth from generators.yml)",
           "docs": undefined,
           "errors": [],

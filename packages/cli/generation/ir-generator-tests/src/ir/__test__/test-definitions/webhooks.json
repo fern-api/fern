@@ -541,6 +541,7 @@
             {
                 "id": "webhooks_.userCreated",
                 "displayName": "User Created",
+                "deprecation": null,
                 "method": "POST",
                 "name": "userCreated",
                 "headers": [],
@@ -703,6 +704,7 @@
             {
                 "id": "webhooks_.orderCompleted",
                 "displayName": "Order Completed",
+                "deprecation": null,
                 "method": "POST",
                 "name": "orderCompleted",
                 "headers": [],
@@ -863,6 +865,7 @@
             {
                 "id": "webhooks_.paymentNotification",
                 "displayName": "Payment Notification",
+                "deprecation": null,
                 "method": "POST",
                 "name": "paymentNotification",
                 "headers": [],
@@ -1026,6 +1029,7 @@
             {
                 "id": "webhooks_.refundProcessed",
                 "displayName": "Refund Processed",
+                "deprecation": null,
                 "method": "POST",
                 "name": "refundProcessed",
                 "headers": [],
@@ -1201,6 +1205,7 @@
             {
                 "id": "webhooks_.smsStatus",
                 "displayName": "SMS Status",
+                "deprecation": null,
                 "method": "POST",
                 "name": "smsStatus",
                 "headers": [],

@@ -88,6 +88,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Create a measurement",
           "docs": undefined,
           "errors": [],

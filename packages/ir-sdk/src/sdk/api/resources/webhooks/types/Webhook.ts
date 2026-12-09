@@ -6,6 +6,7 @@ export interface Webhook extends FernIr.Declaration {
     id: FernIr.WebhookId;
     name: FernIr.WebhookName;
     displayName: string | undefined;
+    deprecation: FernIr.Deprecation | undefined;
     method: FernIr.WebhookHttpMethod;
     headers: FernIr.HttpHeader[];
     payload: FernIr.WebhookPayload;

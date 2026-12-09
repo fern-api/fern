@@ -1,6 +1,6 @@
 import { tokenizeOperationId } from "@fern-api/core-utils";
 import { RawSchemas } from "@fern-api/fern-definition-schema";
-import { HttpHeader, HttpMethod, HttpRequestBody, PathParameter, QueryParameter } from "@fern-api/ir-sdk";
+import { Deprecation, HttpHeader, HttpMethod, HttpRequestBody, PathParameter, QueryParameter } from "@fern-api/ir-sdk";
 import { getOriginalName, getWireValue } from "@fern-api/ir-utils";
 import { AbstractConverter, Converters, Extensions } from "@fern-api/v3-importer-commons";
 import { camelCase, isEqual } from "lodash-es";
@@ -73,6 +73,14 @@ export abstract class AbstractOperationConverter extends AbstractConverter<
     }
 
     public abstract convert(): AbstractOperationConverter.Output | undefined;
+
+    protected convertDeprecation(): Deprecation | undefined {
+        return new Extensions.FernDeprecationExtension({
+            breadcrumbs: this.breadcrumbs,
+            node: this.operation,
+            context: this.context
+        }).convert();
+    }
 
     protected convertHttpMethod(): HttpMethod | undefined {
         switch (this.method) {
