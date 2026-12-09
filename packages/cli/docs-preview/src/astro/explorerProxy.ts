@@ -34,7 +34,8 @@ const DROPPED_RESPONSE_HEADERS = new Set([
     "transfer-encoding",
     "content-encoding",
     "content-length",
-    "set-cookie"
+    "set-cookie",
+    "clear-site-data"
 ]);
 
 export function isExplorerProxyPath(url: string | undefined): boolean {
