@@ -301,12 +301,13 @@ function renameRequestExampleProperties(
         return request;
     }
     const entries = Object.entries(request);
-    if (!entries.some(([key]) => key in requestPropertyRenames)) {
+    if (!entries.some(([key]) => Object.hasOwn(requestPropertyRenames, key))) {
         return request;
     }
     const renamedRequest: Record<string, RawSchemas.ExampleTypeReferenceSchema> = {};
     for (const [key, value] of entries) {
-        renamedRequest[requestPropertyRenames[key] ?? key] = value;
+        const renamedKey = Object.hasOwn(requestPropertyRenames, key) ? (requestPropertyRenames[key] ?? key) : key;
+        renamedRequest[renamedKey] = value;
     }
     return renamedRequest;
 }
