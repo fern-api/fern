@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.244.1
+  changelogEntry:
+    - summary: |
+        `fern docs dev` now shows a header tab whose `tab-menu` has only external links, or a single variant, instead of dropping it from the header.
+      type: fix
+  createdAt: "2026-12-09"
+  irVersion: 67
 - version: 5.244.0
   changelogEntry:
     - summary: |
