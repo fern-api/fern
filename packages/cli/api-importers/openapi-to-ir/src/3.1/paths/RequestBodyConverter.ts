@@ -293,18 +293,29 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
 
         const requestBodyTypeShape = convertedSchema.schema?.typeDeclaration.shape;
         if (requestBodyTypeShape?.type === "object") {
+            const resolvedMediaTypeSchema = this.context.resolveMaybeReference<OpenAPIV3_1.SchemaObject>({
+                schemaOrReference: mediaTypeObject.schema,
+                breadcrumbs: [...this.breadcrumbs, "content", contentType, "schema"]
+            });
             return {
                 requestBody: HttpRequestBody.fileUpload({
                     contentType,
                     docs: this.description,
                     name: this.context.casingsGenerator.generateName(this.schemaId),
                     properties: requestBodyTypeShape.properties.map((property) => {
-                        const encoding = mediaTypeObject.encoding?.[getWireValue(property.name)];
+                        const wireValue = getWireValue(property.name);
+                        const encoding = mediaTypeObject.encoding?.[wireValue];
+                        const rawPropertySchema =
+                            resolvedMediaTypeSchema?.properties != null &&
+                            Object.hasOwn(resolvedMediaTypeSchema.properties, wireValue)
+                                ? resolvedMediaTypeSchema.properties[wireValue]
+                                : undefined;
                         return this.convertRequestBodyProperty({
                             property,
                             contentType,
                             encoding,
-                            inlinedTypes: convertedSchema.inlinedTypes
+                            inlinedTypes: convertedSchema.inlinedTypes,
+                            rawPropertySchema
                         });
                     }),
                     v2Examples: this.convertMediaTypeObjectExamples({
@@ -353,12 +364,14 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
         property,
         contentType,
         encoding,
-        inlinedTypes
+        inlinedTypes,
+        rawPropertySchema
     }: {
         property: ObjectProperty;
         contentType: string;
         encoding: OpenAPIV3_1.EncodingObject | undefined;
         inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>;
+        rawPropertySchema: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject | undefined;
     }): FileUploadRequestProperty {
         const { isFile, isOptional, isArray } = this.recursivelyCheckTypeReferenceIsFile({
             typeReference: property.valueType
@@ -387,11 +400,15 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
         }
         const style = getMultipartPartEncoding({ encoding });
         const wireValue = getWireValue(property.name);
+        const isArrayProperty =
+            rawPropertySchema != null
+                ? this.isArrayOpenApiSchema(rawPropertySchema)
+                : this.isArrayTypeReference(property.valueType, inlinedTypes);
         const shouldAppendBrackets =
             this.context.settings.explodeMultipartArraysWithBrackets &&
             style === "exploded" &&
             !wireValue.endsWith("[]") &&
-            this.isArrayTypeReference(property.valueType, inlinedTypes);
+            isArrayProperty;
         const name = shouldAppendBrackets
             ? this.context.casingsGenerator.generateNameAndWireValue({
                   name: getOriginalName(property.name),
@@ -630,9 +647,14 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                 return false;
             }
             visited.add(typeReference.typeId);
-            const inlined = inlinedTypes[typeReference.typeId];
-            if (inlined?.typeDeclaration.shape.type === "alias") {
-                return this.isArrayTypeReference(inlined.typeDeclaration.shape.aliasOf, inlinedTypes, visited);
+            const inlined = Object.hasOwn(inlinedTypes, typeReference.typeId)
+                ? inlinedTypes[typeReference.typeId]
+                : undefined;
+            if (inlined != null) {
+                if (inlined.typeDeclaration.shape.type === "alias") {
+                    return this.isArrayTypeReference(inlined.typeDeclaration.shape.aliasOf, inlinedTypes, visited);
+                }
+                return false;
             }
             for (const candidateName of [getOriginalName(typeReference.name), typeReference.typeId]) {
                 const ref = `#/components/schemas/${candidateName.replace(/~/g, "~0").replace(/\//g, "~1")}`;
