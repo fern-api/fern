@@ -3749,6 +3749,12 @@
             "disable-explorer-proxy": {
               "type": "boolean"
             },
+            "explorer-proxy-hosts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "disable-analytics": {
               "type": "boolean"
             },
