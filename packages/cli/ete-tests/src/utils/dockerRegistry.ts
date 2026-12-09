@@ -86,6 +86,11 @@ export async function startLocalRegistry(sourceImage: string): Promise<LocalRegi
     await docker(["tag", sourceImage, fullImageRef], { reject: true });
     const pushResult = await docker(["push", fullImageRef]);
     if (pushResult.exitCode !== 0) {
+        if (!pushResult.stderr.includes("does not provide any platform")) {
+            throw new Error(
+                `docker push ${fullImageRef} failed (exit ${pushResult.exitCode}): ${pushResult.stderr || pushResult.stdout}`
+            );
+        }
         // Under Docker's containerd image store, images pre-loaded via `docker load`
         // (such as CI's cached Docker tarballs) can lack platform metadata, causing
         // `docker push` to fail with "was found but does not provide any platform".
