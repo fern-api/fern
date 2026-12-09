@@ -1,4 +1,18 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.244.0
+  changelogEntry:
+    - summary: |
+        Add the docs.yml `settings.explorer-proxy-hosts` list: extra hosts the API Explorer proxy may forward to, on top
+        of the hosts your API environments declare. Use it when readers type their own base URL, e.g. when an API
+        declares no servers.
+      type: feat
+    - summary: |
+        `fern docs dev` now serves the API Explorer proxy (`/__proxy/`, HTTP and WebSocket) itself, so "Try it" works in
+        local previews now that proxy.ferndocs.com only serves published docs sites. It only accepts requests from the
+        preview page.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
 - version: 5.243.0
   changelogEntry:
     - summary: |
