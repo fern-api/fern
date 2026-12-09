@@ -27,6 +27,8 @@ paths:
               required:
                 - model
                 - file
+                - timestamp_granularities
+                - ref_granularities
               properties:
                 model:
                   type: string
@@ -257,7 +259,7 @@ describe("explode-multipart-arrays-with-brackets", () => {
             generationLanguage: undefined,
             keywords: undefined,
             smartCasing: false,
-            exampleGeneration: { disabled: true },
+            exampleGeneration: { disabled: false },
             audiences: { type: "all" },
             readme: undefined,
             version: undefined,
@@ -294,6 +296,16 @@ describe("explode-multipart-arrays-with-brackets", () => {
 
         const scalar = byOriginal.get("scalar_exploded");
         expect(scalar != null && getWireValue(scalar.name)).toBe("scalar_exploded");
+
+        // Legacy endpoint examples are preserved with bracketed wire keys
+        expect(endpoint.userSpecifiedExamples.length).toBeGreaterThan(0);
+        const exampleRequest = endpoint.userSpecifiedExamples[0]?.example?.request;
+        expect(exampleRequest?.type).toBe("inlinedRequestBody");
+        if (exampleRequest?.type === "inlinedRequestBody") {
+            const exampleByWire = new Map(exampleRequest.properties.map((p) => [getWireValue(p.name), p]));
+            expect(exampleByWire.get("timestamp_granularities[]")).toBeDefined();
+            expect(exampleByWire.get("ref_granularities[]")).toBeDefined();
+        }
     });
 
     it("leaves exploded multipart array keys unbracketed by default (setting omitted)", async () => {
