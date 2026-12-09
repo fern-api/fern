@@ -118,6 +118,7 @@
                     "name": "listItems",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -288,6 +289,7 @@
                     "name": "gettoken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -689,6 +691,7 @@
                     "name": "upload",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

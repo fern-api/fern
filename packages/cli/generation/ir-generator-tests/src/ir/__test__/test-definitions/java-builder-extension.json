@@ -118,6 +118,7 @@
                     "name": "hello",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

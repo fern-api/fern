@@ -287,6 +287,7 @@
                     "name": "telemetry",
                     "displayName": "Collect telemetry data",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

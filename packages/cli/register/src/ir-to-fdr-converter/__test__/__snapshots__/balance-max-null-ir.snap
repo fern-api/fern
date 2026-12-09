@@ -109,6 +109,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Production server",
+          "deprecation": undefined,
           "displayName": "Get tiered rates",
           "docs": "Returns tiered rate information with nullable balance_max",
           "errors": [],

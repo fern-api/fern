@@ -182,6 +182,7 @@
                     "name": "getWithBasicAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -415,6 +416,7 @@
                     "name": "postWithBasicAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

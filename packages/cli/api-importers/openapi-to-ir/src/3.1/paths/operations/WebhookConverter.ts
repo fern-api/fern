@@ -117,6 +117,7 @@ export class WebhookConverter extends AbstractOperationConverter {
                 id: `${group?.join(".") ?? ""}.${method}`,
                 name: this.context.casingsGenerator.generateName(method),
                 displayName: this.operation.summary,
+                deprecation: this.convertDeprecation(),
                 method: httpMethod,
                 headers,
                 payload,

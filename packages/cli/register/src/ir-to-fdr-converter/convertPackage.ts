@@ -79,6 +79,7 @@ function convertWebhookGroup(webhookGroup: Ir.webhooks.WebhookGroup): FdrCjsSdk.
         return {
             description: webhook.docs ?? undefined,
             availability: convertIrAvailability(webhook.availability),
+            ...convertIrDeprecation(webhook.deprecation),
             id: FdrCjsSdk.WebhookId(getOriginalName(webhook.name)),
             path: [],
             method: webhook.method,
@@ -201,6 +202,7 @@ function convertService(
         const endpoint: FdrCjsSdk.api.v1.register.EndpointDefinition = {
             slug: undefined,
             availability: convertIrAvailability(irEndpoint.availability ?? irService.availability),
+            ...convertIrDeprecation(irEndpoint.deprecation),
             auth: irEndpoint.auth,
             authV2: convertEndpointSecurity(irEndpoint.security),
             multiAuth: convertMultiAuth(irEndpoint.security, ir.auth, options.showScopes ?? false),
@@ -519,6 +521,39 @@ function convertMultiAuth(
         );
         return Object.keys(scopes).length > 0 ? { schemes, scopes } : { schemes };
     });
+}
+
+interface FdrDeprecation {
+    announced?: string;
+    sunset?: string;
+    successor?: { method?: FdrCjsSdk.HttpMethod; path?: string; url?: string };
+}
+
+// Spread into the register payload: older FDR schemas don't declare `deprecation` and ignore it.
+export function convertIrDeprecation(deprecation: Ir.Deprecation | undefined): { deprecation?: FdrDeprecation } {
+    if (deprecation == null) {
+        return {};
+    }
+    const successor = deprecation.successor;
+    const method = successor?.method?.toUpperCase();
+    return {
+        deprecation: {
+            announced: deprecation.announced,
+            sunset: deprecation.sunset,
+            successor:
+                successor != null
+                    ? {
+                          method: isFdrHttpMethod(method) ? method : undefined,
+                          path: successor.path,
+                          url: successor.url
+                      }
+                    : undefined
+        }
+    };
+}
+
+function isFdrHttpMethod(method: string | undefined): method is FdrCjsSdk.HttpMethod {
+    return method != null && (Object.values(FdrCjsSdk.HttpMethod) as string[]).includes(method);
 }
 
 export function convertIrAvailability(availability: Ir.Availability | undefined): FdrCjsSdk.Availability | undefined {

@@ -58,6 +58,7 @@
                     "name": "bootInstance",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -231,6 +232,7 @@
                     "name": "getPresignedUrl",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

@@ -390,6 +390,7 @@
                     "name": "createMovie",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -648,6 +649,7 @@
                     "name": "getMovie",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1435,6 +1437,7 @@
             {
                 "id": "webhooks_webhooks.userAdded",
                 "displayName": "User Added",
+                "deprecation": null,
                 "method": "POST",
                 "name": "userAdded",
                 "headers": [],
@@ -1468,6 +1471,7 @@
             {
                 "id": "webhooks_webhooks.userDeleted",
                 "displayName": "User Added",
+                "deprecation": null,
                 "method": "POST",
                 "name": "userDeleted",
                 "headers": [],

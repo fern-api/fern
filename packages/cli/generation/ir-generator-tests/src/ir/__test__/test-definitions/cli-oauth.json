@@ -562,6 +562,7 @@
                     "name": "getToken",
                     "displayName": "Exchange client credentials for an access token",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1346,6 +1347,7 @@
                     "name": "refreshToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1905,6 +1907,7 @@
                     "name": "health",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -2031,6 +2034,7 @@
                     "name": "list",
                     "displayName": "List pets",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

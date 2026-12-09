@@ -300,6 +300,7 @@
                     "name": "list",
                     "displayName": "List widgets",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -509,6 +510,7 @@
                     "name": "get",
                     "displayName": "Get a widget",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -913,6 +915,7 @@
                     "name": "exchange",
                     "displayName": "Exchange client credentials for an access token",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1354,6 +1357,7 @@
                     "name": "health",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

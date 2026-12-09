@@ -214,6 +214,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Create a resource with multiple auth options",
           "docs": "This endpoint accepts either admin auth OR operator auth.
 Examples should use the first available auth scheme (admin).

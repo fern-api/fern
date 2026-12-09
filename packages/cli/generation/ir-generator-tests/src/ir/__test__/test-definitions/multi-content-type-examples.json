@@ -299,6 +299,7 @@
                     "name": "create",
                     "displayName": "Create client",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

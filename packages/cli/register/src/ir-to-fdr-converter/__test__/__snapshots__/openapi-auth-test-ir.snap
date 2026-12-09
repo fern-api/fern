@@ -159,6 +159,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get protected resource",
           "docs": undefined,
           "errors": [
@@ -336,6 +337,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get public resource (no auth)",
           "docs": undefined,
           "errors": [],

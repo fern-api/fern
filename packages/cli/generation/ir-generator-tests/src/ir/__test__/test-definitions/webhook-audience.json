@@ -212,6 +212,7 @@
             {
                 "id": "webhooks_webhooks.publicWebhook",
                 "displayName": null,
+                "deprecation": null,
                 "method": "POST",
                 "name": "publicWebhook",
                 "headers": [],
@@ -298,6 +299,7 @@
             {
                 "id": "webhooks_webhooks.privateWebhook",
                 "displayName": null,
+                "deprecation": null,
                 "method": "POST",
                 "name": "privateWebhook",
                 "headers": [],
@@ -384,6 +386,7 @@
             {
                 "id": "webhooks_webhooks.noAudienceWebhook",
                 "displayName": null,
+                "deprecation": null,
                 "method": "POST",
                 "name": "noAudienceWebhook",
                 "headers": [],
