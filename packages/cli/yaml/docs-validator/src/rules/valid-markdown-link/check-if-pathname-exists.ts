@@ -91,7 +91,7 @@ export async function checkIfPathnameExists({
             return true;
         }
 
-        if (markdown && pageSlugs.has(removeLeadingSlash(redirectedPath))) {
+        if (markdown && hasPageSlug(pageSlugs, removeLeadingSlash(redirectedPath))) {
             return true;
         }
 
@@ -101,7 +101,7 @@ export async function checkIfPathnameExists({
         // both forms resolve.
         if (markdown) {
             const basePathPrefixed = withBasePathPrepended(redirectedPath, baseUrl.basePath);
-            if (basePathPrefixed != null && pageSlugs.has(basePathPrefixed)) {
+            if (basePathPrefixed != null && hasPageSlug(pageSlugs, basePathPrefixed)) {
                 return true;
             }
         }
@@ -114,7 +114,7 @@ export async function checkIfPathnameExists({
                 for (const contextSlug of contextSlugs) {
                     if (slug.startsWith(contextSlug + "/") || slug === contextSlug) {
                         const prefixedPath = `${contextSlug}/${removeLeadingSlash(redirectedPath)}`;
-                        if (pageSlugs.has(prefixedPath)) {
+                        if (hasPageSlug(pageSlugs, prefixedPath)) {
                             return true;
                         }
                         break;
@@ -165,12 +165,56 @@ export async function checkIfPathnameExists({
         if (isExternalUrl(targetSlug)) {
             continue;
         }
-        if (!pageSlugs.has(removeLeadingSlash(targetSlug))) {
+        if (!hasPageSlug(pageSlugs, removeLeadingSlash(targetSlug))) {
             brokenSlugs.push(slug);
         }
     }
 
     return brokenSlugs.length > 0 ? brokenSlugs : true;
+}
+
+const MARKDOWN_EXTENSION_PATTERN = /\.(md|mdx)$/;
+const SCOPED_LLMS_TXT_SUFFIX = "/llms.txt";
+const SPECIAL_DOC_PAGE_FILENAMES = new Set([
+    "llms.txt",
+    "llms-full.txt",
+    "openapi.json",
+    "openapi.yaml",
+    "openapi.yml",
+    "asyncapi.json",
+    "asyncapi.yaml",
+    "asyncapi.yml"
+]);
+
+function isSpecialDocPageFilename(slug: string): boolean {
+    const lastSegment = slug.split("/").pop() ?? "";
+    return SPECIAL_DOC_PAGE_FILENAMES.has(lastSegment);
+}
+
+/**
+ * Checks whether a normalized slug (without a leading slash) matches a visitable docs route,
+ * including Fern's per-page `.md`/`.mdx` twins and section-scoped `<slug>/llms.txt` indexes.
+ */
+export function hasPageSlug(pageSlugs: Set<string>, candidateSlug: string): boolean {
+    if (pageSlugs.has(candidateSlug)) {
+        return true;
+    }
+
+    if (MARKDOWN_EXTENSION_PATTERN.test(candidateSlug)) {
+        const withoutExt = candidateSlug.replace(MARKDOWN_EXTENSION_PATTERN, "");
+        if (withoutExt.length > 0 && !isSpecialDocPageFilename(withoutExt) && pageSlugs.has(withoutExt)) {
+            return true;
+        }
+    }
+
+    if (candidateSlug.endsWith(SCOPED_LLMS_TXT_SUFFIX)) {
+        const parentSlug = candidateSlug.slice(0, -SCOPED_LLMS_TXT_SUFFIX.length);
+        if (parentSlug.length > 0 && !isSpecialDocPageFilename(parentSlug) && pageSlugs.has(parentSlug)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function withRedirects(

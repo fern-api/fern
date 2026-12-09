@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+- summary: |
+    Fix `fern check` broken-links validation to accept `.md`/`.mdx` page twin URLs and section-scoped `llms.txt` URLs for valid docs slugs.
+  type: fix
