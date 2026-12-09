@@ -55,8 +55,15 @@ paths:
                     type: string
                 scalar_exploded:
                   type: string
+                ref_granularities:
+                  $ref: "#/components/schemas/TimestampGranularities"
+                renamed_field:
+                  type: string
+                  x-fern-property-name: customRenamedField
             encoding:
               timestamp_granularities:
+                explode: true
+              ref_granularities:
                 explode: true
               already_bracketed[]:
                 explode: true
@@ -72,6 +79,15 @@ paths:
                 properties:
                   text:
                     type: string
+components:
+  schemas:
+    TimestampGranularities:
+      type: array
+      items:
+        type: string
+        enum:
+          - word
+          - segment
 `;
 
 async function createTempWorkspace(explodeWithBrackets: boolean | undefined): Promise<string> {
@@ -139,6 +155,12 @@ describe("explode-multipart-arrays-with-brackets", () => {
         expect(granularities != null && getWireValue(granularities.name)).toBe("timestamp_granularities[]");
         expect(granularities?.style).toBe("exploded");
 
+        // Exploded $ref'd component array schema also gets [] on wireValue, keeps unbracketed originalName
+        const refGranularities = byOriginal.get("ref_granularities");
+        expect(refGranularities).toBeDefined();
+        expect(refGranularities != null && getWireValue(refGranularities.name)).toBe("ref_granularities[]");
+        expect(refGranularities?.style).toBe("exploded");
+
         // Non-exploded array property stays unbracketed
         const unexploded = byOriginal.get("unexploded_tags");
         expect(unexploded).toBeDefined();
@@ -192,6 +214,20 @@ describe("explode-multipart-arrays-with-brackets", () => {
             displayName: "timestamp_granularities",
             exploded: true
         });
+        const fdrRefGranularities = fdrEndpoint.request.type.value?.properties.find(
+            (p) => p.type === "bodyProperty" && p.key === "ref_granularities[]"
+        );
+        expect(fdrRefGranularities).toMatchObject({
+            type: "bodyProperty",
+            key: "ref_granularities[]",
+            displayName: "ref_granularities",
+            exploded: true
+        });
+        const fdrRenamed = fdrEndpoint.request.type.value?.properties.find(
+            (p) => p.type === "bodyProperty" && p.key === "renamed_field"
+        );
+        expect(fdrRenamed).toBeDefined();
+        expect(fdrRenamed && "displayName" in fdrRenamed ? fdrRenamed.displayName : undefined).toBeUndefined();
         const fdrUnexploded = fdrEndpoint.request.type.value?.properties.find(
             (p) => p.type === "bodyProperty" && p.key === "unexploded_tags"
         );
@@ -244,6 +280,11 @@ describe("explode-multipart-arrays-with-brackets", () => {
         expect(granularities).toBeDefined();
         expect(granularities != null && getWireValue(granularities.name)).toBe("timestamp_granularities[]");
         expect(granularities?.style).toBe("exploded");
+
+        const refGranularities = byOriginal.get("ref_granularities");
+        expect(refGranularities).toBeDefined();
+        expect(refGranularities != null && getWireValue(refGranularities.name)).toBe("ref_granularities[]");
+        expect(refGranularities?.style).toBe("exploded");
 
         const unexploded = byOriginal.get("unexploded_tags");
         expect(unexploded != null && getWireValue(unexploded.name)).toBe("unexploded_tags");

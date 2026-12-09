@@ -300,7 +300,12 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                     name: this.context.casingsGenerator.generateName(this.schemaId),
                     properties: requestBodyTypeShape.properties.map((property) => {
                         const encoding = mediaTypeObject.encoding?.[getWireValue(property.name)];
-                        return this.convertRequestBodyProperty({ property, contentType, encoding });
+                        return this.convertRequestBodyProperty({
+                            property,
+                            contentType,
+                            encoding,
+                            inlinedTypes: convertedSchema.inlinedTypes
+                        });
                     }),
                     v2Examples: this.convertMediaTypeObjectExamples({
                         mediaTypeObject,
@@ -347,11 +352,13 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
     private convertRequestBodyProperty({
         property,
         contentType,
-        encoding
+        encoding,
+        inlinedTypes
     }: {
         property: ObjectProperty;
         contentType: string;
         encoding: OpenAPIV3_1.EncodingObject | undefined;
+        inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>;
     }): FileUploadRequestProperty {
         const { isFile, isOptional, isArray } = this.recursivelyCheckTypeReferenceIsFile({
             typeReference: property.valueType
@@ -384,7 +391,7 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
             this.context.settings.explodeMultipartArraysWithBrackets &&
             style === "exploded" &&
             !wireValue.endsWith("[]") &&
-            this.isArrayTypeReference(property.valueType);
+            this.isArrayTypeReference(property.valueType, inlinedTypes);
         const name = shouldAppendBrackets
             ? this.context.casingsGenerator.generateNameAndWireValue({
                   name: getOriginalName(property.name),
@@ -600,21 +607,78 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
         };
     }
 
-    private isArrayTypeReference(typeReference: TypeReference): boolean {
-        if (typeReference.type !== "container") {
-            return false;
+    private isArrayTypeReference(
+        typeReference: TypeReference,
+        inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>,
+        visited: Set<string> = new Set()
+    ): boolean {
+        if (typeReference.type === "container") {
+            switch (typeReference.container.type) {
+                case "list":
+                case "set":
+                    return true;
+                case "optional":
+                    return this.isArrayTypeReference(typeReference.container.optional, inlinedTypes, visited);
+                case "nullable":
+                    return this.isArrayTypeReference(typeReference.container.nullable, inlinedTypes, visited);
+                default:
+                    return false;
+            }
         }
-        switch (typeReference.container.type) {
-            case "list":
-            case "set":
-                return true;
-            case "optional":
-                return this.isArrayTypeReference(typeReference.container.optional);
-            case "nullable":
-                return this.isArrayTypeReference(typeReference.container.nullable);
-            default:
+        if (typeReference.type === "named") {
+            if (visited.has(typeReference.typeId)) {
                 return false;
+            }
+            visited.add(typeReference.typeId);
+            const inlined = inlinedTypes[typeReference.typeId];
+            if (inlined?.typeDeclaration.shape.type === "alias") {
+                return this.isArrayTypeReference(inlined.typeDeclaration.shape.aliasOf, inlinedTypes, visited);
+            }
+            for (const candidateName of [getOriginalName(typeReference.name), typeReference.typeId]) {
+                const ref = `#/components/schemas/${candidateName.replace(/~/g, "~0").replace(/\//g, "~1")}`;
+                const resolved = this.context.resolveReference<OpenAPIV3_1.SchemaObject>({
+                    reference: { $ref: ref },
+                    breadcrumbs: this.breadcrumbs
+                });
+                if (resolved.resolved) {
+                    return this.isArrayOpenApiSchema(resolved.value, new Set([ref]));
+                }
+            }
         }
+        return false;
+    }
+
+    private isArrayOpenApiSchema(
+        schemaOrRef: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject,
+        visitedRefs: Set<string> = new Set()
+    ): boolean {
+        if (this.context.isReferenceObject(schemaOrRef)) {
+            if (visitedRefs.has(schemaOrRef.$ref)) {
+                return false;
+            }
+            visitedRefs.add(schemaOrRef.$ref);
+            const resolved = this.context.resolveReference<OpenAPIV3_1.SchemaObject>({
+                reference: schemaOrRef,
+                breadcrumbs: this.breadcrumbs
+            });
+            if (!resolved.resolved) {
+                return false;
+            }
+            return this.isArrayOpenApiSchema(resolved.value, visitedRefs);
+        }
+        if (schemaOrRef.type === "array" || (Array.isArray(schemaOrRef.type) && schemaOrRef.type.includes("array"))) {
+            return true;
+        }
+        const unionMembers = schemaOrRef.oneOf ?? schemaOrRef.anyOf;
+        if (unionMembers != null) {
+            const nonNullMembers = unionMembers.filter(
+                (member) => this.context.isReferenceObject(member) || member.type !== "null"
+            );
+            if (nonNullMembers.length === 1 && nonNullMembers[0] != null) {
+                return this.isArrayOpenApiSchema(nonNullMembers[0], visitedRefs);
+            }
+        }
+        return false;
     }
 
     private hasBodyQueryParameterOverlap(bodyProperties: ObjectProperty[]): boolean {

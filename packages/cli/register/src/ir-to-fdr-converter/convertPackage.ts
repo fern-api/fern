@@ -790,10 +790,12 @@ function convertRequestBody(irRequest: Ir.http.HttpRequestBody): FdrCjsSdk.api.v
                                 bodyProperty: (bodyProperty) => {
                                     const wireValue = getWireValue(bodyProperty.name);
                                     const originalName = getOriginalName(bodyProperty.name);
+                                    const isBracketedExplodedArray =
+                                        bodyProperty.style === "exploded" && wireValue === `${originalName}[]`;
                                     return {
                                         type: "bodyProperty",
                                         key: FdrCjsSdk.PropertyKey(wireValue),
-                                        ...(originalName !== wireValue ? { displayName: originalName } : {}),
+                                        ...(isBracketedExplodedArray ? { displayName: originalName } : {}),
                                         valueType: convertTypeReference(
                                             bodyProperty.valueType,
                                             bodyProperty.defaultValue
@@ -1251,8 +1253,12 @@ function convertV2HttpEndpointExample({
                             },
                             bodyProperty: (bodyProperty) => {
                                 const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
                                 const example =
-                                    fullExample[wireValue] ?? fullExample[getOriginalName(bodyProperty.name)];
+                                    fullExample[wireValue] ??
+                                    (bodyProperty.style === "exploded" && wireValue === `${originalName}[]`
+                                        ? fullExample[originalName]
+                                        : undefined);
                                 if (bodyProperty.style === "exploded") {
                                     value[wireValue] = {
                                         type: "exploded",
@@ -1460,8 +1466,12 @@ function convertHttpEndpointExample({
                             },
                             bodyProperty: (bodyProperty) => {
                                 const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
                                 const example =
-                                    fullExample[wireValue] ?? fullExample[getOriginalName(bodyProperty.name)];
+                                    fullExample[wireValue] ??
+                                    (bodyProperty.style === "exploded" && wireValue === `${originalName}[]`
+                                        ? fullExample[originalName]
+                                        : undefined);
                                 if (bodyProperty.style === "exploded") {
                                     value[wireValue] = {
                                         type: "exploded",
