@@ -84,7 +84,17 @@ export async function startLocalRegistry(sourceImage: string): Promise<LocalRegi
 
     await docker(["pull", sourceImage], { reject: true });
     await docker(["tag", sourceImage, fullImageRef], { reject: true });
-    await docker(["push", fullImageRef], { reject: true });
+    const pushResult = await docker(["push", fullImageRef]);
+    if (pushResult.exitCode !== 0) {
+        // Under Docker's containerd image store, images pre-loaded via `docker load`
+        // (such as CI's cached Docker tarballs) can lack platform metadata, causing
+        // `docker push` to fail with "was found but does not provide any platform".
+        // Removing the local image and pulling fresh restores full OCI metadata.
+        await docker(["rmi", "-f", fullImageRef, sourceImage]);
+        await docker(["pull", sourceImage], { reject: true });
+        await docker(["tag", sourceImage, fullImageRef], { reject: true });
+        await docker(["push", fullImageRef], { reject: true });
+    }
 
     const logout = async (): Promise<void> => {
         await docker(["logout", url]);
