@@ -212,7 +212,13 @@ export function handleExplorerProxyUpgrade(req: http.IncomingMessage, socket: Du
         .map((protocol) => protocol.trim())
         .filter((protocol) => protocol.length > 0);
     // Connect upstream first so the browser's handshake can echo the subprotocol the API picked.
-    const upstream = new WebSocket(target, protocols);
+    let upstream: WebSocket;
+    try {
+        upstream = new WebSocket(target, protocols);
+    } catch {
+        socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+        return true;
+    }
     const early: Array<{ data: RawData; isBinary: boolean }> = [];
     let client: WebSocket | undefined;
     upstream.on("message", (data, isBinary) => {
@@ -256,9 +262,19 @@ export function handleExplorerProxyUpgrade(req: http.IncomingMessage, socket: Du
         socket.off("error", cancelHandshake);
         socket.off("end", cancelHandshake);
         socket.off("close", cancelHandshake);
+        const abortUpgrade = (): void => {
+            if (client == null) {
+                early.length = 0;
+                upstream.terminate();
+            }
+        };
+        upstream.on("error", abortUpgrade);
+        socket.once("close", abortUpgrade);
         upstreamProtocols.set(req, upstream.protocol);
         webSocketServer.handleUpgrade(req, socket, head, (accepted) => {
             client = accepted;
+            upstream.off("error", abortUpgrade);
+            socket.off("close", abortUpgrade);
             for (const { data, isBinary } of early.splice(0)) {
                 accepted.send(data, { binary: isBinary });
             }

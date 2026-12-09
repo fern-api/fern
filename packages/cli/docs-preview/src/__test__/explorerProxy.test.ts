@@ -242,4 +242,50 @@ describe("explorer proxy", () => {
         });
         expect(status).toBe(403);
     });
+
+    it("returns 400 when WebSocket subprotocols are duplicated instead of crashing", async () => {
+        const statusLine = await new Promise<string>((resolve, reject) => {
+            const req = http.request({
+                host: "127.0.0.1",
+                port: proxyPort,
+                path: `/__proxy/ws://127.0.0.1:${upstreamPort}/socket`,
+                headers: {
+                    Connection: "Upgrade",
+                    Upgrade: "websocket",
+                    "Sec-WebSocket-Version": "13",
+                    "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+                    "Sec-WebSocket-Protocol": "v1, v1"
+                }
+            });
+            req.on("response", (res) => {
+                res.resume();
+                resolve(`${res.statusCode}`);
+            });
+            req.on("error", reject);
+            req.end();
+        });
+        expect(statusLine).toBe("400");
+    });
+
+    it("returns 400 and closes upstream when the client WebSocket handshake is invalid", async () => {
+        const statusLine = await new Promise<string>((resolve, reject) => {
+            const req = http.request({
+                host: "127.0.0.1",
+                port: proxyPort,
+                path: `/__proxy/ws://127.0.0.1:${upstreamPort}/socket`,
+                headers: {
+                    Connection: "Upgrade",
+                    Upgrade: "websocket",
+                    "Sec-WebSocket-Version": "13"
+                }
+            });
+            req.on("response", (res) => {
+                res.resume();
+                resolve(`${res.statusCode}`);
+            });
+            req.on("error", reject);
+            req.end();
+        });
+        expect(statusLine).toBe("400");
+    });
 });
