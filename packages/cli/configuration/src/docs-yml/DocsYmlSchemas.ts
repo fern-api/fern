@@ -413,6 +413,7 @@ export const DocsSettingsConfig = z.object({
     "hide-404-page": z.boolean().optional(),
     "use-javascript-as-typescript": z.boolean().optional(),
     "disable-explorer-proxy": z.boolean().optional(),
+    "explorer-proxy-hosts": z.array(z.string()).optional(),
     "disable-analytics": z.boolean().optional(),
     "require-analytics-consent": z.boolean().optional(),
     feedback: FeedbackSettingsConfig.optional(),

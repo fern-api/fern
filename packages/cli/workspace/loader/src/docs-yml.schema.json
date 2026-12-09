@@ -7688,6 +7688,20 @@
           ],
           "description": "If set to true, the API Explorer will bypass the proxy when sending requests directly to your API.\n\nWhen this feature is enabled, your API must have Cross-Origin Resource Sharing (CORS) enabled to allow requests from the documentation domain.\n\n@default: false"
         },
+        "explorer-proxy-hosts": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.\nUse this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname\n(`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and\nwildcards on a public suffix (`*.co.uk`) are ignored."
+        },
         "disable-environment-editing": {
           "oneOf": [
             {
