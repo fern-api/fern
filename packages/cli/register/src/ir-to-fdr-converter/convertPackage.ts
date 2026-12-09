@@ -1254,11 +1254,13 @@ function convertV2HttpEndpointExample({
                             bodyProperty: (bodyProperty) => {
                                 const wireValue = getWireValue(bodyProperty.name);
                                 const originalName = getOriginalName(bodyProperty.name);
-                                const example =
-                                    fullExample[wireValue] ??
-                                    (bodyProperty.style === "exploded" && wireValue === `${originalName}[]`
-                                        ? fullExample[originalName]
-                                        : undefined);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
                                     value[wireValue] = {
                                         type: "exploded",
@@ -1467,11 +1469,13 @@ function convertHttpEndpointExample({
                             bodyProperty: (bodyProperty) => {
                                 const wireValue = getWireValue(bodyProperty.name);
                                 const originalName = getOriginalName(bodyProperty.name);
-                                const example =
-                                    fullExample[wireValue] ??
-                                    (bodyProperty.style === "exploded" && wireValue === `${originalName}[]`
-                                        ? fullExample[originalName]
-                                        : undefined);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
                                     value[wireValue] = {
                                         type: "exploded",
