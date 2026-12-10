@@ -98,7 +98,8 @@ export async function writeFilesToDiskAndRunGenerator({
     absolutePathToSpecRepo,
     skipFernignore,
     disableTelemetry,
-    rawApiSpecs
+    rawApiSpecs,
+    changelogEntry
 }: {
     organization: string;
     absolutePathToFernConfig: AbsoluteFilePath | undefined;
@@ -130,6 +131,7 @@ export async function writeFilesToDiskAndRunGenerator({
     skipFernignore?: boolean;
     disableTelemetry?: boolean;
     rawApiSpecs?: Spec[];
+    changelogEntry?: string;
 }): Promise<{
     ir: IntermediateRepresentation;
     generatorConfig: FernGeneratorExec.GeneratorConfig;
@@ -378,7 +380,8 @@ export async function writeFilesToDiskAndRunGenerator({
         autoVersioningCache,
         generatorLanguage,
         absolutePathToSpecRepo,
-        skipFernignore
+        skipFernignore,
+        changelogEntry
     });
     const generatedFilesResult = await taskHandler.copyGeneratedFiles();
 

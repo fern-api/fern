@@ -74,6 +74,7 @@ export async function runLocalGenerationForWorkspace({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     generateTests,
     generateFullProject,
     verify,
@@ -103,6 +104,8 @@ export async function runLocalGenerationForWorkspace({
     automationMode?: boolean;
     autoMerge?: boolean;
     skipIfNoDiff?: boolean;
+    /** Markdown body for the changelog entry of an explicit (non-AUTO) `--version`. */
+    changelogEntry?: string;
     generateTests?: boolean;
     /**
      * When true, filesystem (local-file-system) outputs are generated as full, packageable
@@ -457,7 +460,8 @@ export async function runLocalGenerationForWorkspace({
                     absolutePathToSpecRepo: dirname(workspace.absoluteFilePath),
                     skipFernignore,
                     disableTelemetry,
-                    rawApiSpecs: wantsRawSpecs ? workspace.allSpecs : undefined
+                    rawApiSpecs: wantsRawSpecs ? workspace.allSpecs : undefined,
+                    changelogEntry
                 });
 
                 interactiveTaskContext.logger.info(chalk.green("Wrote files to " + absolutePathToLocalOutput));
@@ -505,7 +509,7 @@ export async function runLocalGenerationForWorkspace({
                                           mode: selfhostedGithubConfig.mode ?? "push",
                                           branch: selfhostedGithubConfig.branch,
                                           commitMessage: autoVersioningCommitMessage,
-                                          changelogEntry: autoVersioningChangelogEntry,
+                                          changelogEntry: changelogEntry ?? autoVersioningChangelogEntry,
                                           prDescription: autoVersioningPrDescription,
                                           versionBumpReason: autoVersioningVersionBumpReason,
                                           previousVersion: autoVersioningPreviousVersion,

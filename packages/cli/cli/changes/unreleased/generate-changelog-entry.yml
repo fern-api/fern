@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add `fern generate --changelog-entry <markdown>` to set the changelog body for an explicit
+    `--version X.Y.Z`. Local generation writes it under the version heading in `changelog.md` and uses it
+    in the GitHub PR body. Remote generation through sdk-gen-api sends it with GitHub output; legacy
+    Fiddle generation ignores it with a warning. The flag is rejected without `--version` or with `--version AUTO`.
+  type: feat

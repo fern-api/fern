@@ -105,6 +105,7 @@ export async function generateAPIWorkspaces({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     generateTests,
     automation,
     pack,
@@ -145,6 +146,8 @@ export async function generateAPIWorkspaces({
     automationMode?: boolean;
     autoMerge?: boolean;
     skipIfNoDiff?: boolean;
+    /** Markdown body for the changelog entry of an explicit (non-AUTO) `--version`. */
+    changelogEntry?: string;
     generateTests?: boolean;
     /**
      * When provided, this call runs in fan-out automation mode (see {@link AutomationRunOptions}).
@@ -355,6 +358,7 @@ export async function generateAPIWorkspaces({
                         automationMode,
                         autoMerge,
                         skipIfNoDiff,
+                        changelogEntry,
                         generateTests,
                         automation,
                         pack,
