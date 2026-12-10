@@ -417,6 +417,9 @@ function convertWebSocketChannel(
             })
         );
     }
+    const environments =
+        ir.environments != null ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel }) : [];
+    const isKafka = environments.some((env) => isKafkaBrokerUrl(env.baseUrl));
     return {
         auth: channel.auth,
         availability: convertIrAvailability(channel.availability),
@@ -425,10 +428,7 @@ function convertWebSocketChannel(
             ir.environments?.defaultEnvironment != null
                 ? FdrCjsSdk.EnvironmentId(ir.environments.defaultEnvironment)
                 : undefined,
-        environments:
-            ir.environments != null
-                ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel })
-                : [],
+        environments,
         id: FdrCjsSdk.WebSocketId(getOriginalName(channel.name)),
         name: channel.displayName ?? startCase(getOriginalName(channel.name)),
         path: {
@@ -471,8 +471,9 @@ function convertWebSocketChannel(
             })
         ),
         examples,
-        includeInApiExplorer: channel.apiPlayground
-    };
+        includeInApiExplorer: channel.apiPlayground,
+        ...(isKafka ? { protocol: "kafka" as const } : {})
+    } as FdrCjsSdk.api.v1.register.WebSocketChannel;
 }
 
 function convertEndpointSecurity(
@@ -648,6 +649,11 @@ function convertIrEnvironments({
     }
 }
 
+function isKafkaBrokerUrl(url: string): boolean {
+    const lower = url.toLowerCase();
+    return lower.startsWith("kafka://") || lower.startsWith("kafka-secure://");
+}
+
 function convertIrWebSocketEnvironments({
     environmentsConfig,
     channel
@@ -662,7 +668,9 @@ function convertIrWebSocketEnvironments({
             return environmentsConfigValue.environments.map((singleBaseUrlEnvironment) => {
                 return {
                     id: FdrCjsSdk.EnvironmentId(singleBaseUrlEnvironment.id),
-                    baseUrl: replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
+                    baseUrl: isKafkaBrokerUrl(singleBaseUrlEnvironment.url)
+                        ? singleBaseUrlEnvironment.url
+                        : replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
                     audiences: singleBaseUrlEnvironment.audiences
                 };
             });

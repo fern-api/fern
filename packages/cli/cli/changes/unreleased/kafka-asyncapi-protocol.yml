@@ -1,0 +1,3 @@
+- summary: |
+    Add Kafka AsyncAPI 2.x and 3.0 protocol detection in asyncapi-to-ir and ir-to-fdr-converter: preserve kafka:// and kafka-secure:// broker URLs, preserve raw topic names, emit protocol="kafka" in FDR definitions, default API playground to false for Kafka channels, and fix multi-message AsyncAPI 3.0 operation naming.
+  type: feat

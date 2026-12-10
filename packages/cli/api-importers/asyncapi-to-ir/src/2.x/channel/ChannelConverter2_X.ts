@@ -36,12 +36,17 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
         const queryParameters: QueryParameter[] = [];
         const headers: HttpHeader[] = [];
 
+        const isKafka = this.isKafkaChannel();
+
         const channelDisplayNameExtension = new DisplayNameExtension({
             breadcrumbs: this.breadcrumbs,
             node: this.channel,
             context: this.context
         });
-        const displayName = channelDisplayNameExtension.convert() ?? this.websocketGroup?.join(".");
+        const displayName =
+            channelDisplayNameExtension.convert() ??
+            this.websocketGroup?.join(".") ??
+            (isKafka ? this.channelPath : undefined);
 
         if (this.channel.parameters) {
             this.convertPathParameters({
@@ -93,7 +98,7 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
             context: this.context
         });
         const channelAddressExtensionValue = channelAddressExtension.convert();
-        const channelAddress = this.transformToValidPath(channelAddressExtensionValue ?? this.channelPath);
+        const channelAddress = this.transformToValidPath(channelAddressExtensionValue ?? this.channelPath, isKafka);
         const baseUrl =
             this.resolveServerName(this.channel.servers?.[0]) ??
             this.resolveServerName(Object.keys(this.context.spec.servers ?? {})[0]);
@@ -118,7 +123,7 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
             breadcrumbs: this.breadcrumbs,
             node: this.channel as object
         }).convert();
-        const apiPlayground = channelExplorer ?? globalExplorer;
+        const apiPlayground = channelExplorer ?? globalExplorer ?? (isKafka ? false : undefined);
 
         return {
             channel: {
@@ -151,6 +156,18 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
             audiences,
             inlinedTypes: this.inlinedTypes
         };
+    }
+
+    private isKafkaChannel(): boolean {
+        if (this.channel.bindings?.kafka != null) {
+            return true;
+        }
+        const servers = (this.context.spec.servers ?? {}) as Record<string, AsyncAPIV2.ServerV2>;
+        if (this.channel.servers && this.channel.servers.length > 0) {
+            return this.channel.servers.some((serverName) => this.isKafkaProtocol(servers[serverName]?.protocol));
+        }
+        const allServers = Object.values(servers);
+        return allServers.length > 0 && allServers.every((server) => this.isKafkaProtocol(server.protocol));
     }
 
     private hasServerSecurity(): boolean {

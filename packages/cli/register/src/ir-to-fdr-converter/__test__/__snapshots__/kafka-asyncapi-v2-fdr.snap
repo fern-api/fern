@@ -1,0 +1,1359 @@
+{
+  "apiName": "",
+  "auth": undefined,
+  "authSchemes": {},
+  "globalHeaders": [],
+  "navigation": undefined,
+  "rootPackage": {
+    "endpoints": [],
+    "graphqlOperations": [],
+    "pointsTo": undefined,
+    "subpackages": [
+      "subpackage_ordersCreatedV1",
+      "subpackage_inventoryStockUpdatedV1",
+    ],
+    "types": [
+      "OrderCreated",
+      "StockAdjusted",
+      "StockReserved",
+      "OrderCreatedPayload",
+      "OrderLineItem",
+      "StockAdjustedPayload",
+      "StockReservedPayload",
+    ],
+    "webhooks": [],
+    "websockets": [],
+  },
+  "snippetsConfiguration": {
+    "csharpSdk": undefined,
+    "goSdk": undefined,
+    "javaSdk": undefined,
+    "phpSdk": undefined,
+    "pythonSdk": undefined,
+    "rubySdk": undefined,
+    "rustSdk": undefined,
+    "swiftSdk": undefined,
+    "typescriptSdk": undefined,
+  },
+  "specVersion": "1.0.0",
+  "subpackages": {
+    "subpackage_inventoryStockUpdatedV1": {
+      "description": undefined,
+      "displayName": undefined,
+      "endpoints": [],
+      "graphqlOperations": [],
+      "name": "inventoryStockUpdatedV1",
+      "pointsTo": undefined,
+      "subpackageId": "subpackage_inventoryStockUpdatedV1",
+      "subpackages": [],
+      "types": [],
+      "webhooks": [],
+      "websockets": [
+        {
+          "auth": true,
+          "availability": undefined,
+          "defaultEnvironment": "production",
+          "description": "Warehouse stock level adjustments and reservations.",
+          "environments": [
+            {
+              "audiences": undefined,
+              "baseUrl": "kafka-secure://kafka-prod.retail.example.com:9093",
+              "id": "production",
+            },
+            {
+              "audiences": undefined,
+              "baseUrl": "kafka://kafka-stg.retail.example.com:9092",
+              "id": "staging",
+            },
+          ],
+          "examples": [
+            {
+              "description": undefined,
+              "headers": {},
+              "messages": [
+                {
+                  "body": {
+                    "delta": 1,
+                    "newQuantity": 1,
+                    "reason": undefined,
+                    "sku": "sku",
+                    "warehouseId": "warehouseId",
+                  },
+                  "type": "subscribe",
+                },
+              ],
+              "name": undefined,
+              "path": "/inventory.stock-updated.v1",
+              "pathParameters": {},
+              "queryParameters": {},
+            },
+          ],
+          "headers": [],
+          "id": "inventoryStockUpdatedV1",
+          "includeInApiExplorer": false,
+          "messages": [
+            {
+              "availability": undefined,
+              "body": {
+                "type": "reference",
+                "value": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "InventoryStockUpdatedV1Subscribe",
+                },
+              },
+              "description": undefined,
+              "displayName": "subscribe",
+              "origin": "server",
+              "type": "subscribe",
+            },
+          ],
+          "name": "inventory.stock-updated.v1",
+          "path": {
+            "parts": [
+              {
+                "type": "literal",
+                "value": "inventory.stock-updated.v1",
+              },
+            ],
+            "pathParameters": [],
+          },
+          "protocol": "kafka",
+          "queryParameters": [],
+        },
+      ],
+    },
+    "subpackage_ordersCreatedV1": {
+      "description": undefined,
+      "displayName": undefined,
+      "endpoints": [],
+      "graphqlOperations": [],
+      "name": "ordersCreatedV1",
+      "pointsTo": undefined,
+      "subpackageId": "subpackage_ordersCreatedV1",
+      "subpackages": [],
+      "types": [],
+      "webhooks": [],
+      "websockets": [
+        {
+          "auth": true,
+          "availability": undefined,
+          "defaultEnvironment": "production",
+          "description": "Emitted whenever a customer checkout creates a new order.",
+          "environments": [
+            {
+              "audiences": undefined,
+              "baseUrl": "kafka-secure://kafka-prod.retail.example.com:9093",
+              "id": "production",
+            },
+            {
+              "audiences": undefined,
+              "baseUrl": "kafka://kafka-stg.retail.example.com:9092",
+              "id": "staging",
+            },
+          ],
+          "examples": [
+            {
+              "description": undefined,
+              "headers": {},
+              "messages": [
+                {
+                  "body": {
+                    "createdAt": "2024-01-15T09:30:00Z",
+                    "currency": "USD",
+                    "customerId": "customerId",
+                    "items": undefined,
+                    "orderId": "orderId",
+                    "totalCents": 1,
+                  },
+                  "type": "publish",
+                },
+                {
+                  "body": {
+                    "createdAt": "2024-01-15T09:30:00Z",
+                    "currency": "USD",
+                    "customerId": "customerId",
+                    "items": undefined,
+                    "orderId": "orderId",
+                    "totalCents": 1,
+                  },
+                  "type": "subscribe",
+                },
+              ],
+              "name": undefined,
+              "path": "/orders.created.v1",
+              "pathParameters": {},
+              "queryParameters": {},
+            },
+          ],
+          "headers": [],
+          "id": "ordersCreatedV1",
+          "includeInApiExplorer": false,
+          "messages": [
+            {
+              "availability": undefined,
+              "body": {
+                "type": "reference",
+                "value": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrdersCreatedV1Subscribe",
+                },
+              },
+              "description": "Downstream fulfillment and analytics services consume new orders.",
+              "displayName": "subscribe",
+              "origin": "server",
+              "type": "subscribe",
+            },
+            {
+              "availability": undefined,
+              "body": {
+                "type": "reference",
+                "value": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrdersCreatedV1Publish",
+                },
+              },
+              "description": "Order Service publishes a new order record partitioned by customerId.",
+              "displayName": "publish",
+              "origin": "client",
+              "type": "publish",
+            },
+          ],
+          "name": "orders.created.v1",
+          "path": {
+            "parts": [
+              {
+                "type": "literal",
+                "value": "orders.created.v1",
+              },
+            ],
+            "pathParameters": [],
+          },
+          "protocol": "kafka",
+          "queryParameters": [],
+        },
+      ],
+    },
+  },
+  "types": {
+    "ChannelsOrdersCreatedV1PublishCurrency": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "USD",
+      ],
+      "name": "ChannelsOrdersCreatedV1PublishCurrency",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "USD",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "EUR",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "GBP",
+          },
+        ],
+      },
+    },
+    "ChannelsOrdersCreatedV1SubscribeCurrency": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "USD",
+      ],
+      "name": "ChannelsOrdersCreatedV1SubscribeCurrency",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "USD",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "EUR",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "GBP",
+          },
+        ],
+      },
+    },
+    "InventoryStockUpdatedV1Subscribe": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        null,
+      ],
+      "name": "InventoryStockUpdatedV1Subscribe",
+      "shape": {
+        "type": "undiscriminatedUnion",
+        "variants": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "displayName": "StockAdjusted",
+            "type": {
+              "default": undefined,
+              "type": "id",
+              "value": "StockAdjusted",
+            },
+            "typeName": "StockAdjusted",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "displayName": "StockReserved",
+            "type": {
+              "default": undefined,
+              "type": "id",
+              "value": "StockReserved",
+            },
+            "typeName": "StockReserved",
+          },
+        ],
+      },
+    },
+    "MessagesOrderCreatedCurrency": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "USD",
+      ],
+      "name": "MessagesOrderCreatedCurrency",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "USD",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "EUR",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "GBP",
+          },
+        ],
+      },
+    },
+    "MessagesStockAdjustedReason": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "restock",
+      ],
+      "name": "MessagesStockAdjustedReason",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "restock",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "audit",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "damage",
+          },
+        ],
+      },
+    },
+    "OrderCreated": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "createdAt": "2024-01-15T09:30:00Z",
+          "currency": "USD",
+          "customerId": "string",
+          "orderId": "string",
+          "totalCents": 1,
+        },
+      ],
+      "name": "OrderCreated",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "customerId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "totalCents",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "currency",
+            "propertyAccess": undefined,
+            "valueType": {
+              "default": undefined,
+              "type": "id",
+              "value": "MessagesOrderCreatedCurrency",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "items",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "itemType": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrderLineItem",
+                },
+                "maxItems": undefined,
+                "minItems": undefined,
+                "type": "list",
+              },
+              "type": "optional",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "createdAt",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "type": "datetime",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "OrderCreatedPayload": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "createdAt": "2024-01-15T09:30:00Z",
+          "currency": "USD",
+          "customerId": "string",
+          "orderId": "string",
+          "totalCents": 1,
+        },
+      ],
+      "name": "OrderCreatedPayload",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "customerId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "totalCents",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "currency",
+            "propertyAccess": undefined,
+            "valueType": {
+              "default": undefined,
+              "type": "id",
+              "value": "OrderCreatedPayloadCurrency",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "items",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "itemType": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrderLineItem",
+                },
+                "maxItems": undefined,
+                "minItems": undefined,
+                "type": "list",
+              },
+              "type": "optional",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "createdAt",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "type": "datetime",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "OrderCreatedPayloadCurrency": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "USD",
+      ],
+      "name": "OrderCreatedPayloadCurrency",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "USD",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "EUR",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "GBP",
+          },
+        ],
+      },
+    },
+    "OrderLineItem": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "quantity": 1,
+          "sku": "string",
+          "unitPriceCents": 1,
+        },
+      ],
+      "name": "OrderLineItem",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "sku",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "quantity",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "unitPriceCents",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "OrdersCreatedV1Publish": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "createdAt": "2024-01-15T09:30:00Z",
+          "currency": "USD",
+          "customerId": "string",
+          "orderId": "string",
+          "totalCents": 1,
+        },
+      ],
+      "name": "OrdersCreatedV1Publish",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "customerId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "totalCents",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "currency",
+            "propertyAccess": undefined,
+            "valueType": {
+              "default": undefined,
+              "type": "id",
+              "value": "ChannelsOrdersCreatedV1PublishCurrency",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "items",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "itemType": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrderLineItem",
+                },
+                "maxItems": undefined,
+                "minItems": undefined,
+                "type": "list",
+              },
+              "type": "optional",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "createdAt",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "type": "datetime",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "OrdersCreatedV1Subscribe": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "createdAt": "2024-01-15T09:30:00Z",
+          "currency": "USD",
+          "customerId": "string",
+          "orderId": "string",
+          "totalCents": 1,
+        },
+      ],
+      "name": "OrdersCreatedV1Subscribe",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "customerId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "totalCents",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "currency",
+            "propertyAccess": undefined,
+            "valueType": {
+              "default": undefined,
+              "type": "id",
+              "value": "ChannelsOrdersCreatedV1SubscribeCurrency",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "items",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "itemType": {
+                  "default": undefined,
+                  "type": "id",
+                  "value": "OrderLineItem",
+                },
+                "maxItems": undefined,
+                "minItems": undefined,
+                "type": "list",
+              },
+              "type": "optional",
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "createdAt",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "type": "datetime",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "StockAdjusted": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "delta": 1,
+          "newQuantity": 1,
+          "sku": "string",
+          "warehouseId": "string",
+        },
+      ],
+      "name": "StockAdjusted",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "sku",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "warehouseId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "delta",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "newQuantity",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "reason",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "default": undefined,
+                "type": "id",
+                "value": "MessagesStockAdjustedReason",
+              },
+              "type": "optional",
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "StockAdjustedPayload": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "delta": 1,
+          "newQuantity": 1,
+          "sku": "string",
+          "warehouseId": "string",
+        },
+      ],
+      "name": "StockAdjustedPayload",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "sku",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "warehouseId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "delta",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "newQuantity",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "reason",
+            "propertyAccess": undefined,
+            "valueType": {
+              "defaultValue": undefined,
+              "itemType": {
+                "default": undefined,
+                "type": "id",
+                "value": "StockAdjustedPayloadReason",
+              },
+              "type": "optional",
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "StockAdjustedPayloadReason": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        "restock",
+      ],
+      "name": "StockAdjustedPayloadReason",
+      "shape": {
+        "default": undefined,
+        "type": "enum",
+        "values": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "restock",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "audit",
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "value": "damage",
+          },
+        ],
+      },
+    },
+    "StockReserved": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "orderId": "string",
+          "quantity": 1,
+          "sku": "string",
+        },
+      ],
+      "name": "StockReserved",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "sku",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "quantity",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+    "StockReservedPayload": {
+      "availability": undefined,
+      "description": undefined,
+      "displayName": undefined,
+      "examples": [
+        {
+          "orderId": "string",
+          "quantity": 1,
+          "sku": "string",
+        },
+      ],
+      "name": "StockReservedPayload",
+      "shape": {
+        "extends": [],
+        "extraProperties": undefined,
+        "properties": [
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "sku",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": undefined,
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "orderId",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "format": "uuid",
+                "maxLength": undefined,
+                "minLength": undefined,
+                "regex": undefined,
+                "type": "string",
+              },
+            },
+          },
+          {
+            "availability": undefined,
+            "description": undefined,
+            "key": "quantity",
+            "propertyAccess": undefined,
+            "valueType": {
+              "type": "primitive",
+              "value": {
+                "default": undefined,
+                "exclusiveMaximum": undefined,
+                "exclusiveMinimum": undefined,
+                "maximum": undefined,
+                "minimum": undefined,
+                "multipleOf": undefined,
+                "type": "integer",
+              },
+            },
+          },
+        ],
+        "type": "object",
+      },
+    },
+  },
+}

@@ -40,6 +40,7 @@ export interface Tag {
 
 export interface Bindings {
     ws?: WebSocketBindings;
+    kafka?: Record<string, unknown>;
 }
 
 export interface WebSocketBindings {
@@ -52,7 +53,12 @@ export interface WebSocketBindings {
 export interface MessageV2 {
     messageId: string;
     name?: string;
+    title?: string;
     summary?: string;
+    headers?: OpenAPIV3.ReferenceObject | OpenAPIV3.SchemaObject;
+    bindings?: {
+        kafka?: Record<string, unknown>;
+    };
     payload: OpenAPIV3.ReferenceObject | OpenAPIV3.SchemaObject;
 }
 
