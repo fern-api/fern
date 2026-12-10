@@ -88,7 +88,7 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
                 operation.messages && operation.messages.length > 0
                     ? operation.messages
                     : Object.keys(this.channel.messages ?? {}).map((messageId) => ({
-                          $ref: `#/channels/${this.channelPath}/messages/${messageId}`
+                          $ref: `#/channels/${this.channelPath.replace(/~/g, "~0").replace(/\//g, "~1")}/messages/${messageId.replace(/~/g, "~0").replace(/\//g, "~1")}`
                       }));
 
             for (const message of operationMessages) {
@@ -100,7 +100,7 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
                         docs
                     });
                     const messageId = this.extractMessageIdFromRef(message.$ref);
-                    const isMultiMessage = operationMessages.length > 1 && messageId != null;
+                    const isMultiMessage = isKafka && operationMessages.length > 1 && messageId != null;
                     const messageType = isMultiMessage ? `${operationId}_${messageId}` : operationId;
                     const messageDisplayName = isMultiMessage
                         ? (this.resolveMessageDisplayName(message) ?? messageId)
@@ -199,7 +199,7 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
     private extractMessageIdFromRef(ref: string): string | undefined {
         const parts = ref.split("/");
         const last = parts[parts.length - 1];
-        return last && last.length > 0 ? last : undefined;
+        return last && last.length > 0 ? last.replace(/~1/g, "/").replace(/~0/g, "~") : undefined;
     }
 
     private resolveMessageDisplayName(message: OpenAPIV3.ReferenceObject): string | undefined {
