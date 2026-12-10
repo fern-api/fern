@@ -1,0 +1,3 @@
+- summary: |
+    Fix AsyncAPI type reference resolution when a spec uses a namespace (e.g., `namespace: events` alongside OpenAPI) and bump `@fern-api/fdr-sdk` so Kafka sidebar nodes propagate `protocol: "kafka"`.
+  type: fix

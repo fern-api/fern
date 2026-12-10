@@ -22,7 +22,7 @@ export class AsyncAPIConverterContext extends AbstractConverterContext<AsyncAPIV
         if (!messageMatch || !messageMatch[1]) {
             return undefined;
         }
-        return messageMatch[1];
+        return this.getNamespacedSchemaId(messageMatch[1]);
     }
 
     public convertReferenceToTypeReference({
@@ -106,12 +106,13 @@ export class AsyncAPIConverterContext extends AbstractConverterContext<AsyncAPIV
             displayName = resolvedReference.value.title ?? rawSchemaName;
         }
 
+        const rawTypeId = this.getRawSchemaId(typeId);
         return {
             ok: true,
             reference: TypeReference.named({
                 fernFilepath: this.createFernFilepath(),
-                name: this.casingsGenerator.generateName(typeId),
-                typeId,
+                name: this.casingsGenerator.generateName(rawTypeId),
+                typeId: this.getNamespacedSchemaId(typeId),
                 displayName,
                 default: undefined,
                 inline: false
@@ -152,12 +153,13 @@ export class AsyncAPIConverterContext extends AbstractConverterContext<AsyncAPIV
             displayName = resolvedReference.value.name ?? rawName;
         }
 
+        const rawTypeId = this.getRawSchemaId(typeId);
         return {
             ok: true,
             reference: TypeReference.named({
                 fernFilepath: this.createFernFilepath(),
-                name: this.casingsGenerator.generateName(typeId),
-                typeId,
+                name: this.casingsGenerator.generateName(rawTypeId),
+                typeId: this.getNamespacedSchemaId(typeId),
                 displayName,
                 default: undefined,
                 inline: false
@@ -195,12 +197,13 @@ export class AsyncAPIConverterContext extends AbstractConverterContext<AsyncAPIV
             displayName = resolvedReference.value.messageId ?? resolvedReference.value.name ?? rawName;
         }
 
+        const rawTypeId = this.getRawSchemaId(typeId);
         return {
             ok: true,
             reference: TypeReference.named({
                 fernFilepath: this.createFernFilepath(),
-                name: this.casingsGenerator.generateName(typeId),
-                typeId,
+                name: this.casingsGenerator.generateName(rawTypeId),
+                typeId: this.getNamespacedSchemaId(typeId),
                 displayName,
                 default: undefined,
                 inline: false
