@@ -1,4 +1,13 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.246.0
+  changelogEntry:
+    - summary: |
+        Add the opt-in `explode-multipart-arrays-with-brackets` OpenAPI setting. When enabled,
+        explicitly exploded multipart/form-data array properties (`encoding.<property>.explode: true`)
+        use `<property>[]` as the wire key while keeping `<property>` as the SDK and Docs display name.
+      type: feat
+  createdAt: "2026-12-10"
+  irVersion: 67
 - version: 5.245.1
   changelogEntry:
     - summary: |
