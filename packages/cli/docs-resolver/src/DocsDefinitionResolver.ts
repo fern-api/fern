@@ -3593,25 +3593,26 @@ export class DocsDefinitionResolver {
         };
     }
 
-    // Merges the experimental `external-sitemaps` list into `settings.search`
-    // so it is persisted through FDR and read back during Algolia reindexing.
-    // The `as` cast mirrors convertMetadata(): the published FDR SDK
-    // SearchSettingsConfig type does not yet include `externalSitemaps`, but FDR
-    // stores and serves the field at runtime.
+    // Merges experimental fields (`external-sitemaps`, `login-override`) into `settings`
+    // so they are persisted through FDR and read back by the renderer / reindexer.
+    // The `as` cast mirrors convertMetadata(): the published FDR SDK types may lag
+    // behind newly added settings fields, but FDR stores and serves them at runtime.
     private convertDocsSettings(): DocsV1Write.DocsConfig["settings"] {
         const settings = this.parsedDocsConfig.settings;
         const externalSitemaps = this.parsedDocsConfig.experimental?.externalSitemaps;
+        const loginOverride = this.parsedDocsConfig.experimental?.loginOverride;
         const search =
             externalSitemaps == null || externalSitemaps.length === 0
                 ? settings?.search
                 : { ...settings?.search, externalSitemaps };
-        if (settings == null && search == null) {
+        if (settings == null && search == null && loginOverride == null) {
             return undefined;
         }
         return {
             ...settings,
-            search: search as NonNullable<DocsV1Write.DocsConfig["settings"]>["search"]
-        };
+            search: search as NonNullable<DocsV1Write.DocsConfig["settings"]>["search"],
+            ...(loginOverride != null ? { loginOverride } : {})
+        } as DocsV1Write.DocsConfig["settings"];
     }
 
     private convertJavascriptConfiguration(): DocsV1Write.JsConfig | undefined {

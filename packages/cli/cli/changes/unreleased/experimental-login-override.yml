@@ -1,0 +1,5 @@
+- summary: |
+    Add `experimental.login-override` to `docs.yml`. When set to an absolute `https://` URL on an
+    auth-configured site, signed-out login buttons, protected-page redirects, and `/~login` send
+    visitors to that URL with `state=<absolute current page URL>` instead of Fern's login UI.
+  type: feat

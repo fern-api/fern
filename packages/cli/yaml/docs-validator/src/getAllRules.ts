@@ -18,6 +18,7 @@ import { ValidFileTypes } from "./rules/valid-file-types/index.js";
 import { ValidFrontmatter } from "./rules/valid-frontmatter/index.js";
 import { ValidInstanceUrlRule } from "./rules/valid-instance-url/index.js";
 import { ValidLocalReferencesRule } from "./rules/valid-local-references/index.js";
+import { ValidLoginOverrideRule } from "./rules/valid-login-override/index.js";
 import { ValidMarkdownRule } from "./rules/valid-markdown/index.js";
 import { ValidMarkdownLinks } from "./rules/valid-markdown-link/index.js";
 import { ValidOpenApiExamples } from "./rules/valid-openapi-examples/index.js";
@@ -50,6 +51,7 @@ const allRules = [
     ValidEmbeddingOriginsRule, // Validate settings.embedding.allowed-origins are well-formed CSP frame-ancestors sources
     ValidRemotePathsRule, // Validate remote-paths: safe path prefixes and public https destinations
     RobotsTxtOnInstanceUrlRequiresRobotsTxtRule, // Warn when experimental.robots-txt-on-instance-url is set without agents.robots-txt
+    ValidLoginOverrideRule, // Validate experimental.login-override is an absolute https:// URL
     NoCircularRedirectsRule, // Detect circular redirect chains
     ValidTranslationsConfigRule,
     MissingRedirectsRule, // Check if any previously published URLs disappear without a redirect

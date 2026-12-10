@@ -37,3 +37,18 @@ describe("mapDocsConfigToLedgerConfig remotePaths", () => {
         expect(ledger.remotePaths).toEqual(remotePaths);
     });
 });
+
+describe("mapDocsConfigToLedgerConfig settings.loginOverride", () => {
+    it("forwards settings.loginOverride (experimental.login-override)", () => {
+        const ledger = mapDocsConfigToLedgerConfig({
+            docsConfig: {
+                settings: { loginOverride: "https://auth.example.com/login" }
+            } as unknown as DocsV1Write.DocsConfig,
+            fileManifest: undefined,
+            fileIdToPath: undefined
+        });
+        expect((ledger.settings as Record<string, unknown> | undefined)?.loginOverride).toBe(
+            "https://auth.example.com/login"
+        );
+    });
+});

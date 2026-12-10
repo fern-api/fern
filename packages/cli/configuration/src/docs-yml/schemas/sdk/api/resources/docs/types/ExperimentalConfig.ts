@@ -42,6 +42,8 @@ export interface ExperimentalConfig {
     basepathAware?: boolean;
     /** Experimental flag: when set to `true`, the custom robots.txt configured in `agents.robots-txt` is also served on the site's Fern instance URL (`<site>.docs.buildwithfern.com`), not only on custom domains. Pages on the instance URL keep the `X-Robots-Tag: noindex, nofollow` header, so search engines still won't index them. Has no effect without a custom robots.txt. Only the static docs renderer needs this flag: the Next.js renderer already serves a custom robots.txt on the instance URL. */
     robotsTxtOnInstanceUrl?: boolean;
+    /** Experimental flag: an absolute `https://` URL that replaces Fern's own login UI for signed-out visitors. When set on an auth-configured site, login buttons, protected-page redirects, and `/~login` send visitors to this URL with `state=<absolute current page URL>` appended, and multi-method sites render a single Login button instead of the chooser. Logout is unchanged. */
+    loginOverride?: string;
     /** Experimental flag: a list of external sitemaps (`sitemap.xml`), each either an absolute URL or an object with `url` and an optional `locale`. Their pages are fetched and indexed in search alongside this site's documentation (tagged to the same domain), but are flagged as third-party so they rank below all first-party documentation. Each URL is routed to the search index of the site locale it belongs to (detected from `hreflang` or a leading locale path segment, defaulting to the site's default language); set `locale` to pin every URL in a sitemap to one of the site's locales instead. */
     externalSitemaps?: FernDocsConfig.ExternalSitemap[];
 }

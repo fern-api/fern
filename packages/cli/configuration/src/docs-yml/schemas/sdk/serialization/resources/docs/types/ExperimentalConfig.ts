@@ -28,6 +28,7 @@ export const ExperimentalConfig: core.serialization.ObjectSchema<
         "robots-txt-on-instance-url",
         core.serialization.boolean().optional(),
     ),
+    loginOverride: core.serialization.property("login-override", core.serialization.string().optional()),
     externalSitemaps: core.serialization.property(
         "external-sitemaps",
         core.serialization.list(ExternalSitemap).optional(),
@@ -46,6 +47,7 @@ export declare namespace ExperimentalConfig {
         "exclude-apis"?: boolean | null;
         "basepath-aware"?: boolean | null;
         "robots-txt-on-instance-url"?: boolean | null;
+        "login-override"?: string | null;
         "external-sitemaps"?: ExternalSitemap.Raw[] | null;
     }
 }

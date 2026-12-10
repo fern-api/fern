@@ -750,6 +750,7 @@ export const ExperimentalConfig = z.object({
     "exclude-apis": z.boolean().optional(),
     "basepath-aware": z.boolean().optional(),
     "robots-txt-on-instance-url": z.boolean().optional(),
+    "login-override": z.string().optional(),
     "external-sitemaps": z.array(ExternalSitemapSchema).optional()
 });
 

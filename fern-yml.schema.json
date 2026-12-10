@@ -2389,6 +2389,9 @@
             "robots-txt-on-instance-url": {
               "type": "boolean"
             },
+            "login-override": {
+              "type": "string"
+            },
             "external-sitemaps": {
               "type": "array",
               "items": {
