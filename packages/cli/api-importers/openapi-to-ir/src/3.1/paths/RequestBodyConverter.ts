@@ -416,7 +416,7 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
             : property.name;
         return FileUploadRequestProperty.bodyProperty({
             ...property,
-            contentType: encoding?.contentType ?? contentType,
+            contentType: encoding?.contentType,
             style,
             name
         });

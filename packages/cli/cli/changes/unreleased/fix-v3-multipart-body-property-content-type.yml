@@ -1,0 +1,3 @@
+- summary: |
+    Only set `contentType` on OpenAPI v3 multipart body properties when `encoding.<property>.contentType` is explicitly declared, instead of falling back to the parent `multipart/form-data` media type.
+  type: fix
