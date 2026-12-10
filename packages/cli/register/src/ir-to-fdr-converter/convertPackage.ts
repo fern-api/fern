@@ -822,16 +822,26 @@ function convertRequestBody(irRequest: Ir.http.HttpRequestBody): FdrCjsSdk.api.v
                                     }
                                     return { type: "file", value: fileValue };
                                 },
-                                bodyProperty: (bodyProperty) => ({
-                                    type: "bodyProperty",
-                                    key: FdrCjsSdk.PropertyKey(getWireValue(bodyProperty.name)),
-                                    valueType: convertTypeReference(bodyProperty.valueType, bodyProperty.defaultValue),
-                                    contentType: bodyProperty.contentType,
-                                    description: bodyProperty.docs ?? undefined,
-                                    availability: convertIrAvailability(bodyProperty.availability),
-                                    exploded: bodyProperty.style === "exploded",
-                                    propertyAccess: undefined
-                                }),
+                                bodyProperty: (bodyProperty) => {
+                                    const wireValue = getWireValue(bodyProperty.name);
+                                    const originalName = getOriginalName(bodyProperty.name);
+                                    const isBracketedExplodedArray =
+                                        bodyProperty.style === "exploded" && wireValue === `${originalName}[]`;
+                                    return {
+                                        type: "bodyProperty",
+                                        key: FdrCjsSdk.PropertyKey(wireValue),
+                                        ...(isBracketedExplodedArray ? { displayName: originalName } : {}),
+                                        valueType: convertTypeReference(
+                                            bodyProperty.valueType,
+                                            bodyProperty.defaultValue
+                                        ),
+                                        contentType: bodyProperty.contentType,
+                                        description: bodyProperty.docs ?? undefined,
+                                        availability: convertIrAvailability(bodyProperty.availability),
+                                        exploded: bodyProperty.style === "exploded",
+                                        propertyAccess: undefined
+                                    };
+                                },
                                 _other: () => undefined
                             });
                         })
@@ -1277,16 +1287,24 @@ function convertV2HttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },
@@ -1484,16 +1502,24 @@ function convertHttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },

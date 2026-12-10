@@ -26,6 +26,7 @@ export const OpenApiSettingsSchema: core.serialization.ObjectSchema<
         "respect-optional-request-body": core.serialization.boolean().optional(),
         "use-bytes-for-binary-response": core.serialization.boolean().optional(),
         "default-form-parameter-encoding": FormParameterEncoding.optional(),
+        "explode-multipart-arrays-with-brackets": core.serialization.boolean().optional(),
         filter: OpenApiFilterSchema.optional(),
         "example-generation": OpenApiExampleGenerationSchema.optional(),
         "additional-properties-defaults-to": core.serialization.boolean().optional(),
@@ -61,6 +62,7 @@ export declare namespace OpenApiSettingsSchema {
         "respect-optional-request-body"?: boolean | null;
         "use-bytes-for-binary-response"?: boolean | null;
         "default-form-parameter-encoding"?: FormParameterEncoding.Raw | null;
+        "explode-multipart-arrays-with-brackets"?: boolean | null;
         filter?: OpenApiFilterSchema.Raw | null;
         "example-generation"?: OpenApiExampleGenerationSchema.Raw | null;
         "additional-properties-defaults-to"?: boolean | null;

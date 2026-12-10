@@ -2023,6 +2023,7 @@ types:
       infer-forward-compatible: optional<boolean>
       preserve-one-of-in-all-of: optional<boolean>
       any-of-sibling-properties-as-object: optional<boolean>
+      explode-multipart-arrays-with-brackets: optional<boolean>
       error-responses: optional<ApiSpecErrorResponses>
 
   ApiSpecConfiguration:

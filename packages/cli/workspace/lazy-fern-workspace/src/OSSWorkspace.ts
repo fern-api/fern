@@ -177,6 +177,10 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             inlinePathParameters: collapseSpecBooleanSetting(specs, (s) => s?.inlinePathParameters),
             objectQueryParameters: collapseSpecBooleanSetting(specs, (s) => s?.objectQueryParameters),
             useBytesForBinaryResponse: collapseSpecBooleanSetting(openapiSpecs, (s) => s?.useBytesForBinaryResponse),
+            explodeMultipartArraysWithBrackets: collapseSpecBooleanSetting(
+                openapiSpecs,
+                (s) => s?.explodeMultipartArraysWithBrackets
+            ),
             respectForwardCompatibleEnums: collapseSpecBooleanSetting(
                 openapiSpecs,
                 (s) => s?.respectForwardCompatibleEnums
@@ -231,6 +235,7 @@ export class OSSWorkspace extends BaseOpenAPIWorkspace {
             objectQueryParameters: this.objectQueryParameters,
             exampleGeneration: this.exampleGeneration,
             useBytesForBinaryResponse: this.useBytesForBinaryResponse,
+            explodeMultipartArraysWithBrackets: this.explodeMultipartArraysWithBrackets,
             respectForwardCompatibleEnums: this.respectForwardCompatibleEnums,
             inlineAllOfSchemas: this.inlineAllOfSchemas,
             resolveAliases: this.resolveAliases,

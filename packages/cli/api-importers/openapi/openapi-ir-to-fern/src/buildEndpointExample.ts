@@ -14,15 +14,27 @@ import { convertEndpointResponseExample, convertFullExample } from "./utils/conv
 export function buildEndpointExample({
     endpointExample,
     context,
-    pathParameterRenames
+    pathParameterRenames,
+    requestPropertyRenames
 }: {
     endpointExample: EndpointExample;
     context: OpenApiIrConverterContext;
     pathParameterRenames?: Record<string, string>;
+    requestPropertyRenames?: Record<string, string>;
 }): RawSchemas.ExampleEndpointCallSchema {
     const example: RawSchemas.ExampleEndpointCallSchema = {};
     if (endpointExample.type !== "full") {
-        return endpointExample.value as RawSchemas.ExampleEndpointCallSchema;
+        const rawExample = endpointExample.value as RawSchemas.ExampleEndpointCallSchema;
+        if (rawExample != null && typeof rawExample === "object" && rawExample.request != null) {
+            const renamedRequest = renameRequestExampleProperties(rawExample.request, requestPropertyRenames);
+            if (renamedRequest !== rawExample.request) {
+                return {
+                    ...rawExample,
+                    request: renamedRequest
+                };
+            }
+        }
+        return rawExample;
     }
 
     if (endpointExample.name != null) {
@@ -148,7 +160,10 @@ export function buildEndpointExample({
     }
 
     if (endpointExample.request != null) {
-        example.request = convertFullExample(endpointExample.request);
+        example.request = renameRequestExampleProperties(
+            convertFullExample(endpointExample.request),
+            requestPropertyRenames
+        );
     }
 
     if (endpointExample.response != null) {
@@ -270,4 +285,29 @@ function convertHeaderExamples({
         }
     });
     return result;
+}
+
+function renameRequestExampleProperties(
+    request: RawSchemas.ExampleTypeReferenceSchema,
+    requestPropertyRenames: Record<string, string> | undefined
+): RawSchemas.ExampleTypeReferenceSchema {
+    if (
+        requestPropertyRenames == null ||
+        Object.keys(requestPropertyRenames).length === 0 ||
+        request == null ||
+        typeof request !== "object" ||
+        Array.isArray(request)
+    ) {
+        return request;
+    }
+    const entries = Object.entries(request);
+    if (!entries.some(([key]) => Object.hasOwn(requestPropertyRenames, key))) {
+        return request;
+    }
+    const renamedRequest: Record<string, RawSchemas.ExampleTypeReferenceSchema> = {};
+    for (const [key, value] of entries) {
+        const renamedKey = Object.hasOwn(requestPropertyRenames, key) ? (requestPropertyRenames[key] ?? key) : key;
+        renamedRequest[renamedKey] = value;
+    }
+    return renamedRequest;
 }

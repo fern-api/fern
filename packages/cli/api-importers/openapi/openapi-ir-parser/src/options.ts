@@ -45,6 +45,8 @@ export interface ParseOpenAPIOptions {
     defaultFormParameterEncoding: "form" | "json" | undefined;
     /* Whether or not to use the `bytes` type for binary responses. */
     useBytesForBinaryResponse: boolean;
+    /* Whether to append `[]` to wire keys of explicitly exploded multipart/form-data array properties. */
+    explodeMultipartArraysWithBrackets: boolean;
     /* Whether or not to respect forward compatible enums in OpenAPI specifications. */
     respectForwardCompatibleEnums: boolean;
     /* Whether or not to inline allOf schemas. */
@@ -284,6 +286,7 @@ export const DEFAULT_PARSE_OPENAPI_SETTINGS: ParseOpenAPIOptions = {
     exampleGeneration: undefined,
     defaultFormParameterEncoding: "json",
     useBytesForBinaryResponse: false,
+    explodeMultipartArraysWithBrackets: false,
     respectForwardCompatibleEnums: false,
     additionalPropertiesDefaultsTo: false,
     typeDatesAsStrings: false,

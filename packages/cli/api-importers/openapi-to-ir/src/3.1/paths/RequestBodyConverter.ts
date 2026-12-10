@@ -9,7 +9,7 @@ import {
     TypeReference,
     V2SchemaExamples
 } from "@fern-api/ir-sdk";
-import { getWireValue } from "@fern-api/ir-utils";
+import { getOriginalName, getWireValue } from "@fern-api/ir-utils";
 import { Converters } from "@fern-api/v3-importer-commons";
 import { OpenAPIV3_1 } from "openapi-types";
 
@@ -293,14 +293,30 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
 
         const requestBodyTypeShape = convertedSchema.schema?.typeDeclaration.shape;
         if (requestBodyTypeShape?.type === "object") {
+            const resolvedMediaTypeSchema = this.context.resolveMaybeReference<OpenAPIV3_1.SchemaObject>({
+                schemaOrReference: mediaTypeObject.schema,
+                breadcrumbs: [...this.breadcrumbs, "content", contentType, "schema"]
+            });
             return {
                 requestBody: HttpRequestBody.fileUpload({
                     contentType,
                     docs: this.description,
                     name: this.context.casingsGenerator.generateName(this.schemaId),
                     properties: requestBodyTypeShape.properties.map((property) => {
-                        const encoding = mediaTypeObject.encoding?.[getWireValue(property.name)];
-                        return this.convertRequestBodyProperty({ property, contentType, encoding });
+                        const wireValue = getWireValue(property.name);
+                        const encoding = mediaTypeObject.encoding?.[wireValue];
+                        const rawPropertySchema =
+                            resolvedMediaTypeSchema?.properties != null &&
+                            Object.hasOwn(resolvedMediaTypeSchema.properties, wireValue)
+                                ? resolvedMediaTypeSchema.properties[wireValue]
+                                : undefined;
+                        return this.convertRequestBodyProperty({
+                            property,
+                            contentType,
+                            encoding,
+                            inlinedTypes: convertedSchema.inlinedTypes,
+                            rawPropertySchema
+                        });
                     }),
                     v2Examples: this.convertMediaTypeObjectExamples({
                         mediaTypeObject,
@@ -347,11 +363,15 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
     private convertRequestBodyProperty({
         property,
         contentType,
-        encoding
+        encoding,
+        inlinedTypes,
+        rawPropertySchema
     }: {
         property: ObjectProperty;
         contentType: string;
         encoding: OpenAPIV3_1.EncodingObject | undefined;
+        inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>;
+        rawPropertySchema: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject | undefined;
     }): FileUploadRequestProperty {
         const { isFile, isOptional, isArray } = this.recursivelyCheckTypeReferenceIsFile({
             typeReference: property.valueType
@@ -378,11 +398,27 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
                 );
             }
         }
+        const style = getMultipartPartEncoding({ encoding });
+        const wireValue = getWireValue(property.name);
+        const isArrayProperty =
+            this.isArrayTypeReference(property.valueType, inlinedTypes, rawPropertySchema == null) ||
+            (rawPropertySchema != null && this.isArrayOpenApiSchema(rawPropertySchema));
+        const shouldAppendBrackets =
+            this.context.settings.explodeMultipartArraysWithBrackets &&
+            style === "exploded" &&
+            !wireValue.endsWith("[]") &&
+            isArrayProperty;
+        const name = shouldAppendBrackets
+            ? this.context.casingsGenerator.generateNameAndWireValue({
+                  name: getOriginalName(property.name),
+                  wireValue: `${wireValue}[]`
+              })
+            : property.name;
         return FileUploadRequestProperty.bodyProperty({
             ...property,
             contentType: encoding?.contentType ?? contentType,
-            style: getMultipartPartEncoding({ encoding }),
-            name: property.name
+            style,
+            name
         });
     }
 
@@ -585,6 +621,104 @@ export class RequestBodyConverter extends Converters.AbstractConverters.Abstract
             isOptional: isOptional ?? false,
             isArray: isArray ?? false
         };
+    }
+
+    private isArrayTypeReference(
+        typeReference: TypeReference,
+        inlinedTypes: Record<string, Converters.SchemaConverters.SchemaConverter.ConvertedSchema>,
+        allowComponentFallback: boolean = true,
+        visited: Set<string> = new Set()
+    ): boolean {
+        if (typeReference.type === "container") {
+            switch (typeReference.container.type) {
+                case "list":
+                case "set":
+                    return true;
+                case "optional":
+                    return this.isArrayTypeReference(
+                        typeReference.container.optional,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
+                case "nullable":
+                    return this.isArrayTypeReference(
+                        typeReference.container.nullable,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
+                default:
+                    return false;
+            }
+        }
+        if (typeReference.type === "named") {
+            if (visited.has(typeReference.typeId)) {
+                return false;
+            }
+            visited.add(typeReference.typeId);
+            const inlined = Object.hasOwn(inlinedTypes, typeReference.typeId)
+                ? inlinedTypes[typeReference.typeId]
+                : undefined;
+            if (inlined != null) {
+                if (inlined.typeDeclaration.shape.type === "alias") {
+                    return this.isArrayTypeReference(
+                        inlined.typeDeclaration.shape.aliasOf,
+                        inlinedTypes,
+                        allowComponentFallback,
+                        visited
+                    );
+                }
+                return false;
+            }
+            if (!allowComponentFallback) {
+                return false;
+            }
+            for (const candidateName of [getOriginalName(typeReference.name), typeReference.typeId]) {
+                const ref = `#/components/schemas/${candidateName.replace(/~/g, "~0").replace(/\//g, "~1")}`;
+                const resolved = this.context.resolveReference<OpenAPIV3_1.SchemaObject>({
+                    reference: { $ref: ref },
+                    breadcrumbs: this.breadcrumbs
+                });
+                if (resolved.resolved) {
+                    return this.isArrayOpenApiSchema(resolved.value, new Set([ref]));
+                }
+            }
+        }
+        return false;
+    }
+
+    private isArrayOpenApiSchema(
+        schemaOrRef: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject,
+        visitedRefs: Set<string> = new Set()
+    ): boolean {
+        if (this.context.isReferenceObject(schemaOrRef)) {
+            if (visitedRefs.has(schemaOrRef.$ref)) {
+                return false;
+            }
+            visitedRefs.add(schemaOrRef.$ref);
+            const resolved = this.context.resolveReference<OpenAPIV3_1.SchemaObject>({
+                reference: schemaOrRef,
+                breadcrumbs: this.breadcrumbs
+            });
+            if (!resolved.resolved) {
+                return false;
+            }
+            return this.isArrayOpenApiSchema(resolved.value, visitedRefs);
+        }
+        if (schemaOrRef.type === "array" || (Array.isArray(schemaOrRef.type) && schemaOrRef.type.includes("array"))) {
+            return true;
+        }
+        const unionMembers = schemaOrRef.oneOf ?? schemaOrRef.anyOf;
+        if (unionMembers != null) {
+            const nonNullMembers = unionMembers.filter(
+                (member) => this.context.isReferenceObject(member) || member.type !== "null"
+            );
+            if (nonNullMembers.length === 1 && nonNullMembers[0] != null) {
+                return this.isArrayOpenApiSchema(nonNullMembers[0], visitedRefs);
+            }
+        }
+        return false;
     }
 
     private hasBodyQueryParameterOverlap(bodyProperties: ObjectProperty[]): boolean {
