@@ -358,7 +358,12 @@ function convertWebSocketChannel(
 ): FdrCjsSdk.api.v1.register.WebSocketChannel {
     const environments =
         ir.environments != null ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel }) : [];
-    const isKafka = environments.some((env) => isKafkaBrokerUrl(env.baseUrl));
+    const channelEnvironment =
+        channel.baseUrl != null ? environments.find((env) => env.id === channel.baseUrl) : undefined;
+    const isKafka =
+        channelEnvironment != null
+            ? isKafkaBrokerUrl(channelEnvironment.baseUrl)
+            : environments.length > 0 && environments.every((env) => isKafkaBrokerUrl(env.baseUrl));
     let examples: FdrCjsSdk.api.v1.register.ExampleWebSocketSession[] = [];
     if (
         channel.v2Examples != null &&
