@@ -106,4 +106,26 @@ describe("Kafka AsyncAPI ingestion (FERNDOC-982 / FERNDOC-983)", () => {
 
         await expect(fdr).toMatchFileSnapshot("__snapshots__/kafka-asyncapi-v3-fdr.snap");
     });
+
+    it("resolves namespaced AsyncAPI 3.0 message payload types into FDR types", async () => {
+        const { fdr } = await runKafkaFixture("kafka-asyncapi-v3-namespaced");
+
+        const channels = getAllWebsockets(fdr);
+        expect(channels).toHaveLength(2);
+
+        for (const channel of channels) {
+            expect(channel.messages.length).toBeGreaterThan(0);
+            for (const message of channel.messages) {
+                assert(message.body.type === "reference", `Expected reference body for ${message.type}`);
+                assert(
+                    message.body.value.type === "id",
+                    `Expected named id bodyType for ${message.type}, got ${message.body.value.type}`
+                );
+                expect(message.body.value.value).toMatch(/^events:/);
+                expect(fdr.types[message.body.value.value]).toBeDefined();
+            }
+            expect(channel.examples.length).toBeGreaterThan(0);
+            expect(channel.examples[0]?.messages.length).toBeGreaterThan(0);
+        }
+    });
 });
