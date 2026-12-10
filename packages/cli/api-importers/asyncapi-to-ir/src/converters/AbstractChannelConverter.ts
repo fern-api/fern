@@ -95,6 +95,11 @@ export abstract class AbstractChannelConverter<TChannel> extends AbstractConvert
         return normalized === "kafka" || normalized === "kafka-secure";
     }
 
+    protected getKafkaBindingTopic(bindings: { kafka?: Record<string, unknown> } | undefined): string | undefined {
+        const topic = bindings?.kafka?.topic;
+        return typeof topic === "string" && topic.length > 0 ? topic : undefined;
+    }
+
     protected transformToValidPath(path: string, preserveRawAddress = false): string {
         if (preserveRawAddress) {
             return path;

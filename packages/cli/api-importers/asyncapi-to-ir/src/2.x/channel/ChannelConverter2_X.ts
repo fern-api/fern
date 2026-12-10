@@ -98,7 +98,11 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
             context: this.context
         });
         const channelAddressExtensionValue = channelAddressExtension.convert();
-        const channelAddress = this.transformToValidPath(channelAddressExtensionValue ?? this.channelPath, isKafka);
+        const kafkaBindingTopic = isKafka ? this.getKafkaBindingTopic(this.channel.bindings) : undefined;
+        const channelAddress = this.transformToValidPath(
+            channelAddressExtensionValue ?? kafkaBindingTopic ?? this.channelPath,
+            isKafka
+        );
         const baseUrl =
             this.resolveServerName(this.channel.servers?.[0]) ??
             this.resolveServerName(Object.keys(this.context.spec.servers ?? {})[0]);

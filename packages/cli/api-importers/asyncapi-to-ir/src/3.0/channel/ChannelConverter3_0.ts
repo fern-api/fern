@@ -124,7 +124,11 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
         const baseUrl =
             this.resolveChannelServersFromReference(this.channel.servers ?? []) ?? this.resolveFirstServerName();
 
-        const channelAddress = this.transformToValidPath(this.channel.address ?? this.channelPath, isKafka);
+        const kafkaBindingTopic = isKafka ? this.getKafkaBindingTopic(this.channel.bindings) : undefined;
+        const channelAddress = this.transformToValidPath(
+            kafkaBindingTopic ?? this.channel.address ?? this.channelPath,
+            isKafka
+        );
         const path = constructHttpPath(channelAddress);
 
         const audiences =
