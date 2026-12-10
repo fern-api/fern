@@ -969,7 +969,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Unique event identifier",
               "name": "eventId",
@@ -1005,7 +1005,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Type of the event",
               "name": "eventType",
@@ -1037,7 +1037,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Unique document identifier",
               "name": "documentId",
@@ -1073,7 +1073,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Name of the uploaded file",
               "name": "fileName",
@@ -1109,7 +1109,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "MIME type of the uploaded file",
               "name": "mimeType",
@@ -1145,7 +1145,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "When the document was uploaded",
               "name": "uploadedAt",

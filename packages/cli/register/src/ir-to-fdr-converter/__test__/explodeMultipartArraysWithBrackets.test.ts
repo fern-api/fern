@@ -214,7 +214,8 @@ describe("explode-multipart-arrays-with-brackets", () => {
             type: "bodyProperty",
             key: "timestamp_granularities[]",
             displayName: "timestamp_granularities",
-            exploded: true
+            exploded: true,
+            contentType: undefined
         });
         const fdrRefGranularities = fdrEndpoint.request.type.value?.properties.find(
             (p) => p.type === "bodyProperty" && p.key === "ref_granularities[]"
