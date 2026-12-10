@@ -87,7 +87,23 @@ export abstract class AbstractChannelConverter<TChannel> extends AbstractConvert
         );
     }
 
-    protected transformToValidPath(path: string): string {
+    protected isKafkaProtocol(protocol: string | undefined): boolean {
+        if (protocol == null) {
+            return false;
+        }
+        const normalized = protocol.toLowerCase();
+        return normalized === "kafka" || normalized === "kafka-secure";
+    }
+
+    protected getKafkaBindingTopic(bindings: { kafka?: Record<string, unknown> } | undefined): string | undefined {
+        const topic = bindings?.kafka?.topic;
+        return typeof topic === "string" && topic.length > 0 ? topic : undefined;
+    }
+
+    protected transformToValidPath(path: string, preserveRawAddress = false): string {
+        if (preserveRawAddress) {
+            return path;
+        }
         if (!path.startsWith("/")) {
             return "/" + path;
         }

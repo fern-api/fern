@@ -40,12 +40,17 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
         const queryParameters: QueryParameter[] = [];
         const headers: HttpHeader[] = [];
 
+        const isKafka = this.isKafkaChannel();
+
         const channelDisplayNameExtension = new DisplayNameExtension({
             breadcrumbs: this.breadcrumbs,
             node: this.channel,
             context: this.context
         });
-        const displayName = channelDisplayNameExtension.convert() ?? this.websocketGroup?.join(".") ?? this.channelPath;
+        const displayName =
+            channelDisplayNameExtension.convert() ??
+            this.websocketGroup?.join(".") ??
+            (isKafka ? (this.channel.address ?? this.channelPath) : this.channelPath);
 
         if (this.channel.parameters) {
             this.convertChannelParameters({
@@ -79,7 +84,14 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
             });
             const operationDisplayName = operationDisplayNameExtension.convert() ?? operationId;
 
-            for (const message of operation.messages) {
+            const operationMessages =
+                operation.messages && operation.messages.length > 0
+                    ? operation.messages
+                    : Object.keys(this.channel.messages ?? {}).map((messageId) => ({
+                          $ref: `#/channels/${this.channelPath}/messages/${messageId}`
+                      }));
+
+            for (const message of operationMessages) {
                 const resolved = this.context.convertReferenceToTypeReference({ reference: message });
                 if (resolved.ok) {
                     const docs = this.resolveMessageDocs(message) ?? operation.description;
@@ -87,9 +99,15 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
                         bodyType: resolved.reference,
                         docs
                     });
+                    const messageId = this.extractMessageIdFromRef(message.$ref);
+                    const isMultiMessage = isKafka && operationMessages.length > 1 && messageId != null;
+                    const messageType = isMultiMessage ? `${operationId}_${messageId}` : operationId;
+                    const messageDisplayName = isMultiMessage
+                        ? (this.resolveMessageDisplayName(message) ?? messageId)
+                        : operationDisplayName;
                     messages.push({
-                        type: operationId,
-                        displayName: operationDisplayName,
+                        type: messageType,
+                        displayName: messageDisplayName,
                         origin: operation.action === "send" ? "client" : "server",
                         body: messageBody,
                         availability: this.context.getAvailability({
@@ -106,7 +124,11 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
         const baseUrl =
             this.resolveChannelServersFromReference(this.channel.servers ?? []) ?? this.resolveFirstServerName();
 
-        const channelAddress = this.transformToValidPath(this.channel.address ?? this.channelPath);
+        const kafkaBindingTopic = isKafka ? this.getKafkaBindingTopic(this.channel.bindings) : undefined;
+        const channelAddress = this.transformToValidPath(
+            kafkaBindingTopic ?? this.channel.address ?? this.channelPath,
+            isKafka
+        );
         const path = constructHttpPath(channelAddress);
 
         const audiences =
@@ -127,7 +149,7 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
             breadcrumbs: this.breadcrumbs,
             node: this.channel as object
         }).convert();
-        const apiPlayground = channelExplorer ?? globalExplorer;
+        const apiPlayground = channelExplorer ?? globalExplorer ?? (isKafka ? false : undefined);
 
         return {
             channel: {
@@ -160,6 +182,43 @@ export class ChannelConverter3_0 extends AbstractChannelConverter<AsyncAPIV3.Cha
             audiences,
             inlinedTypes: this.inlinedTypes
         };
+    }
+
+    private isKafkaChannel(): boolean {
+        if (this.channel.bindings?.kafka != null) {
+            return true;
+        }
+        const spec = this.context.spec as AsyncAPIV3.DocumentV3;
+        const servers = spec.servers ?? {};
+        if (this.channel.servers && this.channel.servers.length > 0) {
+            return this.channel.servers.some((serverRef) => {
+                const serverName = serverRef.$ref.replace(SERVER_REFERENCE_PREFIX, "");
+                return this.isKafkaProtocol(servers[serverName]?.protocol);
+            });
+        }
+        const allServers = Object.values(servers);
+        return allServers.length > 0 && allServers.every((server) => this.isKafkaProtocol(server.protocol));
+    }
+
+    private extractMessageIdFromRef(ref: string): string | undefined {
+        const parts = ref.split("/");
+        const last = parts[parts.length - 1];
+        return last && last.length > 0 ? last : undefined;
+    }
+
+    private resolveMessageDisplayName(message: OpenAPIV3.ReferenceObject): string | undefined {
+        let resolved: unknown = this.context.resolveMaybeReference<AsyncAPIV3.MessageV3>({
+            schemaOrReference: message,
+            breadcrumbs: this.breadcrumbs
+        });
+        if (this.context.isReferenceObject(resolved)) {
+            resolved = this.context.resolveMaybeReference<AsyncAPIV3.ChannelMessage>({
+                schemaOrReference: resolved,
+                breadcrumbs: this.breadcrumbs
+            });
+        }
+        const channelMessage = resolved as AsyncAPIV3.ChannelMessage | undefined;
+        return channelMessage?.title ?? channelMessage?.name;
     }
 
     protected hasServerSecurity(): boolean {

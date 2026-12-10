@@ -356,6 +356,14 @@ function convertWebSocketChannel(
     channel: Ir.websocket.WebSocketChannel,
     ir: Ir.ir.IntermediateRepresentation
 ): FdrCjsSdk.api.v1.register.WebSocketChannel {
+    const environments =
+        ir.environments != null ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel }) : [];
+    const channelEnvironment =
+        channel.baseUrl != null ? environments.find((env) => env.id === channel.baseUrl) : undefined;
+    const isKafka =
+        channelEnvironment != null
+            ? isKafkaBrokerUrl(channelEnvironment.baseUrl)
+            : environments.length > 0 && environments.every((env) => isKafkaBrokerUrl(env.baseUrl));
     let examples: FdrCjsSdk.api.v1.register.ExampleWebSocketSession[] = [];
     if (
         channel.v2Examples != null &&
@@ -386,7 +394,7 @@ function convertWebSocketChannel(
             (example): FdrCjsSdk.api.v1.register.ExampleWebSocketSession => ({
                 name: getOriginalNameOptional(example.name),
                 description: example.docs,
-                path: example.url,
+                path: isKafka ? example.url.replace(/^\/+/, "") : example.url,
                 pathParameters: example.pathParameters.reduce<
                     FdrCjsSdk.api.v1.register.ExampleWebSocketSession["pathParameters"]
                 >((pathParameters, irPathParameterExample) => {
@@ -425,10 +433,7 @@ function convertWebSocketChannel(
             ir.environments?.defaultEnvironment != null
                 ? FdrCjsSdk.EnvironmentId(ir.environments.defaultEnvironment)
                 : undefined,
-        environments:
-            ir.environments != null
-                ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel })
-                : [],
+        environments,
         id: FdrCjsSdk.WebSocketId(getOriginalName(channel.name)),
         name: channel.displayName ?? startCase(getOriginalName(channel.name)),
         path: {
@@ -471,8 +476,9 @@ function convertWebSocketChannel(
             })
         ),
         examples,
-        includeInApiExplorer: channel.apiPlayground
-    };
+        includeInApiExplorer: channel.apiPlayground,
+        ...(isKafka ? { protocol: "kafka" as const } : {})
+    } as FdrCjsSdk.api.v1.register.WebSocketChannel;
 }
 
 function convertEndpointSecurity(
@@ -648,6 +654,11 @@ function convertIrEnvironments({
     }
 }
 
+function isKafkaBrokerUrl(url: string): boolean {
+    const lower = url.toLowerCase();
+    return lower.startsWith("kafka://") || lower.startsWith("kafka-secure://");
+}
+
 function convertIrWebSocketEnvironments({
     environmentsConfig,
     channel
@@ -662,7 +673,9 @@ function convertIrWebSocketEnvironments({
             return environmentsConfigValue.environments.map((singleBaseUrlEnvironment) => {
                 return {
                     id: FdrCjsSdk.EnvironmentId(singleBaseUrlEnvironment.id),
-                    baseUrl: replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
+                    baseUrl: isKafkaBrokerUrl(singleBaseUrlEnvironment.url)
+                        ? singleBaseUrlEnvironment.url
+                        : replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
                     audiences: singleBaseUrlEnvironment.audiences
                 };
             });
