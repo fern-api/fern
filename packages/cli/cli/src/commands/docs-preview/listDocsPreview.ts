@@ -177,22 +177,14 @@ export function formatPreviewListSummary({
                 ? `${summary.rangeStart}`
                 : `${summary.rangeStart}-${summary.rangeEnd}`
             : undefined;
-    const details: string[] = [];
-    if (page != null) {
-        details.push(`page ${page}`);
-    }
-    if (summary.remaining != null && summary.remaining > 0) {
-        details.push(`${summary.remaining} remaining`);
-    }
-    const suffix = details.length > 0 ? ` (${details.join(", ")})` : "";
 
     if (summary.totalCount != null && (page != null || count < summary.totalCount)) {
-        return `Showing ${range ?? count} of ${summary.totalCount} preview deployment(s)${suffix}.`;
+        return `Showing ${range ?? count} of ${summary.totalCount} preview deployment(s).`;
     }
     if (page != null && range != null) {
-        return `Showing ${range} preview deployment(s)${suffix}.`;
+        return `Showing ${range} preview deployment(s).`;
     }
-    return `Found ${count} preview deployment(s)${suffix}.`;
+    return `Found ${count} preview deployment(s).`;
 }
 
 export async function listDocsPreview({

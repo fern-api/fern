@@ -293,24 +293,24 @@ describe("parsePreviewListLimit", () => {
 });
 
 describe("formatPreviewListSummary", () => {
-    it("shows the 1-based range, total, page, and remaining count for --page", () => {
+    it("shows the 1-based range and total for --page", () => {
         expect(
             formatPreviewListSummary({
                 count: 100,
                 page: 3,
                 summary: { hasMore: true, totalCount: 2345, remaining: 2045, rangeStart: 201, rangeEnd: 300 }
             })
-        ).toBe("Showing 201-300 of 2345 preview deployment(s) (page 3, 2045 remaining).");
+        ).toBe("Showing 201-300 of 2345 preview deployment(s).");
     });
 
-    it("omits remaining on the final page and handles a single-item range", () => {
+    it("handles a single-item range", () => {
         expect(
             formatPreviewListSummary({
                 count: 1,
                 page: 2,
                 summary: { hasMore: false, totalCount: 101, remaining: 0, rangeStart: 101, rangeEnd: 101 }
             })
-        ).toBe("Showing 101 of 101 preview deployment(s) (page 2).");
+        ).toBe("Showing 101 of 101 preview deployment(s).");
     });
 
     it("shows 1-based range for limited unpaged output and Found N when all are shown", () => {
@@ -319,7 +319,7 @@ describe("formatPreviewListSummary", () => {
                 count: 100,
                 summary: { hasMore: true, totalCount: 2345, remaining: 2245, rangeStart: 1, rangeEnd: 100 }
             })
-        ).toBe("Showing 1-100 of 2345 preview deployment(s) (2245 remaining).");
+        ).toBe("Showing 1-100 of 2345 preview deployment(s).");
 
         expect(
             formatPreviewListSummary({
@@ -329,13 +329,13 @@ describe("formatPreviewListSummary", () => {
         ).toBe("Found 2345 preview deployment(s).");
     });
 
-    it("shows range and page even when totalCount is absent", () => {
+    it("shows range even when totalCount is absent", () => {
         expect(
             formatPreviewListSummary({
                 count: 100,
                 page: 3,
                 summary: { hasMore: true, rangeStart: 201, rangeEnd: 300 }
             })
-        ).toBe("Showing 201-300 preview deployment(s) (page 3).");
+        ).toBe("Showing 201-300 preview deployment(s).");
     });
 });
