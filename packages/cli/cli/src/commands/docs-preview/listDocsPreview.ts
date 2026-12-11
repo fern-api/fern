@@ -19,6 +19,13 @@ type DocsUrlItem = Awaited<
 /** One page of FDR's `listAllDocsUrls`. */
 export interface DocsUrlsPage {
     urls: readonly DocsUrlItem[];
+    totalCount?: number;
+}
+
+export interface StreamPreviewSummary {
+    hasMore: boolean;
+    totalCount?: number;
+    remaining?: number;
 }
 
 export type FetchDocsUrlsPage = (request: { page: number; limit?: number }) => Promise<DocsUrlsPage>;
@@ -41,9 +48,9 @@ export function toPreviewDeployments(urls: readonly DocsUrlItem[]): PreviewDeplo
 
 /**
  * Yields preview deployments newest first, as each FDR page arrives. FDR picks
- * the page size unless `limit` is set. Returns whether more previews may exist
- * past the ones yielded: with `page`, any nonempty page (the CLI doesn't know
- * FDR's page size, so it can't tell the last page); without it, `limit` reached.
+ * the page size unless `limit` is set. Returns a summary with whether more
+ * previews may exist past the ones yielded, plus `totalCount` and `remaining`
+ * when FDR reports `totalCount`.
  *
  * - With `page`: yields that single page.
  * - Without `page`: pages through FDR until a page adds no new previews (an
@@ -59,33 +66,65 @@ export async function* streamPreviewDeployments({
     fetchPage: FetchDocsUrlsPage;
     limit?: number;
     page?: number;
-}): AsyncGenerator<PreviewDeployment, boolean> {
+}): AsyncGenerator<PreviewDeployment, StreamPreviewSummary> {
     if (page != null) {
-        const { urls } = await fetchPage({ page, limit });
+        const { urls, totalCount } = await fetchPage({ page, limit });
         yield* toPreviewDeployments(urls);
-        return urls.length > 0;
+
+        if (urls.length === 0) {
+            return { hasMore: false, totalCount, remaining: totalCount != null ? 0 : undefined };
+        }
+
+        const remaining =
+            totalCount != null && (page === 1 || limit != null)
+                ? Math.max(totalCount - ((page - 1) * (limit ?? 0) + urls.length), 0)
+                : undefined;
+
+        return {
+            hasMore: remaining != null ? remaining > 0 : true,
+            totalCount,
+            remaining
+        };
     }
 
     const seen = new Set<string>();
+    let totalCount: number | undefined;
     for (let currentPage = 1; ; currentPage++) {
-        const { urls } = await fetchPage({ page: currentPage, limit });
+        const response = await fetchPage({ page: currentPage, limit });
+        if (response.totalCount != null) {
+            totalCount = response.totalCount;
+        }
         let added = 0;
-        for (const deployment of toPreviewDeployments(urls)) {
+        for (const deployment of toPreviewDeployments(response.urls)) {
             if (seen.has(deployment.url)) {
                 continue;
             }
             if (limit != null && seen.size >= limit) {
-                return true;
+                const remaining = totalCount != null ? Math.max(totalCount - seen.size, 0) : undefined;
+                return {
+                    hasMore: remaining != null ? remaining > 0 : true,
+                    totalCount,
+                    remaining
+                };
             }
             seen.add(deployment.url);
             added++;
             yield deployment;
         }
         if (limit != null && seen.size >= limit) {
-            return true;
+            const remaining = totalCount != null ? Math.max(totalCount - seen.size, 0) : undefined;
+            return {
+                hasMore: remaining != null ? remaining > 0 : true,
+                totalCount,
+                remaining
+            };
         }
         if (added === 0) {
-            return false;
+            return {
+                hasMore: false,
+                totalCount,
+                remaining: totalCount != null ? 0 : undefined
+            };
         }
     }
 }
@@ -122,12 +161,12 @@ export async function listDocsPreview({
         });
 
         let count = 0;
-        let more = false;
+        let summary: StreamPreviewSummary = { hasMore: false };
         try {
             for (;;) {
                 const next = await previews.next();
                 if (next.done) {
-                    more = next.value;
+                    summary = next.value;
                     break;
                 }
                 const deployment = next.value;
@@ -161,13 +200,27 @@ export async function listDocsPreview({
         }
 
         if (count === 0) {
-            context.logger.info("No preview deployments found.");
+            context.logger.info(
+                page != null && summary.totalCount != null && summary.totalCount > 0
+                    ? `No preview deployments found on page ${page} (${summary.totalCount} total).`
+                    : "No preview deployments found."
+            );
             return;
         }
 
-        context.logger.info(chalk.bold(`Found ${count} preview deployment(s).`));
+        if (summary.totalCount != null && summary.remaining != null && summary.remaining > 0) {
+            context.logger.info(
+                chalk.bold(
+                    `Showing ${count} of ${summary.totalCount} preview deployment(s) (${summary.remaining} remaining).`
+                )
+            );
+        } else if (summary.totalCount != null && count < summary.totalCount) {
+            context.logger.info(chalk.bold(`Showing ${count} of ${summary.totalCount} preview deployment(s).`));
+        } else {
+            context.logger.info(chalk.bold(`Found ${count} preview deployment(s).`));
+        }
 
-        if (more) {
+        if (summary.hasMore) {
             context.logger.info(
                 page != null
                     ? `To see the next page, run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""}.`

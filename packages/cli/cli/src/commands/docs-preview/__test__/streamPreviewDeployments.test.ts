@@ -11,11 +11,14 @@ function previews(count: number, offset = 0) {
 }
 
 /** Serves `all` (newest first) the way FDR does: `limit` defaults to and is capped at 1000, offset `limit * (page - 1)`. */
-function fakeFdr(all: ReturnType<typeof previews>) {
+function fakeFdr(all: ReturnType<typeof previews>, { includeTotalCount = true } = {}) {
     return vi.fn(async ({ page, limit }: { page: number; limit?: number }): Promise<DocsUrlsPage> => {
         const size = Math.min(limit ?? 1000, 1000);
         const start = size * (page - 1);
-        return { urls: all.slice(start, start + size) };
+        return {
+            urls: all.slice(start, start + size),
+            ...(includeTotalCount ? { totalCount: all.length } : {})
+        };
     });
 }
 
@@ -25,7 +28,7 @@ async function collect(options: { fetchPage: FetchDocsUrlsPage; limit?: number; 
     for (;;) {
         const next = await stream.next();
         if (next.done) {
-            return { urls, more: next.value };
+            return { urls, ...next.value };
         }
         urls.push(next.value.url);
     }
@@ -38,7 +41,7 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage });
 
-        expect(result).toEqual({ urls: all.map((p) => p.domain), more: false });
+        expect(result).toEqual({ urls: all.map((p) => p.domain), hasMore: false, totalCount: 2500, remaining: 0 });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
             { page: 1, limit: undefined },
             { page: 2, limit: undefined },
@@ -53,27 +56,44 @@ describe("streamPreviewDeployments", () => {
         const result = await collect({ fetchPage });
 
         expect(result.urls).toHaveLength(2000);
-        expect(result.more).toBe(false);
+        expect(result.hasMore).toBe(false);
+        expect(result.remaining).toBe(0);
     });
 
-    it("--limit returns only the N most recent, paging past FDR's page cap when needed", async () => {
+    it("--limit returns only the N most recent, paging past FDR's page cap when needed, and reports remaining", async () => {
         const all = previews(3000);
         const fetchPage = fakeFdr(all);
 
         const result = await collect({ fetchPage, limit: 1500 });
 
         expect(result.urls).toEqual(all.slice(0, 1500).map((p) => p.domain));
-        expect(result.more).toBe(true);
+        expect(result.hasMore).toBe(true);
+        expect(result.totalCount).toBe(3000);
+        expect(result.remaining).toBe(1500);
         expect(fetchPage).toHaveBeenCalledTimes(2);
     });
 
-    it("--limit below the page cap makes a single request of that size", async () => {
+    it("--limit below the page cap makes a single request and reports remaining", async () => {
         const fetchPage = fakeFdr(previews(300));
 
         const result = await collect({ fetchPage, limit: 25 });
 
         expect(result.urls).toHaveLength(25);
+        expect(result.hasMore).toBe(true);
+        expect(result.totalCount).toBe(300);
+        expect(result.remaining).toBe(275);
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([{ page: 1, limit: 25 }]);
+    });
+
+    it("--limit equal to totalCount reports 0 remaining and hasMore false", async () => {
+        const fetchPage = fakeFdr(previews(30));
+
+        const result = await collect({ fetchPage, limit: 30 });
+
+        expect(result.urls).toHaveLength(30);
+        expect(result.hasMore).toBe(false);
+        expect(result.totalCount).toBe(30);
+        expect(result.remaining).toBe(0);
     });
 
     it("--limit larger than the number of previews returns them all", async () => {
@@ -81,11 +101,11 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage, limit: 50 });
 
-        expect(result).toEqual({ urls: expect.any(Array), more: false });
+        expect(result).toEqual({ urls: expect.any(Array), hasMore: false, totalCount: 30, remaining: 0 });
         expect(result.urls).toHaveLength(30);
     });
 
-    it("--page with --limit returns that page, and an empty page has no next page", async () => {
+    it("--page with --limit computes remaining and clears hasMore on the last page", async () => {
         const all = previews(25);
         const fetchPage = fakeFdr(all);
 
@@ -94,9 +114,16 @@ describe("streamPreviewDeployments", () => {
         const fourth = await collect({ fetchPage, page: 4, limit: 10 });
 
         expect(second.urls).toEqual(all.slice(10, 20).map((p) => p.domain));
-        expect(second.more).toBe(true);
+        expect(second.hasMore).toBe(true);
+        expect(second.totalCount).toBe(25);
+        expect(second.remaining).toBe(5);
+
         expect(third.urls).toHaveLength(5);
-        expect(fourth).toEqual({ urls: [], more: false });
+        expect(third.hasMore).toBe(false);
+        expect(third.totalCount).toBe(25);
+        expect(third.remaining).toBe(0);
+
+        expect(fourth).toEqual({ urls: [], hasMore: false, totalCount: 25, remaining: 0 });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
             { page: 2, limit: 10 },
             { page: 3, limit: 10 },
@@ -104,13 +131,44 @@ describe("streamPreviewDeployments", () => {
         ]);
     });
 
-    it("--page without --limit lets FDR pick the page size", async () => {
+    it("--page with --limit clears hasMore on an exact full last page", async () => {
+        const fetchPage = fakeFdr(previews(20));
+
+        const second = await collect({ fetchPage, page: 2, limit: 10 });
+
+        expect(second.urls).toHaveLength(10);
+        expect(second.hasMore).toBe(false);
+        expect(second.totalCount).toBe(20);
+        expect(second.remaining).toBe(0);
+    });
+
+    it("--page 1 without --limit lets FDR pick the page size and still computes remaining", async () => {
         const fetchPage = fakeFdr(previews(1500));
 
         const result = await collect({ fetchPage, page: 1 });
 
         expect(result.urls).toHaveLength(1000);
+        expect(result.hasMore).toBe(true);
+        expect(result.totalCount).toBe(1500);
+        expect(result.remaining).toBe(500);
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([{ page: 1, limit: undefined }]);
+    });
+
+    it("falls back gracefully when FDR does not return totalCount", async () => {
+        const fetchPage = fakeFdr(previews(30), { includeTotalCount: false });
+
+        const limited = await collect({ fetchPage, limit: 10 });
+        const paged = await collect({ fetchPage, page: 2, limit: 10 });
+
+        expect(limited.urls).toHaveLength(10);
+        expect(limited.hasMore).toBe(true);
+        expect(limited.totalCount).toBeUndefined();
+        expect(limited.remaining).toBeUndefined();
+
+        expect(paged.urls).toHaveLength(10);
+        expect(paged.hasMore).toBe(true);
+        expect(paged.totalCount).toBeUndefined();
+        expect(paged.remaining).toBeUndefined();
     });
 
     it("yields each page before fetching the next", async () => {
@@ -141,7 +199,12 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage });
 
-        expect(result).toEqual({ urls: page.map((p) => p.domain), more: false });
+        expect(result).toEqual({
+            urls: page.map((p) => p.domain),
+            hasMore: false,
+            totalCount: undefined,
+            remaining: undefined
+        });
         expect(fetchPage).toHaveBeenCalledTimes(2);
     });
 
@@ -150,7 +213,7 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage });
 
-        expect(result).toEqual({ urls: [], more: false });
+        expect(result).toEqual({ urls: [], hasMore: false, totalCount: 0, remaining: 0 });
         expect(fetchPage).toHaveBeenCalledTimes(1);
     });
 });

@@ -2,5 +2,6 @@
     `fern docs preview list` now lists every preview deployment instead of stopping at the
     100 most recent. It pages through the registry and prints each page as it arrives.
     `--limit <n>` shows only the n most recent previews, and `--page <p>` still shows a single
-    page (`--limit` sets its size). When more previews exist past the ones shown, the command says so.
+    page (`--limit` sets its size). When more previews exist past the ones shown, the command
+    reports how many remain.
   type: feat
