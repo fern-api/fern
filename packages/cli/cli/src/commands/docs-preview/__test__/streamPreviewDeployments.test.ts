@@ -4,6 +4,7 @@ import {
     DEFAULT_PREVIEW_LIST_LIMIT,
     type DocsUrlsPage,
     type FetchDocsUrlsPage,
+    formatPreviewListSummary,
     parsePreviewListLimit,
     streamPreviewDeployments
 } from "../listDocsPreview.js";
@@ -48,7 +49,14 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage });
 
-        expect(result).toEqual({ urls: all.map((p) => p.domain), hasMore: false, totalCount: 2500, remaining: 0 });
+        expect(result).toEqual({
+            urls: all.map((p) => p.domain),
+            hasMore: false,
+            totalCount: 2500,
+            remaining: 0,
+            rangeStart: 1,
+            rangeEnd: 2500
+        });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
             { page: 1, limit: undefined },
             { page: 2, limit: undefined },
@@ -108,7 +116,14 @@ describe("streamPreviewDeployments", () => {
 
         const result = await collect({ fetchPage, limit: 50 });
 
-        expect(result).toEqual({ urls: expect.any(Array), hasMore: false, totalCount: 30, remaining: 0 });
+        expect(result).toEqual({
+            urls: expect.any(Array),
+            hasMore: false,
+            totalCount: 30,
+            remaining: 0,
+            rangeStart: 1,
+            rangeEnd: 30
+        });
         expect(result.urls).toHaveLength(30);
     });
 
@@ -124,11 +139,15 @@ describe("streamPreviewDeployments", () => {
         expect(second.hasMore).toBe(true);
         expect(second.totalCount).toBe(25);
         expect(second.remaining).toBe(5);
+        expect(second.rangeStart).toBe(11);
+        expect(second.rangeEnd).toBe(20);
 
         expect(third.urls).toHaveLength(5);
         expect(third.hasMore).toBe(false);
         expect(third.totalCount).toBe(25);
         expect(third.remaining).toBe(0);
+        expect(third.rangeStart).toBe(21);
+        expect(third.rangeEnd).toBe(25);
 
         expect(fourth).toEqual({ urls: [], hasMore: false, totalCount: 25, remaining: 0 });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
@@ -230,7 +249,9 @@ describe("streamPreviewDeployments", () => {
             urls: page.map((p) => p.domain),
             hasMore: false,
             totalCount: undefined,
-            remaining: undefined
+            remaining: undefined,
+            rangeStart: 1,
+            rangeEnd: 10
         });
         expect(fetchPage).toHaveBeenCalledTimes(2);
     });
@@ -268,5 +289,53 @@ describe("parsePreviewListLimit", () => {
                 error: '--limit must be a positive integer or "none".'
             });
         }
+    });
+});
+
+describe("formatPreviewListSummary", () => {
+    it("shows the 1-based range, total, page, and remaining count for --page", () => {
+        expect(
+            formatPreviewListSummary({
+                count: 100,
+                page: 3,
+                summary: { hasMore: true, totalCount: 2345, remaining: 2045, rangeStart: 201, rangeEnd: 300 }
+            })
+        ).toBe("Showing 201-300 of 2345 preview deployment(s) (page 3, 2045 remaining).");
+    });
+
+    it("omits remaining on the final page and handles a single-item range", () => {
+        expect(
+            formatPreviewListSummary({
+                count: 1,
+                page: 2,
+                summary: { hasMore: false, totalCount: 101, remaining: 0, rangeStart: 101, rangeEnd: 101 }
+            })
+        ).toBe("Showing 101 of 101 preview deployment(s) (page 2).");
+    });
+
+    it("shows 1-based range for limited unpaged output and Found N when all are shown", () => {
+        expect(
+            formatPreviewListSummary({
+                count: 100,
+                summary: { hasMore: true, totalCount: 2345, remaining: 2245, rangeStart: 1, rangeEnd: 100 }
+            })
+        ).toBe("Showing 1-100 of 2345 preview deployment(s) (2245 remaining).");
+
+        expect(
+            formatPreviewListSummary({
+                count: 2345,
+                summary: { hasMore: false, totalCount: 2345, remaining: 0, rangeStart: 1, rangeEnd: 2345 }
+            })
+        ).toBe("Found 2345 preview deployment(s).");
+    });
+
+    it("shows range and page even when totalCount is absent", () => {
+        expect(
+            formatPreviewListSummary({
+                count: 100,
+                page: 3,
+                summary: { hasMore: true, rangeStart: 201, rangeEnd: 300 }
+            })
+        ).toBe("Showing 201-300 preview deployment(s) (page 3).");
     });
 });

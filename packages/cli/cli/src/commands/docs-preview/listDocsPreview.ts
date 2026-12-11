@@ -27,6 +27,8 @@ export interface StreamPreviewSummary {
     hasMore: boolean;
     totalCount?: number;
     remaining?: number;
+    rangeStart?: number;
+    rangeEnd?: number;
 }
 
 export type FetchDocsUrlsPage = (request: { page: number; limit?: number }) => Promise<DocsUrlsPage>;
@@ -76,30 +78,34 @@ export async function* streamPreviewDeployments({
             return { hasMore: false, totalCount, remaining: totalCount != null ? 0 : undefined };
         }
 
-        if (totalCount == null) {
-            return { hasMore: true, totalCount: undefined, remaining: undefined };
-        }
-
-        if (page === 1) {
-            const remaining = Math.max(totalCount - urls.length, 0);
-            return { hasMore: remaining > 0, totalCount, remaining };
-        }
-
         const effectivePageSize = pageSize ?? (limit != null && urls.length === limit ? limit : undefined);
-        if (effectivePageSize != null) {
-            const remaining = Math.max(totalCount - ((page - 1) * effectivePageSize + urls.length), 0);
-            return { hasMore: remaining > 0, totalCount, remaining };
+        const rangeStart = page === 1 ? 1 : effectivePageSize != null ? (page - 1) * effectivePageSize + 1 : undefined;
+        const rangeEnd = rangeStart != null ? rangeStart + urls.length - 1 : undefined;
+
+        if (totalCount == null) {
+            return { hasMore: true, totalCount: undefined, remaining: undefined, rangeStart, rangeEnd };
+        }
+
+        if (rangeEnd != null) {
+            const remaining = Math.max(totalCount - rangeEnd, 0);
+            return { hasMore: remaining > 0, totalCount, remaining, rangeStart, rangeEnd };
         }
 
         if (page * urls.length >= totalCount) {
-            return { hasMore: false, totalCount, remaining: 0 };
+            return { hasMore: false, totalCount, remaining: 0, rangeStart, rangeEnd };
         }
 
-        return { hasMore: true, totalCount, remaining: undefined };
+        return { hasMore: true, totalCount, remaining: undefined, rangeStart, rangeEnd };
     }
 
     const seen = new Set<string>();
     let totalCount: number | undefined;
+    const finishUnpaged = (hasMore: boolean, remaining: number | undefined): StreamPreviewSummary => ({
+        hasMore,
+        totalCount,
+        remaining,
+        ...(seen.size > 0 ? { rangeStart: 1, rangeEnd: seen.size } : {})
+    });
     for (let currentPage = 1; ; currentPage++) {
         const response = await fetchPage({ page: currentPage, limit });
         if (response.totalCount != null) {
@@ -112,11 +118,7 @@ export async function* streamPreviewDeployments({
             }
             if (limit != null && seen.size >= limit) {
                 const remaining = totalCount != null ? Math.max(totalCount - seen.size, 0) : undefined;
-                return {
-                    hasMore: remaining != null ? remaining > 0 : true,
-                    totalCount,
-                    remaining
-                };
+                return finishUnpaged(remaining != null ? remaining > 0 : true, remaining);
             }
             seen.add(deployment.url);
             added++;
@@ -124,18 +126,10 @@ export async function* streamPreviewDeployments({
         }
         if (limit != null && seen.size >= limit) {
             const remaining = totalCount != null ? Math.max(totalCount - seen.size, 0) : undefined;
-            return {
-                hasMore: remaining != null ? remaining > 0 : true,
-                totalCount,
-                remaining
-            };
+            return finishUnpaged(remaining != null ? remaining > 0 : true, remaining);
         }
         if (added === 0) {
-            return {
-                hasMore: false,
-                totalCount,
-                remaining: totalCount != null ? 0 : undefined
-            };
+            return finishUnpaged(false, totalCount != null ? 0 : undefined);
         }
     }
 }
@@ -160,6 +154,45 @@ export function parsePreviewListLimit(
         return { ok: false, error: '--limit must be a positive integer or "none".' };
     }
     return { ok: true, value: parsed };
+}
+
+export function formatPreviewListSummary({
+    count,
+    page,
+    summary
+}: {
+    count: number;
+    page?: number;
+    summary: StreamPreviewSummary;
+}): string {
+    if (count === 0) {
+        return page != null && summary.totalCount != null && summary.totalCount > 0
+            ? `No preview deployments found on page ${page} (${summary.totalCount} total).`
+            : "No preview deployments found.";
+    }
+
+    const range =
+        summary.rangeStart != null && summary.rangeEnd != null
+            ? summary.rangeStart === summary.rangeEnd
+                ? `${summary.rangeStart}`
+                : `${summary.rangeStart}-${summary.rangeEnd}`
+            : undefined;
+    const details: string[] = [];
+    if (page != null) {
+        details.push(`page ${page}`);
+    }
+    if (summary.remaining != null && summary.remaining > 0) {
+        details.push(`${summary.remaining} remaining`);
+    }
+    const suffix = details.length > 0 ? ` (${details.join(", ")})` : "";
+
+    if (summary.totalCount != null && (page != null || count < summary.totalCount)) {
+        return `Showing ${range ?? count} of ${summary.totalCount} preview deployment(s)${suffix}.`;
+    }
+    if (page != null && range != null) {
+        return `Showing ${range} preview deployment(s)${suffix}.`;
+    }
+    return `Found ${count} preview deployment(s)${suffix}.`;
 }
 
 export async function listDocsPreview({
@@ -232,26 +265,12 @@ export async function listDocsPreview({
             }
         }
 
+        const summaryLine = formatPreviewListSummary({ count, page, summary });
         if (count === 0) {
-            context.logger.info(
-                page != null && summary.totalCount != null && summary.totalCount > 0
-                    ? `No preview deployments found on page ${page} (${summary.totalCount} total).`
-                    : "No preview deployments found."
-            );
+            context.logger.info(summaryLine);
             return;
         }
-
-        if (summary.totalCount != null && summary.remaining != null && summary.remaining > 0) {
-            context.logger.info(
-                chalk.bold(
-                    `Showing ${count} of ${summary.totalCount} preview deployment(s) (${summary.remaining} remaining).`
-                )
-            );
-        } else if (summary.totalCount != null && count < summary.totalCount) {
-            context.logger.info(chalk.bold(`Showing ${count} of ${summary.totalCount} preview deployment(s).`));
-        } else {
-            context.logger.info(chalk.bold(`Found ${count} preview deployment(s).`));
-        }
+        context.logger.info(chalk.bold(summaryLine));
 
         if (summary.hasMore) {
             context.logger.info(
