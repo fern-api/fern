@@ -149,7 +149,7 @@ describe("streamPreviewDeployments", () => {
         expect(third.rangeStart).toBe(21);
         expect(third.rangeEnd).toBe(25);
 
-        expect(fourth).toEqual({ urls: [], hasMore: false, totalCount: 25, remaining: 0 });
+        expect(fourth).toEqual({ urls: [], hasMore: false, totalCount: 25, remaining: 0, pageSize: 10 });
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([
             { page: 2, limit: 10 },
             { page: 3, limit: 10 },
@@ -188,6 +188,9 @@ describe("streamPreviewDeployments", () => {
         expect(withPageSize.hasMore).toBe(true);
         expect(withPageSize.totalCount).toBe(2500);
         expect(withPageSize.remaining).toBe(500);
+        expect(withPageSize.pageSize).toBe(1000);
+        expect(withPageSize.rangeStart).toBe(1001);
+        expect(withPageSize.rangeEnd).toBe(2000);
 
         const withoutPageSize = await collect({
             fetchPage: fakeFdr(all, { includePageSize: false }),

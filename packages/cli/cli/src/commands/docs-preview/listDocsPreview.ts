@@ -29,6 +29,7 @@ export interface StreamPreviewSummary {
     remaining?: number;
     rangeStart?: number;
     rangeEnd?: number;
+    pageSize?: number;
 }
 
 export type FetchDocsUrlsPage = (request: { page: number; limit?: number }) => Promise<DocsUrlsPage>;
@@ -74,8 +75,15 @@ export async function* streamPreviewDeployments({
         const { urls, totalCount, pageSize } = await fetchPage({ page, limit });
         yield* toPreviewDeployments(urls);
 
+        const pageSizeField = pageSize != null ? { pageSize } : {};
+
         if (urls.length === 0) {
-            return { hasMore: false, totalCount, remaining: totalCount != null ? 0 : undefined };
+            return {
+                hasMore: false,
+                totalCount,
+                remaining: totalCount != null ? 0 : undefined,
+                ...pageSizeField
+            };
         }
 
         const effectivePageSize = pageSize ?? (limit != null && urls.length === limit ? limit : undefined);
@@ -83,19 +91,26 @@ export async function* streamPreviewDeployments({
         const rangeEnd = rangeStart != null ? rangeStart + urls.length - 1 : undefined;
 
         if (totalCount == null) {
-            return { hasMore: true, totalCount: undefined, remaining: undefined, rangeStart, rangeEnd };
+            return {
+                hasMore: true,
+                totalCount: undefined,
+                remaining: undefined,
+                rangeStart,
+                rangeEnd,
+                ...pageSizeField
+            };
         }
 
         if (rangeEnd != null) {
             const remaining = Math.max(totalCount - rangeEnd, 0);
-            return { hasMore: remaining > 0, totalCount, remaining, rangeStart, rangeEnd };
+            return { hasMore: remaining > 0, totalCount, remaining, rangeStart, rangeEnd, ...pageSizeField };
         }
 
         if (page * urls.length >= totalCount) {
-            return { hasMore: false, totalCount, remaining: 0, rangeStart, rangeEnd };
+            return { hasMore: false, totalCount, remaining: 0, rangeStart, rangeEnd, ...pageSizeField };
         }
 
-        return { hasMore: true, totalCount, remaining: undefined, rangeStart, rangeEnd };
+        return { hasMore: true, totalCount, remaining: undefined, rangeStart, rangeEnd, ...pageSizeField };
     }
 
     const seen = new Set<string>();
@@ -263,6 +278,14 @@ export async function listDocsPreview({
             }
         }
 
+        const cappedPageSize =
+            page != null && limit != null && summary.pageSize != null && limit > summary.pageSize
+                ? summary.pageSize
+                : undefined;
+        if (cappedPageSize != null) {
+            context.logger.warn(`--limit with --page is capped at ${cappedPageSize}.`);
+        }
+
         const summaryLine = formatPreviewListSummary({ count, limit, page, summary });
         if (count === 0) {
             context.logger.info(summaryLine);
@@ -271,9 +294,10 @@ export async function listDocsPreview({
         context.logger.info(chalk.bold(summaryLine));
 
         if (summary.hasMore) {
+            const nextLimit = cappedPageSize ?? limit;
             context.logger.info(
                 page != null
-                    ? `To see the next page, run with --page ${page + 1}${limit != null && limit !== DEFAULT_PREVIEW_LIST_LIMIT ? ` --limit ${limit}` : ""}.`
+                    ? `To see the next page, run with --page ${page + 1}${nextLimit != null && nextLimit !== DEFAULT_PREVIEW_LIST_LIMIT ? ` --limit ${nextLimit}` : ""}.`
                     : "Run with --limit none to list all preview deployments."
             );
         }
