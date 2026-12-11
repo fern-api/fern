@@ -34,7 +34,8 @@ import {
     USE_SDK_GEN_API_ENV_VAR,
     validateFernSdkGenApiDirectPublishCredentials,
     validateFernSdkGenApiPublishTargets,
-    validateFernSdkGenApiTargetCount
+    validateFernSdkGenApiTargetCount,
+    WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON
 } from "./fernSdkGenApi.js";
 import {
     type FernSdkGenApiSourceArchive,
@@ -279,7 +280,8 @@ export async function runRemoteGenerationForAPIWorkspace({
         requireEnvVars,
         isPreview: isSdkPreview,
         verify,
-        skipIfNoDiff
+        skipIfNoDiff,
+        whitelabel
     });
     for (const result of routePreparation) {
         if (result.fallbackReason != null) {
@@ -480,7 +482,8 @@ export function prepareFernSdkGenApiRoutes({
     requireEnvVars,
     isPreview,
     verify,
-    skipIfNoDiff
+    skipIfNoDiff,
+    whitelabel
 }: {
     generators: generatorsYml.GeneratorInvocation[];
     /** Whether the `use-sdk-gen-api` flag routes this generator, keyed by its configured name. */
@@ -490,6 +493,7 @@ export function prepareFernSdkGenApiRoutes({
     isPreview: boolean;
     verify?: boolean;
     skipIfNoDiff?: boolean;
+    whitelabel?: FernFiddle.WhitelabelConfig;
 }): Array<{
     generatorInvocation: generatorsYml.GeneratorInvocation;
     route: GenerationConfigRoute | undefined;
@@ -616,6 +620,20 @@ export function prepareFernSdkGenApiRoutes({
                     resolved,
                     resolveSuppliedConfigKind({ resolved, sdkConfigV1, language: configuredLanguage })
                 );
+            }
+            if (route != null && whitelabel != null) {
+                if (route.configKind === "legacy-fern") {
+                    return {
+                        generatorInvocation: forFiddle(resolved),
+                        route: undefined,
+                        error: undefined,
+                        fallbackReason: WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON
+                    };
+                }
+                throw new CliError({
+                    message: `Cannot submit SDK generation to sdk-gen-api: ${WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON}`,
+                    code: CliError.Code.ConfigError
+                });
             }
             if (route != null && sdkConfigV1 == null) {
                 try {

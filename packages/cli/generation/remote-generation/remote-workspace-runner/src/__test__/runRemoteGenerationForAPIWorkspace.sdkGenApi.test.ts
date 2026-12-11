@@ -993,3 +993,145 @@ describe("protobuf workspaces", () => {
         expect(runGenerator).toHaveBeenCalledWith(expect.objectContaining({ sdkGenApiRoute: undefined }));
     });
 });
+
+describe("whitelabel Fiddle fallback", () => {
+    const whitelabel: FernFiddle.WhitelabelConfig = {
+        github: {
+            token: "gh-token",
+            username: "bot-user",
+            email: "bot@example.com"
+        }
+    };
+
+    beforeEach(() => {
+        runGenerator.mockReset();
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("falls back to Fiddle with a warning reason for legacy-fern targets when whitelabel is configured", () => {
+        vi.stubEnv("MY_NUGET_KEY", "local-nuget-value");
+        const generator = invocation("fernapi/fern-csharp-sdk", "csharp", "2.999.999");
+        generator.outputMode = FernFiddle.OutputMode.githubV2(
+            FernFiddle.GithubOutputModeV2.push({
+                owner: "acme",
+                repo: "plant-sdk-csharp",
+                publishInfo: FernFiddle.GithubPublishInfo.nuget({
+                    registryUrl: "https://nuget.org/",
+                    packageName: "Acme.Plant",
+                    apiKey: "${MY_NUGET_KEY}"
+                }),
+                downloadSnippets: false,
+                workflows: true
+            })
+        );
+
+        const [prepared] = prepareFernSdkGenApiRoutes({
+            generators: [generator],
+            isSdkGenApiEnabled: () => true,
+            requireEnvVars: true,
+            isPreview: false,
+            whitelabel
+        });
+
+        expect(prepared?.error).toBeUndefined();
+        expect(prepared?.route).toBeUndefined();
+        expect(prepared?.fallbackReason).toBe(
+            "whitelabel generation has not yet moved from Fiddle to the shared pipeline"
+        );
+        expect(prepared?.generatorInvocation.outputMode).toMatchObject({
+            type: "githubV2",
+            githubV2: {
+                publishInfo: {
+                    apiKey: "local-nuget-value"
+                }
+            }
+        });
+    });
+
+    it("still fails with ConfigError for sdk-config-v1 targets when whitelabel is configured", () => {
+        const generator = invocation("fernapi/fern-typescript-sdk", "typescript", "4.0.0");
+        const [prepared] = prepareFernSdkGenApiRoutes({
+            generators: [generator],
+            isSdkGenApiEnabled: () => true,
+            sdkConfigV1: {
+                sdkName: "plant-sdk",
+                targets: [
+                    {
+                        body: Buffer.from("{}"),
+                        language: "typescript",
+                        generatorVersion: "4.0.0"
+                    }
+                ]
+            },
+            requireEnvVars: true,
+            isPreview: false,
+            whitelabel
+        });
+
+        expect(prepared?.route).toBeUndefined();
+        expect(prepared?.fallbackReason).toBeUndefined();
+        expect(prepared?.error).toBeInstanceOf(CliError);
+        expect((prepared?.error as CliError).code).toBe(CliError.Code.ConfigError);
+        expect((prepared?.error as Error).message).toBe(
+            "Cannot submit SDK generation to sdk-gen-api: whitelabel generation has not yet moved from Fiddle to the shared pipeline"
+        );
+    });
+
+    it("routes legacy whitelabel workspaces to Fiddle and logs a warning when sdk-gen-api is enabled", async () => {
+        runGenerator.mockResolvedValue({
+            createdSnippets: false,
+            snippetsS3PreSignedReadUrl: undefined,
+            actualVersion: "1.2.3",
+            pullRequestUrl: undefined,
+            noChangesDetected: undefined,
+            publishTarget: undefined
+        });
+        const warn = vi.fn();
+
+        await runRemoteGenerationForAPIWorkspace({
+            projectConfig: { organization: "acme" } as never,
+            organization: "acme",
+            workspace: ossWorkspace({ specs: ["openapi"], allSpecs: ["openapi"] }),
+            context: {
+                logger: { warn, debug: vi.fn() },
+                runInteractiveTask: async (_options: { name: string }, run: (taskContext: never) => Promise<void>) => {
+                    await run({ logger: { warn: vi.fn(), debug: vi.fn(), info: vi.fn() } } as never);
+                    return true;
+                }
+            } as never,
+            generatorGroup: {
+                groupName: "production",
+                generators: [invocation("fernapi/fern-typescript-sdk", "typescript", "3.999.999")],
+                audiences: { type: "all" }
+            } as never,
+            version: undefined,
+            shouldLogS3Url: false,
+            token: { value: "token" } as never,
+            whitelabel,
+            replay: undefined,
+            absolutePathToPreview: undefined,
+            mode: undefined,
+            fernignorePath: undefined,
+            skipFernignore: true,
+            dynamicIrOnly: false,
+            validateWorkspace: false,
+            retryRateLimited: false,
+            requireEnvVars: true
+        });
+
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining(
+                "will use legacy Fiddle generation instead of sdk-gen-api: whitelabel generation has not yet moved from Fiddle to the shared pipeline"
+            )
+        );
+        expect(runGenerator).toHaveBeenCalledWith(
+            expect.objectContaining({
+                sdkGenApiRoute: undefined,
+                whitelabel
+            })
+        );
+    });
+});
