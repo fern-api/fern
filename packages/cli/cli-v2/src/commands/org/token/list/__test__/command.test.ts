@@ -81,6 +81,7 @@ describe("ListTokensCommand", () => {
             body: [
                 {
                     tokenId: "tok_1",
+                    role: "viewer",
                     status: { type: "active" },
                     createdTime: new Date("2026-01-01T00:00:00.000Z"),
                     description: "CI token"
@@ -99,6 +100,7 @@ describe("ListTokensCommand", () => {
                 [
                     {
                         tokenId: "tok_1",
+                        role: "viewer",
                         status: "active",
                         createdTime: "2026-01-01T00:00:00.000Z",
                         description: "CI token"
@@ -126,14 +128,29 @@ describe("ListTokensCommand", () => {
         expect(context.stderr.info).toHaveBeenCalledWith(expect.stringContaining("No tokens found"));
     });
 
-    it("should reject organization tokens", async () => {
+    it("should allow organization tokens (e.g. viewer FERN_TOKEN) to list tokens", async () => {
+        const { createVenusService } = await import("@fern-api/core");
+        const mockGetTokens = vi.fn().mockResolvedValue({
+            ok: true,
+            body: [
+                {
+                    tokenId: "tok_1",
+                    role: "admin",
+                    status: { type: "active" },
+                    createdTime: new Date("2026-01-01"),
+                    description: "CI token"
+                }
+            ]
+        });
+        vi.mocked(createVenusService).mockReturnValue({
+            apiKeys: { getTokensForOrganization: mockGetTokens }
+        } as unknown as ReturnType<typeof createVenusService>);
+
         const context = createMockContext("organization");
+        await cmd.handle(context, { org: "acme" } as ListTokensCommand.Args);
 
-        await expect(cmd.handle(context, { org: "acme" } as ListTokensCommand.Args)).rejects.toThrow(CliError);
-
-        expect(context.stderr.error).toHaveBeenCalledWith(
-            expect.stringContaining("Organization tokens cannot list API tokens")
-        );
+        expect(mockGetTokens).toHaveBeenCalledWith({ organizationId: "acme" });
+        expect(context.stdout.info).toHaveBeenCalledTimes(1);
     });
 
     it("should handle UnauthorizedError from getTokensForOrganization", async () => {

@@ -36,7 +36,7 @@ export async function runFernCli(
             ...execaOptions,
             env,
             doNotPipeOutput: execaOptions?.reject === false,
-            signal
+            signal: signal?.aborted ? undefined : signal
         }
     );
 }
@@ -66,7 +66,7 @@ export function captureFernCli(
                 FERN_TOKEN: process.env.FERN_ORG_TOKEN_DEV
             },
             doNotPipeOutput: execaOptions?.reject === false,
-            signal
+            signal: signal?.aborted ? undefined : signal
         }
     );
 }

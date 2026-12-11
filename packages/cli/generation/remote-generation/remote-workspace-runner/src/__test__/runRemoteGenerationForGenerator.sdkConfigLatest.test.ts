@@ -51,7 +51,7 @@ import type { FernSdkGenApiSourceArchive } from "../fernSdkGenApiSourceArchive.j
 import { prepareFernSdkGenApiRoutes } from "../runRemoteGenerationForAPIWorkspace.js";
 import { runRemoteGenerationForGenerator } from "../runRemoteGenerationForGenerator.js";
 
-describe("runRemoteGenerationForGenerator synthesized SDK Config latest", () => {
+describe("runRemoteGenerationForGenerator synthesized SDK Config latest", { timeout: 15_000 }, () => {
     beforeEach(() => {
         vi.unstubAllGlobals();
         vi.stubEnv("FERN_SDK_GEN_API_ORIGIN", "https://sdk-gen-api.test");

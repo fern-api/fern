@@ -1,0 +1,6 @@
+- summary: |
+    Support read-only (`viewer`) API keys in `fern org token`:
+    - Add `--role <admin|viewer>` to `fern org token create`.
+    - Allow `fern org token list` to authenticate with `FERN_TOKEN` (including `viewer` keys) and include a `Role` column in table, CSV, and JSON output.
+    - Validate `fern_scoped_` keys via Venus `/api-keys/metadata` so `FERN_TOKEN` verification works with scoped keys.
+  type: feat
