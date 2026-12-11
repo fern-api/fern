@@ -3,6 +3,7 @@
 import type * as FernDocsConfig from "../../../index.js";
 
 export interface AiChatConfig {
+    /** Deprecated and ignored. Ask Fern always uses Fern's default model. */
     model?: FernDocsConfig.AiChatModel;
     /**
      * By default, Ask Fern uses system prompts to finetune AI search results. Add a custom prompt here to override it.
