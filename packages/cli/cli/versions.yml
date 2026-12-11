@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.247.3
+  changelogEntry:
+    - summary: |
+        Fall back to legacy Fiddle generation instead of failing when `whitelabel` is configured on a `generators.yml` target routed through `sdk-gen-api`.
+      type: fix
+  createdAt: "2026-12-11"
+  irVersion: 67
 - version: 5.247.2
   changelogEntry:
     - summary: |
