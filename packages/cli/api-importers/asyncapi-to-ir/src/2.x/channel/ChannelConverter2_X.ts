@@ -127,7 +127,7 @@ export class ChannelConverter2_X extends AbstractChannelConverter<AsyncAPIV2.Cha
             breadcrumbs: this.breadcrumbs,
             node: this.channel as object
         }).convert();
-        const apiPlayground = channelExplorer ?? globalExplorer ?? (isKafka ? false : undefined);
+        const apiPlayground = channelExplorer ?? globalExplorer;
 
         return {
             channel: {

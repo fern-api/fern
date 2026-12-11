@@ -69,7 +69,7 @@ describe("Kafka AsyncAPI ingestion (FERNDOC-982 / FERNDOC-983)", () => {
         const ordersChannel = channels.find((c) => c.name === "orders.created.v1");
         expect(ordersChannel).toBeDefined();
         expect((ordersChannel as Record<string, unknown>)?.protocol).toBe("kafka");
-        expect(ordersChannel?.includeInApiExplorer).toBe(false);
+        expect(ordersChannel?.includeInApiExplorer).toBeUndefined();
         expect(ordersChannel?.path.parts).toEqual([{ type: "literal", value: "orders.created.v1" }]);
         expect(ordersChannel?.environments.map((e) => e.baseUrl)).toEqual([
             "kafka-secure://kafka-prod.retail.example.com:9093",
@@ -89,7 +89,7 @@ describe("Kafka AsyncAPI ingestion (FERNDOC-982 / FERNDOC-983)", () => {
         const ordersChannel = channels.find((c) => c.name === "orders.created.v1");
         expect(ordersChannel).toBeDefined();
         expect((ordersChannel as Record<string, unknown>)?.protocol).toBe("kafka");
-        expect(ordersChannel?.includeInApiExplorer).toBe(false);
+        expect(ordersChannel?.includeInApiExplorer).toBeUndefined();
         expect(ordersChannel?.path.parts).toEqual([{ type: "literal", value: "orders.created.v1" }]);
         expect(ordersChannel?.environments.map((e) => e.baseUrl)).toEqual([
             "kafka-secure://kafka-prod.retail.example.com:9093",

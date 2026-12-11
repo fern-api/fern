@@ -90,7 +90,7 @@
           ],
           "headers": [],
           "id": "inventory.stock-updated.v1",
-          "includeInApiExplorer": false,
+          "includeInApiExplorer": undefined,
           "messages": [
             {
               "availability": undefined,
@@ -203,7 +203,7 @@
           ],
           "headers": [],
           "id": "orders.created.v1",
-          "includeInApiExplorer": false,
+          "includeInApiExplorer": undefined,
           "messages": [
             {
               "availability": undefined,
