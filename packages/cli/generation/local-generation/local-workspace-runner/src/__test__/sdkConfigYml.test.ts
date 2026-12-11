@@ -268,7 +268,11 @@ targets:
         const built = build(await loadFixture(), {
             rawSpecsManifest: {
                 specs: [
-                    { type: "openapi", specPath: "/fern/specs/movies.yml" },
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/movies.yml",
+                        apiImportSettings: { filter: { endpoints: ["GET /movies"] } }
+                    },
                     {
                         type: "asyncapi",
                         specPath: "/fern/specs/events.yml",
@@ -282,7 +286,11 @@ targets:
         expect(built.success).toBe(true);
         if (built.success) {
             expect(built.sdkConfigIr.source.specs).toEqual([
-                { specUrl: "/fern/specs/movies.yml", specType: "openapi" },
+                {
+                    specUrl: "/fern/specs/movies.yml",
+                    specType: "openapi",
+                    apiImportSettings: { filter: { endpoints: ["GET /movies"] } }
+                },
                 {
                     specUrl: "/fern/specs/events.yml",
                     specType: "asyncapi",

@@ -217,6 +217,7 @@ describe("prepareFernSdkGenApiSdkConfigPayload", () => {
 
     it("preserves supported import settings in the SDK Config payload", () => {
         const apiImportSettings = {
+            filter: { endpoints: ["GET /weather"] },
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
