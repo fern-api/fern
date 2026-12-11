@@ -313,10 +313,11 @@ describe("formatPreviewListSummary", () => {
         ).toBe("Showing 101 of 101 preview deployment(s).");
     });
 
-    it("shows 1-based range for limited unpaged output and Found N when all are shown", () => {
+    it("shows 1-based range for limited unpaged output and Showing all N for --limit none", () => {
         expect(
             formatPreviewListSummary({
                 count: 100,
+                limit: 100,
                 summary: { hasMore: true, totalCount: 2345, remaining: 2245, rangeStart: 1, rangeEnd: 100 }
             })
         ).toBe("Showing 1-100 of 2345 preview deployment(s).");
@@ -324,9 +325,10 @@ describe("formatPreviewListSummary", () => {
         expect(
             formatPreviewListSummary({
                 count: 2345,
+                limit: undefined,
                 summary: { hasMore: false, totalCount: 2345, remaining: 0, rangeStart: 1, rangeEnd: 2345 }
             })
-        ).toBe("Found 2345 preview deployment(s).");
+        ).toBe("Showing all 2345 preview deployment(s).");
     });
 
     it("shows range even when totalCount is absent", () => {

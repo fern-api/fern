@@ -158,10 +158,12 @@ export function parsePreviewListLimit(
 
 export function formatPreviewListSummary({
     count,
+    limit,
     page,
     summary
 }: {
     count: number;
+    limit?: number;
     page?: number;
     summary: StreamPreviewSummary;
 }): string {
@@ -169,6 +171,10 @@ export function formatPreviewListSummary({
         return page != null && summary.totalCount != null && summary.totalCount > 0
             ? `No preview deployments found on page ${page} (${summary.totalCount} total).`
             : "No preview deployments found.";
+    }
+
+    if (limit == null && page == null) {
+        return `Showing all ${count} preview deployment(s).`;
     }
 
     const range =
@@ -257,7 +263,7 @@ export async function listDocsPreview({
             }
         }
 
-        const summaryLine = formatPreviewListSummary({ count, page, summary });
+        const summaryLine = formatPreviewListSummary({ count, limit, page, summary });
         if (count === 0) {
             context.logger.info(summaryLine);
             return;
