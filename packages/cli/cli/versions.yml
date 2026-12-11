@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.249.0
+  changelogEntry:
+    - summary: |
+        Enable API Playground by default for Kafka AsyncAPI channels now that the client-side Kafka Playground is supported.
+      type: feat
+  createdAt: "2026-12-11"
+  irVersion: 67
 - version: 5.248.0
   changelogEntry:
     - summary: |
