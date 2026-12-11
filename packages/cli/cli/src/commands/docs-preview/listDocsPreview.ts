@@ -20,6 +20,7 @@ type DocsUrlItem = Awaited<
 export interface DocsUrlsPage {
     urls: readonly DocsUrlItem[];
     totalCount?: number;
+    pageSize?: number;
 }
 
 export interface StreamPreviewSummary {
@@ -68,23 +69,33 @@ export async function* streamPreviewDeployments({
     page?: number;
 }): AsyncGenerator<PreviewDeployment, StreamPreviewSummary> {
     if (page != null) {
-        const { urls, totalCount } = await fetchPage({ page, limit });
+        const { urls, totalCount, pageSize } = await fetchPage({ page, limit });
         yield* toPreviewDeployments(urls);
 
         if (urls.length === 0) {
             return { hasMore: false, totalCount, remaining: totalCount != null ? 0 : undefined };
         }
 
-        const remaining =
-            totalCount != null && (page === 1 || limit != null)
-                ? Math.max(totalCount - ((page - 1) * (limit ?? 0) + urls.length), 0)
-                : undefined;
+        if (totalCount == null) {
+            return { hasMore: true, totalCount: undefined, remaining: undefined };
+        }
 
-        return {
-            hasMore: remaining != null ? remaining > 0 : true,
-            totalCount,
-            remaining
-        };
+        if (page === 1) {
+            const remaining = Math.max(totalCount - urls.length, 0);
+            return { hasMore: remaining > 0, totalCount, remaining };
+        }
+
+        const effectivePageSize = pageSize ?? (limit != null && urls.length === limit ? limit : undefined);
+        if (effectivePageSize != null) {
+            const remaining = Math.max(totalCount - ((page - 1) * effectivePageSize + urls.length), 0);
+            return { hasMore: remaining > 0, totalCount, remaining };
+        }
+
+        if (page * urls.length >= totalCount) {
+            return { hasMore: false, totalCount, remaining: 0 };
+        }
+
+        return { hasMore: true, totalCount, remaining: undefined };
     }
 
     const seen = new Set<string>();

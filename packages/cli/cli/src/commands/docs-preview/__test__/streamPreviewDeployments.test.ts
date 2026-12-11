@@ -11,13 +11,14 @@ function previews(count: number, offset = 0) {
 }
 
 /** Serves `all` (newest first) the way FDR does: `limit` defaults to and is capped at 1000, offset `limit * (page - 1)`. */
-function fakeFdr(all: ReturnType<typeof previews>, { includeTotalCount = true } = {}) {
+function fakeFdr(all: ReturnType<typeof previews>, { includeTotalCount = true, includePageSize = true } = {}) {
     return vi.fn(async ({ page, limit }: { page: number; limit?: number }): Promise<DocsUrlsPage> => {
         const size = Math.min(limit ?? 1000, 1000);
         const start = size * (page - 1);
         return {
             urls: all.slice(start, start + size),
-            ...(includeTotalCount ? { totalCount: all.length } : {})
+            ...(includeTotalCount ? { totalCount: all.length } : {}),
+            ...(includeTotalCount && includePageSize ? { pageSize: size } : {})
         };
     });
 }
@@ -152,6 +153,26 @@ describe("streamPreviewDeployments", () => {
         expect(result.totalCount).toBe(1500);
         expect(result.remaining).toBe(500);
         expect(fetchPage.mock.calls.map(([request]) => request)).toEqual([{ page: 1, limit: undefined }]);
+    });
+
+    it("--page 2 with a capped --limit does not hide the next page", async () => {
+        const all = previews(2500);
+
+        const withPageSize = await collect({ fetchPage: fakeFdr(all), page: 2, limit: 2000 });
+        expect(withPageSize.urls).toHaveLength(1000);
+        expect(withPageSize.hasMore).toBe(true);
+        expect(withPageSize.totalCount).toBe(2500);
+        expect(withPageSize.remaining).toBe(500);
+
+        const withoutPageSize = await collect({
+            fetchPage: fakeFdr(all, { includePageSize: false }),
+            page: 2,
+            limit: 2000
+        });
+        expect(withoutPageSize.urls).toHaveLength(1000);
+        expect(withoutPageSize.hasMore).toBe(true);
+        expect(withoutPageSize.totalCount).toBe(2500);
+        expect(withoutPageSize.remaining).toBeUndefined();
     });
 
     it("falls back gracefully when FDR does not return totalCount", async () => {
