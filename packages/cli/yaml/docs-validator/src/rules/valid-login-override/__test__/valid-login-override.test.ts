@@ -29,6 +29,9 @@ describe("valid-login-override", () => {
         ["javascript scheme", "javascript:alert(1)"],
         ["empty string", ""],
         ["whitespace-padded URL", " https://auth.example.com/login "],
+        ["interior tab/newline", "ht\ttps://auth.example.com/\nlogin"],
+        ["embedded credentials", "https://user:pass@auth.example.com/login"],
+        ["embedded username", "https://user@auth.example.com/login"],
         ["malformed URL", "not a url"]
     ])("rejects %s", async (_label, loginOverride) => {
         const violations = await violationsFor({ experimental: { loginOverride } });
