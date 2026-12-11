@@ -33,6 +33,7 @@ export const DOCS_RULE_INSTRUCTIONS_TOPICS: ReadonlyMap<string, InstructionsTopi
     ["no-non-component-refs", InstructionsTopic.Spec],
     ["valid-local-references", InstructionsTopic.Spec],
     ["all-roles-must-be-declared", InstructionsTopic.DocsAccess],
+    ["valid-login-override", InstructionsTopic.DocsAccess],
     ["valid-skills-page-action", InstructionsTopic.DocsAi],
     ["valid-well-known-skills", InstructionsTopic.DocsAi],
     ["valid-embedding-origins", InstructionsTopic.DocsAi],
