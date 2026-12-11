@@ -32,7 +32,8 @@ export const ValidLoginOverrideRule: Rule = {
                 return [
                     {
                         severity: "fatal",
-                        message: `experimental.login-override must be an absolute https:// URL (got ${JSON.stringify(loginOverride)}).`
+                        message:
+                            "experimental.login-override must be an absolute https:// URL without embedded credentials or whitespace."
                     }
                 ];
             }

@@ -38,5 +38,6 @@ describe("valid-login-override", () => {
         expect(violations).toHaveLength(1);
         expect(violations[0]?.severity).toBe("fatal");
         expect(violations[0]?.message).toContain("experimental.login-override");
+        expect(violations[0]?.message).not.toContain("pass");
     });
 });
