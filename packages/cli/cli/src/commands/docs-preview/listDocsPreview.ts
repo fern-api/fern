@@ -140,6 +140,28 @@ export async function* streamPreviewDeployments({
     }
 }
 
+export const DEFAULT_PREVIEW_LIST_LIMIT = 100;
+
+export function parsePreviewListLimit(
+    raw: string | undefined
+): { ok: true; value: number | undefined } | { ok: false; error: string } {
+    if (raw == null) {
+        return { ok: true, value: DEFAULT_PREVIEW_LIST_LIMIT };
+    }
+    const trimmed = raw.trim();
+    if (trimmed.toLowerCase() === "none") {
+        return { ok: true, value: undefined };
+    }
+    if (!/^\d+$/.test(trimmed)) {
+        return { ok: false, error: '--limit must be a positive integer or "none".' };
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+        return { ok: false, error: '--limit must be a positive integer or "none".' };
+    }
+    return { ok: true, value: parsed };
+}
+
 export async function listDocsPreview({
     cliContext,
     limit,
@@ -234,8 +256,8 @@ export async function listDocsPreview({
         if (summary.hasMore) {
             context.logger.info(
                 page != null
-                    ? `To see the next page, run with --page ${page + 1}${limit != null ? ` --limit ${limit}` : ""}.`
-                    : "Run without --limit to list all preview deployments."
+                    ? `To see the next page, run with --page ${page + 1}${limit != null && limit !== DEFAULT_PREVIEW_LIST_LIMIT ? ` --limit ${limit}` : ""}.`
+                    : "Run with --limit none to list all preview deployments."
             );
         }
     });

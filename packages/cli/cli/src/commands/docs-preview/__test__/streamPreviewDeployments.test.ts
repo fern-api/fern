@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { type DocsUrlsPage, type FetchDocsUrlsPage, streamPreviewDeployments } from "../listDocsPreview.js";
+import {
+    DEFAULT_PREVIEW_LIST_LIMIT,
+    type DocsUrlsPage,
+    type FetchDocsUrlsPage,
+    parsePreviewListLimit,
+    streamPreviewDeployments
+} from "../listDocsPreview.js";
 
 function previews(count: number, offset = 0) {
     return Array.from({ length: count }, (_, i) => ({
@@ -236,5 +242,31 @@ describe("streamPreviewDeployments", () => {
 
         expect(result).toEqual({ urls: [], hasMore: false, totalCount: 0, remaining: 0 });
         expect(fetchPage).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("parsePreviewListLimit", () => {
+    it("defaults to 100 when omitted", () => {
+        expect(parsePreviewListLimit(undefined)).toEqual({ ok: true, value: DEFAULT_PREVIEW_LIST_LIMIT });
+    });
+
+    it('accepts "none" (case-insensitive) for unlimited', () => {
+        expect(parsePreviewListLimit("none")).toEqual({ ok: true, value: undefined });
+        expect(parsePreviewListLimit("NONE")).toEqual({ ok: true, value: undefined });
+        expect(parsePreviewListLimit(" None ")).toEqual({ ok: true, value: undefined });
+    });
+
+    it("accepts positive integers", () => {
+        expect(parsePreviewListLimit("1")).toEqual({ ok: true, value: 1 });
+        expect(parsePreviewListLimit("2500")).toEqual({ ok: true, value: 2500 });
+    });
+
+    it("rejects zero, negative, fractional, empty, and non-numeric values", () => {
+        for (const bad of ["0", "-1", "2.5", "abc", "", "10abc"]) {
+            expect(parsePreviewListLimit(bad)).toEqual({
+                ok: false,
+                error: '--limit must be a positive integer or "none".'
+            });
+        }
     });
 });
