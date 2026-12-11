@@ -8,6 +8,7 @@ import { defaultConfig, defineConfig } from "@fern-api/configs/vitest/base.mjs";
 const include = [
     "src/utils/__test__/**/*.test.ts",
     "src/__test__/applyTranslatedApiTitlesToNavTree.test.ts",
+    "src/__test__/skills-page-action.test.ts",
     "src/__test__/applyTranslatedFrontmatterToNavTree.test.ts",
     "src/__test__/applyTranslatedNavigationOverlays.test.ts",
     "src/__test__/markUntranslatedNavNodesNoindex.test.ts",

@@ -19,6 +19,7 @@ export const PageActionOptions: core.serialization.ObjectSchema<
     cursor: core.serialization.boolean().optional(),
     mcp: core.serialization.boolean().optional(),
     mcpAuth: core.serialization.property("mcp-auth", core.serialization.boolean().optional()),
+    askDocs: core.serialization.property("ask-docs", core.serialization.boolean().optional()),
     vscode: core.serialization.boolean().optional(),
     custom: core.serialization.list(CustomPageAction).optional(),
     skills: SkillsPageActionConfig.optional(),
@@ -35,6 +36,7 @@ export declare namespace PageActionOptions {
         cursor?: boolean | null;
         mcp?: boolean | null;
         "mcp-auth"?: boolean | null;
+        "ask-docs"?: boolean | null;
         vscode?: boolean | null;
         custom?: CustomPageAction.Raw[] | null;
         skills?: SkillsPageActionConfig.Raw | null;

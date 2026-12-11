@@ -1,0 +1,5 @@
+- summary: |
+    Add `page-actions.options.ask-docs` to `docs.yml`. When `true`, the docs site's MCP server offers
+    the `askDocs` tool, which answers with Ask Fern and counts against the site's Ask Fern credits.
+    Defaults to `false`.
+  type: feat

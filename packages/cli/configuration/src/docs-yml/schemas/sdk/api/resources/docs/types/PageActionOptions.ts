@@ -71,6 +71,14 @@ export interface PageActionOptions {
      */
     mcpAuth?: boolean;
     /**
+     * Offers the `askDocs` tool on this docs site's MCP server (`/_mcp/server`), which answers an
+     * agent's question with a full Ask Fern answer. Answers count against the site's Ask Fern
+     * credits. When `false`, the MCP server still offers search and page fetching.
+     *
+     * @default: false
+     */
+    askDocs?: boolean;
+    /**
      * When enabled, displays an "Open in VS Code" button that allows users to open the page content in Visual Studio Code for editing and development.
      *
      * @default: false

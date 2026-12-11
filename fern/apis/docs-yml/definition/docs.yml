@@ -505,6 +505,14 @@ types:
           this flag. Clients that don't sign in still read the public docs.
 
           @default: false
+      ask-docs:
+        type: optional<boolean>
+        docs: |
+          Offers the `askDocs` tool on this docs site's MCP server (`/_mcp/server`), which answers an
+          agent's question with a full Ask Fern answer. Answers count against the site's Ask Fern
+          credits. When `false`, the MCP server still offers search and page fetching.
+
+          @default: false
       vscode:
         type: optional<boolean>
         docs: |

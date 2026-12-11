@@ -467,6 +467,7 @@ export const PageActionOptions = z.object({
     cursor: z.boolean().optional(),
     mcp: z.boolean().optional(),
     "mcp-auth": z.boolean().optional(),
+    "ask-docs": z.boolean().optional(),
     vscode: z.boolean().optional(),
     custom: z.array(CustomPageAction).optional()
 });

@@ -28,6 +28,7 @@ function makeParsedPageActions(
             vscode: false,
             mcp: true,
             mcpAuth: false,
+            askDocs: false,
             custom: [],
             skills
         }
@@ -95,5 +96,16 @@ describe("DocsDefinitionResolver page actions skills config", () => {
             options: { skills: unknown };
         };
         expect(config.options.skills).toBeUndefined();
+    });
+
+    it("emits askDocs only when docs.yml opts in", () => {
+        const parsed = makeParsedPageActions(undefined);
+        const off = convertPageActionsFor(parsed) as { options: Record<string, unknown> };
+        expect(off.options).not.toHaveProperty("askDocs");
+
+        const on = convertPageActionsFor({ ...parsed, options: { ...parsed.options, askDocs: true } }) as {
+            options: Record<string, unknown>;
+        };
+        expect(on.options.askDocs).toBe(true);
     });
 });

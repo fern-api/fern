@@ -3493,6 +3493,7 @@ export class DocsDefinitionResolver {
                 vscode: this.parsedDocsConfig.pageActions.options.vscode,
                 ...(!this.parsedDocsConfig.pageActions.options.mcp ? { mcp: false } : {}),
                 ...(this.parsedDocsConfig.pageActions.options.mcpAuth ? { mcpAuth: true } : {}),
+                ...(this.parsedDocsConfig.pageActions.options.askDocs ? { askDocs: true } : {}),
                 custom: this.parsedDocsConfig.pageActions.options.custom.map((customAction) => ({
                     title: customAction.title,
                     subtitle: customAction.subtitle,

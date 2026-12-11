@@ -2316,6 +2316,9 @@
                 "mcp-auth": {
                   "type": "boolean"
                 },
+                "ask-docs": {
+                  "type": "boolean"
+                },
                 "vscode": {
                   "type": "boolean"
                 },

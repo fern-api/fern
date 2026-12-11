@@ -5461,6 +5461,17 @@
           ],
           "description": "Lets MCP clients sign in to this docs site's MCP server (`/_mcp/server?sign_in=true`) through\nthe site's own password, JWT or OAuth2 login, so their results include the docs that user can\nread. Only applies to sites with one of those logins; WorkOS SSO sites offer MCP sign-in without\nthis flag. Clients that don't sign in still read the public docs.\n\n@default: false"
         },
+        "ask-docs": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Offers the `askDocs` tool on this docs site's MCP server (`/_mcp/server`), which answers an\nagent's question with a full Ask Fern answer. Answers count against the site's Ask Fern\ncredits. When `false`, the MCP server still offers search and page fetching.\n\n@default: false"
+        },
         "vscode": {
           "oneOf": [
             {
