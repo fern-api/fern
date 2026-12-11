@@ -329,6 +329,8 @@ export interface InternalProduct
     icon: string | AbsoluteFilePath;
     image: AbsoluteFilePath | undefined;
     announcement: AnnouncementConfig | undefined;
+    /** Background for the generated OG card on every page in this product. */
+    ogBackgroundImage?: AbsoluteFilePath;
 }
 
 export interface ExternalProduct

@@ -14,6 +14,7 @@ export const InternalProduct: core.serialization.ObjectSchema<
         path: core.serialization.string(),
         slug: core.serialization.string().optional(),
         announcement: AnnouncementConfig.optional(),
+        ogBackgroundImage: core.serialization.property("og-background-image", core.serialization.string().optional()),
     })
     .extend(ProductConfigBase);
 
@@ -22,5 +23,6 @@ export declare namespace InternalProduct {
         path: string;
         slug?: string | null;
         announcement?: AnnouncementConfig.Raw | null;
+        "og-background-image"?: string | null;
     }
 }

@@ -94,6 +94,9 @@ export async function collectFilesFromDocsConfig({
             if (product.image != null) {
                 filepaths.add(product.image);
             }
+            if (product.type === "internal" && product.ogBackgroundImage != null) {
+                filepaths.add(product.ogBackgroundImage);
+            }
         });
     }
 
