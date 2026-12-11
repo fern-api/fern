@@ -538,7 +538,8 @@ describe("collectRawSpecs", () => {
                     shouldUseUndiscriminatedUnionsWithLiterals: true,
                     inlineAllOfSchemas: true,
                     resolveSchemaCollisions: true,
-                    asyncApiNaming: "v2"
+                    asyncApiNaming: "v2",
+                    filter: { endpoints: ["GET /pets"] }
                 }
             })
         };
