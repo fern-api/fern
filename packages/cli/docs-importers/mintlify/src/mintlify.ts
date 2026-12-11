@@ -15,7 +15,7 @@ export interface MintJsonSchema {
     /**
      * A path pointing to the favicon file in your docs folder, including the file extension. We recommend using an .svg or .png file. The favicon will automatically be resized to the appropriate sizes
      */
-    favicon: string;
+    favicon?: string;
     /**
      * A string or an array of strings of absolute or relative urls pointing to your OpenAPI files
      */
