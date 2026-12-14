@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.250.0
+  changelogEntry:
+    - summary: |
+        `fern docs preview list` now supports `--limit none` to paginate through and stream every
+        preview deployment, and `--limit <n>` to fetch more than 1,000 previews across multiple
+        pages (default remains 100). When more previews exist past the ones shown, the command
+        reports how many remain.
+      type: feat
+  createdAt: "2026-12-14"
+  irVersion: 67
 - version: 5.249.0
   changelogEntry:
     - summary: |
