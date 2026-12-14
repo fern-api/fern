@@ -365,7 +365,19 @@ function getImportSettings(sdkConfig: SdkConfigV1, spec: SdkConfigV1SourceSpec):
             useTitlesAsName: settings.titleAsSchemaName,
             shouldUseIdiomaticRequestNames: settings.idiomaticRequestNames,
             shouldUseUndiscriminatedUnionsWithLiterals: settings.undiscriminatedUnionsWithLiterals,
-            asyncApiNaming: settings.asyncApiMessageNaming
+            asyncApiNaming: settings.asyncApiMessageNaming,
+            errorResponses:
+                settings.errorResponses == null
+                    ? undefined
+                    : {
+                          schema: settings.errorResponses.schema,
+                          name: settings.errorResponses.name,
+                          "apply-to": settings.errorResponses.applyTo,
+                          ensure: settings.errorResponses.ensure?.map((entry) => ({
+                              "status-code": entry.statusCode,
+                              methods: entry.methods
+                          }))
+                      }
         }
     });
 }

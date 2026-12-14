@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Preserve Poetry packaging when migrating a Fern Python v5 generator from generators.yml to sdk-config.yml.
+  type: fix

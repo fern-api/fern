@@ -48,13 +48,19 @@ export function mapFernGroupToSdkConfig({
         }
     };
     const mapped = mapFernConfigToSdkConfigV1(input);
+    // The mapper needs the resolved legacy version to preserve version-specific defaults, but
+    // migrated targets intentionally float to the latest compatible generator.
+    const unpinnedSdkConfig = {
+        ...mapped.sdkConfig,
+        targets: mapped.sdkConfig.targets.map(({ generatorVersion: _generatorVersion, ...target }) => target)
+    };
     const sdkConfig =
-        clientPathParameterStyle == null || mapped.sdkConfig.client?.pathParameterStyle != null
-            ? mapped.sdkConfig
+        clientPathParameterStyle == null || unpinnedSdkConfig.client?.pathParameterStyle != null
+            ? unpinnedSdkConfig
             : {
-                  ...mapped.sdkConfig,
+                  ...unpinnedSdkConfig,
                   client: {
-                      ...(mapped.sdkConfig.client ?? {}),
+                      ...(unpinnedSdkConfig.client ?? {}),
                       pathParameterStyle: clientPathParameterStyle
                   }
               };
@@ -328,9 +334,6 @@ function normalizeGeneratorForMapping(generator: generatorsYml.GeneratorInvocati
     const outputMode = normalizeResolvedOutput(generator.outputMode);
     return {
         ...generator,
-        // Migrated SDK Config targets intentionally float to the latest supported generator.
-        // Customers can add generatorVersion later when they want to pin an exact version.
-        version: undefined,
         outputMode: omitSynthesizedDownloadSnippets ? omitDownloadSnippetsFromDownloadFiles(outputMode) : outputMode
     };
 }

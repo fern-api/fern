@@ -515,7 +515,13 @@ describe("createSdkConfigWorkspace", () => {
                         undiscriminatedUnionsWithLiterals: true,
                         inlineAllOfSchemas: true,
                         resolveSchemaCollisions: true,
-                        asyncApiMessageNaming: "v2"
+                        asyncApiMessageNaming: "v2",
+                        errorResponses: {
+                            schema: "./error.yml",
+                            name: "ApiError",
+                            applyTo: "untyped",
+                            ensure: [{ statusCode: 422, methods: ["post"] }]
+                        }
                     },
                     specs: [
                         {
@@ -543,7 +549,13 @@ describe("createSdkConfigWorkspace", () => {
             shouldUseUndiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
-            asyncApiNaming: "v2"
+            asyncApiNaming: "v2",
+            errorResponses: {
+                schema: "./error.yml",
+                name: "ApiError",
+                "apply-to": "untyped",
+                ensure: [{ "status-code": 422, methods: ["post"] }]
+            }
         });
         await cleanup();
     });

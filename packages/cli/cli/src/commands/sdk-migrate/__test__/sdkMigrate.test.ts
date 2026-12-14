@@ -285,6 +285,7 @@ describe("SDK Config migration", () => {
             naming: { clientName: "BaseSdkClient", exportedClientName: "SdkClient" }
         });
         expect(result.sdkConfig.targets[0]?.generation).toMatchObject({
+            packageManager: "poetry",
             client: { fileName: "base_client.py", exportedFileName: "client.py" },
             followRedirectsByDefault: true,
             defaultBytesStreamChunkSize: 1024,
