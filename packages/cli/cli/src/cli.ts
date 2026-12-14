@@ -81,7 +81,7 @@ import { docsDiff } from "./commands/docs-diff/docsDiff.js";
 import { exportDocs } from "./commands/docs-export/exportDocs.js";
 import { generateLibraryDocs } from "./commands/docs-md-generate/generateLibraryDocs.js";
 import { deleteDocsPreview } from "./commands/docs-preview/deleteDocsPreview.js";
-import { listDocsPreview } from "./commands/docs-preview/listDocsPreview.js";
+import { listDocsPreview, parsePreviewListLimit } from "./commands/docs-preview/listDocsPreview.js";
 import { deleteDocsTheme } from "./commands/docs-theme/deleteDocsTheme.js";
 import { downloadDocsTheme } from "./commands/docs-theme/downloadDocsTheme.js";
 import { exportDocsTheme } from "./commands/docs-theme/exportDocsTheme.js";
@@ -2723,24 +2723,44 @@ function addDocsPreviewCommand(cli: Argv<GlobalCliOptions>, cliContext: CliConte
 function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
     cli.command(
         "list",
-        "List all preview deployments",
+        "List preview deployments",
         (yargs) =>
             yargs
                 .option("limit", {
-                    type: "number",
-                    description: "Maximum number of preview deployments to display"
+                    type: "string",
+                    requiresArg: true,
+                    description:
+                        'Maximum number of preview deployments to show (default: 100). Pass "none" to list all.'
                 })
                 .option("page", {
                     type: "number",
-                    description: "Page number for pagination (starts at 1)"
+                    requiresArg: true,
+                    description:
+                        "Show a single page of preview deployments (starts at 1). Use --limit to set the page size."
                 }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({
                 command: "fern docs preview list"
             });
+            const parsedLimit = parsePreviewListLimit(argv.limit);
+            if (!parsedLimit.ok) {
+                return cliContext.failAndThrow(parsedLimit.error, undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
+            if (argv.page != null && (!Number.isInteger(argv.page) || argv.page < 1)) {
+                return cliContext.failAndThrow("--page must be a positive integer.", undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
+            if (argv.page != null && parsedLimit.value == null) {
+                return cliContext.failAndThrow("Cannot use --limit none with --page.", undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
             await listDocsPreview({
                 cliContext,
-                limit: argv.limit,
+                limit: parsedLimit.value,
                 page: argv.page
             });
         }
