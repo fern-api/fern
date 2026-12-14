@@ -177,6 +177,45 @@ export const FIELD_TREATMENT_OVERRIDES: Record<string, FieldTreatment> = {
 export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     ...CLI_GENERATION_SETTINGS,
     ...DISTRIBUTION_FIELDS,
+    ...Object.fromEntries(
+        ["source.apiImportSettings", "source.specs[].apiImportSettings"].flatMap((prefix) =>
+            [
+                "filter.endpoints",
+                "errorResponses.schema",
+                "errorResponses.schema.*",
+                "errorResponses.name",
+                "errorResponses.applyTo",
+                "errorResponses.ensure[].statusCode",
+                "errorResponses.ensure[].methods"
+            ].map((field) => [
+                `${prefix}.${field}`,
+                {
+                    treatment: "Warn",
+                    note: "Not written: the cli target translation does not map this API import setting to generators.yml."
+                }
+            ])
+        )
+    ),
+    ...Object.fromEntries(
+        ["header", "keyIdDelimiter", "keyIdParameter", "algorithmParameter", "algorithms.*"].map((field) => [
+            `api.webhookSignature.algorithmHeader.${field}`,
+            { treatment: "Warn", note: "Webhook verification has no meaning for a CLI." }
+        ])
+    ),
+    "client.includeProblemJsonAccept": {
+        treatment: "Warn",
+        note: "Library client behavior; the CLI's Rust runtime has fixed behavior and no FCG input."
+    },
+    "client.preferExplicitAuth": {
+        treatment: "Warn",
+        note: "Library client behavior; the CLI's Rust runtime has fixed behavior and no FCG input."
+    },
+    ...Object.fromEntries(
+        ["timeoutErrorName", "environmentUrlsTypeName", "versionTypeName"].map((field) => [
+            `generation.naming.${field}`,
+            { treatment: "Warn", note: "No FCG input." }
+        ])
+    ),
     "api.auth.schemes[].flows[].clientId": {
         treatment: "Map",
         note: "`client-id` on an authorization-code OAuth scheme: the public client ID browser login sends."
