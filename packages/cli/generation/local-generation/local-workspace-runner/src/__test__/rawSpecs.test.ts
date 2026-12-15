@@ -541,7 +541,17 @@ describe("collectRawSpecs", () => {
                     inlineAllOfSchemas: true,
                     resolveSchemaCollisions: true,
                     asyncApiNaming: "v2",
-                    filter: { endpoints: ["GET /pets"] }
+                    filter: { endpoints: ["GET /pets"] },
+                    errorResponses: {
+                        schema: {
+                            type: "object",
+                            properties: { message: { type: "string" } },
+                            required: ["message"]
+                        },
+                        name: "ApiError",
+                        "apply-to": "untyped",
+                        ensure: [{ "status-code": 422, methods: ["post"] }]
+                    }
                 }
             })
         };

@@ -62,8 +62,15 @@ export async function createSdkConfigWorkspace({
         for (const spec of sdkConfig.source.specs) {
             specs.push(
                 isProtobufSource(spec)
-                    ? await createProtobufSpec({ spec, sdkConfig, sourceDirectory, context })
-                    : await createSpec({ spec, sdkConfig, sourceDirectory, context, temporaryDirectories })
+                    ? await createProtobufSpec({ spec, sdkConfig, sourceDirectory, configDirectory, context })
+                    : await createSpec({
+                          spec,
+                          sdkConfig,
+                          sourceDirectory,
+                          configDirectory,
+                          context,
+                          temporaryDirectories
+                      })
             );
         }
         const duplicateTargetLanguageIndexes = getDuplicateTargetLanguageIndexes(sdkConfig.targets);
@@ -233,12 +240,14 @@ async function createSpec({
     spec,
     sdkConfig,
     sourceDirectory,
+    configDirectory,
     context,
     temporaryDirectories
 }: {
     spec: SdkConfigV1PathOrUrlSourceSpec;
     sdkConfig: SdkConfigV1;
     sourceDirectory: string;
+    configDirectory: string;
     context: TaskContext;
     temporaryDirectories: string[];
 }): Promise<Spec> {
@@ -268,7 +277,7 @@ async function createSpec({
         absoluteFilepathToOverlays:
             spec.overlays?.[0] == null ? undefined : resolveTransformPath(spec.overlays[0], sourceDirectory),
         namespace: spec.namespace,
-        settings: getImportSettings(sdkConfig, spec),
+        settings: getImportSettings(sdkConfig, spec, configDirectory),
         settingsOverrides: getImportSettingsOverrides(spec),
         source: {
             type: spec.type === "asyncapi" ? "asyncapi" : "openapi",
@@ -291,11 +300,13 @@ async function createProtobufSpec({
     spec,
     sdkConfig,
     sourceDirectory,
+    configDirectory,
     context
 }: {
     spec: SdkConfigV1ProtobufSourceSpec;
     sdkConfig: SdkConfigV1;
     sourceDirectory: string;
+    configDirectory: string;
     context: TaskContext;
 }): Promise<ProtobufSpec> {
     if (spec.namespace != null) {
@@ -354,10 +365,14 @@ async function createProtobufSpec({
     if (loaded?.type !== "protobuf") {
         throw new Error(`Expected SDK Config protobuf source '${spec.id}' to load as one protobuf spec`);
     }
-    return { ...loaded, settings: getImportSettings(sdkConfig, spec) };
+    return { ...loaded, settings: getImportSettings(sdkConfig, spec, configDirectory) };
 }
 
-function getImportSettings(sdkConfig: SdkConfigV1, spec: SdkConfigV1SourceSpec): OpenAPISettings {
+function getImportSettings(
+    sdkConfig: SdkConfigV1,
+    spec: SdkConfigV1SourceSpec,
+    configDirectory: string
+): OpenAPISettings {
     const settings = { ...sdkConfig.source.apiImportSettings, ...spec.apiImportSettings };
     return getOpenAPISettings({
         overrides: {
@@ -370,7 +385,10 @@ function getImportSettings(sdkConfig: SdkConfigV1, spec: SdkConfigV1SourceSpec):
                 settings.errorResponses == null
                     ? undefined
                     : {
-                          schema: settings.errorResponses.schema,
+                          schema:
+                              typeof settings.errorResponses.schema === "string"
+                                  ? path.resolve(configDirectory, settings.errorResponses.schema)
+                                  : settings.errorResponses.schema,
                           name: settings.errorResponses.name,
                           "apply-to": settings.errorResponses.applyTo,
                           ensure: settings.errorResponses.ensure?.map((entry) => ({

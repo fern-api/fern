@@ -503,6 +503,7 @@ describe("createSdkConfigWorkspace", () => {
             path.join(directory, "openapi.yml"),
             "openapi: 3.0.0\ninfo:\n  title: Sample API\n  version: 1.0.0\npaths: {}\n"
         );
+        await writeFile(path.join(directory, "error.yml"), "type: object\nproperties:\n  message:\n    type: string\n");
 
         const { workspace, cleanup } = await createSdkConfigWorkspace({
             sdkConfig: parseSdkConfigV1({
@@ -551,12 +552,71 @@ describe("createSdkConfigWorkspace", () => {
             resolveSchemaCollisions: true,
             asyncApiNaming: "v2",
             errorResponses: {
-                schema: "./error.yml",
+                schema: path.join(directory, "error.yml"),
                 name: "ApiError",
                 "apply-to": "untyped",
                 ensure: [{ "status-code": 422, methods: ["post"] }]
             }
         });
+        await cleanup();
+    });
+
+    it("imports a relative error-response schema from beside sdk-config.yml", async () => {
+        const directory = await mkdtemp(path.join(tmpdir(), "fern-sdk-config-workspace-"));
+        temporaryDirectories.push(directory);
+        await writeFile(
+            path.join(directory, "openapi.yml"),
+            [
+                "openapi: 3.0.0",
+                "info:",
+                "  title: Sample API",
+                "  version: 1.0.0",
+                "paths:",
+                "  /widgets:",
+                "    post:",
+                "      operationId: createWidget",
+                "      responses:",
+                '        "200":',
+                "          description: Created",
+                ""
+            ].join("\n")
+        );
+        await writeFile(
+            path.join(directory, "error.yml"),
+            "title: ApiError\ntype: object\nproperties:\n  message:\n    type: string\nrequired: [message]\n"
+        );
+        const context = createMockTaskContext();
+        const { workspace, cleanup } = await createSdkConfigWorkspace({
+            sdkConfig: parseSdkConfigV1({
+                schemaVersion: "sdk-config/v1",
+                sdkName: "sample-sdk",
+                source: {
+                    specs: [{ id: "sample-api", type: "openapi", path: "./openapi.yml" }],
+                    apiImportSettings: {
+                        errorResponses: {
+                            schema: "./error.yml",
+                            name: "ApiError",
+                            ensure: [{ statusCode: 422, methods: ["post"] }]
+                        }
+                    }
+                },
+                targets: [{ language: "python", output: { delivery: "files" } }]
+            }),
+            absolutePathToConfig: path.join(directory, "sdk-config.yml"),
+            cliVersion: "0.0.0",
+            context
+        });
+
+        const ir = await workspace.getIntermediateRepresentation({
+            context,
+            audiences: { type: "all" },
+            enableUniqueErrorsPerEndpoint: true,
+            generateV1Examples: false,
+            logWarnings: false
+        });
+        expect(Object.values(ir.errors)).toEqual(
+            expect.arrayContaining([expect.objectContaining({ statusCode: 422 })])
+        );
         await cleanup();
     });
 

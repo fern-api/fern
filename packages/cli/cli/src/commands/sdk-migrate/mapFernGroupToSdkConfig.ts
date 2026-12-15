@@ -71,7 +71,10 @@ export function mapFernGroupToSdkConfig({
     return {
         diagnostics: [
             ...apiProjection.diagnostics,
-            ...mapped.unsupportedFields.filter((diagnostic) => !isPublishCredentialDiagnostic(diagnostic)),
+            ...mapped.unsupportedFields.filter(
+                (diagnostic) =>
+                    !isPublishCredentialDiagnostic(diagnostic) && !isUnpinnedGeneratorVersionDiagnostic(diagnostic)
+            ),
             ...migrationCredentials.flatMap((result) => result.diagnostics)
         ],
         sdkConfig: {
@@ -262,6 +265,12 @@ function isPublishCredentialDiagnostic(diagnostic: FernConfigMappingDiagnostic):
             ["token", "username", "password", "signature", "secretKey", "keyId", "credentials"].includes(segment)
         )
     );
+}
+
+function isUnpinnedGeneratorVersionDiagnostic(diagnostic: FernConfigMappingDiagnostic): boolean {
+    // The resolved version is supplied only so the mapper can preserve version-specific defaults.
+    // Migration deliberately removes every target pin, so a floating legacy tag needs no exact pin.
+    return diagnostic.code === "FERN_GENERATOR_VERSION_NOT_EXACT";
 }
 
 export function mapFernDefinitionToSdkConfigApi(
