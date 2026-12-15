@@ -94,6 +94,7 @@
                     "name": "getWithApiVersion",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

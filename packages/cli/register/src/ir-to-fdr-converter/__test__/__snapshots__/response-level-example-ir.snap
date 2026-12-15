@@ -942,6 +942,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "Demo server",
+          "deprecation": undefined,
           "displayName": "Add a new plant to the store",
           "docs": undefined,
           "errors": [

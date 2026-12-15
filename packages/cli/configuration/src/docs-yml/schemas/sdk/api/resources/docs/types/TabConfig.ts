@@ -16,6 +16,8 @@ export interface TabConfig extends FernDocsConfig.WithPermissions, FernDocsConfi
     href?: string;
     target?: FernDocsConfig.Target;
     changelog?: FernDocsConfig.ChangelogFolderRelativePath;
+    /** Only applies when the tab has a `changelog`. Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page. */
+    subscribe?: FernDocsConfig.ChangelogSubscribeConfig;
     blog?: FernDocsConfig.ChangelogFolderRelativePath;
     /** Name of a profile in `profiles:`. Pages under this item use its values for `${NAME}`. The innermost `profile:` wins. */
     profile?: string;

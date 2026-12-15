@@ -9,6 +9,8 @@ export interface AllAudiences {
 export interface SelectAudiences {
     type: "select";
     audiences: string[];
+    /** Endpoints with no audiences are kept for every selected audience. */
+    includeUntaggedEndpoints?: boolean;
 }
 
 export function combineAudiences(...allAudiences: [Audiences, ...Audiences[]]): Audiences {

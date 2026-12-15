@@ -647,12 +647,14 @@ describe("SDK Config migration", () => {
             resolveSchemaCollisions: true,
             asyncApiMessageNaming: "v2",
             typeDatesAsStrings: true,
+            respectPerSpecBasePath: true,
             useBytesForBinaryResponse: true,
             respectParameterContent: true,
             respectOperationIdWordBoundaries: true,
             inferForwardCompatible: true,
             preserveOneOfInAllOf: true,
             anyOfSiblingPropertiesAsObject: true,
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             errorResponses: {
                 schema: "./problem.yml",
                 name: "ProblemDetails"
@@ -689,6 +691,7 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             titleAsSchemaName: false,
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
@@ -696,7 +699,8 @@ describe("SDK Config migration", () => {
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
             asyncApiMessageNaming: "v2",
-            typeDatesAsStrings: true
+            typeDatesAsStrings: true,
+            respectPerSpecBasePath: true
         });
         expect(spec?.docsImportSettings).toEqual({
             typeDatesAsStrings: true,
@@ -727,6 +731,8 @@ describe("SDK Config migration", () => {
                         "inline-all-of-schemas": true,
                         "resolve-schema-collisions": true,
                         "type-dates-as-strings": true,
+                        "respect-per-spec-base-path": false,
+                        filter: { endpoints: ["Sample::GET /payments"] },
                         "error-responses": {
                             schema: "./problem.yml"
                         }
@@ -744,12 +750,14 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments"] },
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
-            typeDatesAsStrings: true
+            typeDatesAsStrings: true,
+            respectPerSpecBasePath: false
         });
         expect(spec?.docsImportSettings).toEqual({
             typeDatesAsStrings: true,

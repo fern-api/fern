@@ -93,6 +93,7 @@
     "docsVisibility": "all",
     "asyncApiNaming": "v1",
     "useBytesForBinaryResponse": false,
+    "explodeMultipartArraysWithBrackets": false,
     "respectForwardCompatibleEnums": false,
     "additionalPropertiesDefaultsTo": false,
     "typeDatesAsStrings": false,

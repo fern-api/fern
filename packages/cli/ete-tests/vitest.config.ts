@@ -4,19 +4,12 @@ export default defineConfig(
     mergeConfig(defaultConfig, {
         test: {
             // ETE tests spawn heavy child processes (Node CLI, Docker containers).
-            // Limit parallelism to avoid resource contention on CI runners.
-            maxConcurrency: 5,
+            // Limit worker and per-worker concurrency to avoid resource contention on CI runners.
+            maxWorkers: 3,
+            maxConcurrency: 3,
             // Retry failed tests in CI to handle transient Docker/network issues
             // that cause intermittent timeouts.
-            retry: process.env.CI ? 2 : 0,
-            poolOptions: {
-                threads: {
-                    maxThreads: 3
-                },
-                forks: {
-                    maxForks: 3
-                }
-            }
+            retry: process.env.CI ? 2 : 0
         }
     })
 );

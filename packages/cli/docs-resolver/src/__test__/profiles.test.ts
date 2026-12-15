@@ -63,6 +63,8 @@ describe("profiles", () => {
         // pages without profile vars carry none, so search keeps stored sections
         expect(bySlug["guides/enterprise/plain"]).toBeDefined();
         expect(bySlug["guides/enterprise/plain"]?.profileVars).toBeUndefined();
+        // a name read only by a `{% if %}` tag still gets its value
+        expect(bySlug["guides/enterprise/conditional"]?.profileVars).toEqual({ CLI: "acme-ent" });
         // landing page takes its own profile
         expect(bySlug["welcome"]?.profileVars).toEqual({ PRODUCT: "Acme" });
         // a name used only in a translation still gets its value

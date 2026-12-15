@@ -2851,6 +2851,17 @@
           ],
           "description": "The default encoding of form parameters. Defaults to JSON."
         },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, appends `[]` to the wire key of multipart/form-data array properties\nthat are explicitly exploded (`encoding.<property>.explode: true`), while keeping\nthe unbracketed property name in generated SDKs and Docs. Defaults to false."
+        },
         "filter": {
           "oneOf": [
             {
@@ -2960,6 +2971,17 @@
             }
           ],
           "description": "If true, automatically group multiple APIs with matching environments into unified environments with multiple base URLs.\nThis is useful for organizations with multiple APIs deployed to the same set of environments."
+        },
+        "base-url-name": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `group-multi-api-environments`, the name of this spec's base URL in each grouped environment.\nDefaults to a name derived from the hostname of the spec's first server, which changes when the hostname changes."
         },
         "default-integer-format": {
           "oneOf": [
@@ -3599,6 +3621,17 @@
           ],
           "description": "The default encoding of form parameters. Defaults to JSON."
         },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, appends `[]` to the wire key of multipart/form-data array properties\nthat are explicitly exploded (`encoding.<property>.explode: true`), while keeping\nthe unbracketed property name in generated SDKs and Docs. Defaults to false."
+        },
         "filter": {
           "oneOf": [
             {
@@ -3708,6 +3741,17 @@
             }
           ],
           "description": "If true, automatically group multiple APIs with matching environments into unified environments with multiple base URLs.\nThis is useful for organizations with multiple APIs deployed to the same set of environments."
+        },
+        "base-url-name": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `group-multi-api-environments`, the name of this spec's base URL in each grouped environment.\nDefaults to a name derived from the hostname of the spec's first server, which changes when the hostname changes."
         },
         "default-integer-format": {
           "oneOf": [
@@ -5756,6 +5800,17 @@
               "type": "null"
             }
           ]
+        },
+        "untagged-endpoints-in-all-audiences": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, endpoints without `audiences` (or `x-fern-audiences`) are kept for every\naudience in `audiences`, so only the endpoints to exclude need to be tagged. Defaults to false."
         },
         "generators": {
           "type": "array",

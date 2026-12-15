@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    `fern generate --docs` no longer fails with "fetch failed" when the static docs build
+    takes longer than about 5.5 minutes. The CLI now reconnects to the publish every 280
+    seconds and keeps waiting for the same build, instead of holding one connection open
+    until a proxy closes it.
+  type: fix

@@ -1,0 +1,3 @@
+- summary: |
+    Enable API Playground by default for Kafka AsyncAPI channels now that the client-side Kafka Playground is supported.
+  type: feat

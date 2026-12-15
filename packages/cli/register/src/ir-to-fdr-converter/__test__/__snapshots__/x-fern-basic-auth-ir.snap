@@ -203,6 +203,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.plantstore.example.com/v1",
+          "deprecation": undefined,
           "displayName": "List all plants",
           "docs": undefined,
           "errors": [
@@ -438,6 +439,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.plantstore.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Get a plant by ID",
           "docs": undefined,
           "errors": [

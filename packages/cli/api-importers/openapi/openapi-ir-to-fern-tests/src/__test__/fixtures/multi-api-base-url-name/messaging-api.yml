@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Messaging API
+  version: 1.0.0
+servers:
+  - url: https://messaging.us1.acme.com
+    x-fern-server-name: Production
+  - url: https://messaging.us1.stage.acme.com
+    x-fern-server-name: Staging
+paths:
+  /messages:
+    get:
+      operationId: listMessages
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: string

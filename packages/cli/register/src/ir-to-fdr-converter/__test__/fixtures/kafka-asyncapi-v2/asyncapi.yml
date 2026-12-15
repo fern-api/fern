@@ -1,0 +1,209 @@
+asyncapi: 2.6.0
+info:
+  title: Retail Order & Inventory Events (Kafka 2.6)
+  version: 1.0.0
+  description: Kafka event streams for order lifecycle and warehouse inventory updates.
+
+servers:
+  production:
+    url: kafka-prod.retail.example.com:9093
+    protocol: kafka-secure
+    description: Production Kafka cluster (SASL/SCRAM-SHA-512 over TLS)
+    security:
+      - saslScram: []
+  staging:
+    url: kafka-stg.retail.example.com:9092
+    protocol: kafka
+    description: Staging Kafka cluster
+
+channels:
+  orders.created.v1:
+    description: Emitted whenever a customer checkout creates a new order.
+    bindings:
+      kafka:
+        topic: orders.created.v1
+        partitions: 12
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - delete
+          retention.ms: 604800000
+    publish:
+      operationId: publishOrderCreated
+      summary: Produce an OrderCreated event
+      description: Order Service publishes a new order record partitioned by customerId.
+      bindings:
+        kafka:
+          clientId:
+            type: string
+            enum:
+              - order-service-producer
+      message:
+        $ref: "#/components/messages/OrderCreated"
+    subscribe:
+      operationId: consumeOrderCreated
+      summary: Consume OrderCreated events
+      description: Downstream fulfillment and analytics services consume new orders.
+      bindings:
+        kafka:
+          groupId:
+            type: string
+            enum:
+              - fulfillment-consumer-group
+      message:
+        $ref: "#/components/messages/OrderCreated"
+
+  inventory.stock-updated.v1:
+    description: Warehouse stock level adjustments and reservations.
+    bindings:
+      kafka:
+        topic: inventory.stock-updated.v1
+        partitions: 6
+        replicas: 3
+    subscribe:
+      operationId: consumeInventoryEvent
+      summary: Consume inventory stock updates
+      message:
+        oneOf:
+          - $ref: "#/components/messages/StockAdjusted"
+          - $ref: "#/components/messages/StockReserved"
+
+components:
+  securitySchemes:
+    saslScram:
+      type: scramSha512
+      description: SASL/SCRAM-SHA-512 authentication for Kafka brokers.
+
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: Order Created
+      summary: A newly placed customer order
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+            format: uuid
+            description: Distributed trace correlation ID.
+          sourceService:
+            type: string
+            description: Producing microservice identifier.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Partition key (customerId).
+          schemaIdLocation: header
+      payload:
+        $ref: "#/components/schemas/OrderCreatedPayload"
+
+    StockAdjusted:
+      name: StockAdjusted
+      title: Stock Adjusted
+      summary: Warehouse inventory count adjusted
+      contentType: application/json
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Partition key (sku).
+      payload:
+        $ref: "#/components/schemas/StockAdjustedPayload"
+
+    StockReserved:
+      name: StockReserved
+      title: Stock Reserved
+      summary: Stock reserved for an active order
+      contentType: application/json
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Partition key (sku).
+      payload:
+        $ref: "#/components/schemas/StockReservedPayload"
+
+  schemas:
+    OrderCreatedPayload:
+      type: object
+      required:
+        - orderId
+        - customerId
+        - totalCents
+        - currency
+        - createdAt
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+        totalCents:
+          type: integer
+        currency:
+          type: string
+          enum:
+            - USD
+            - EUR
+            - GBP
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineItem"
+        createdAt:
+          type: string
+          format: date-time
+
+    OrderLineItem:
+      type: object
+      required:
+        - sku
+        - quantity
+        - unitPriceCents
+      properties:
+        sku:
+          type: string
+        quantity:
+          type: integer
+        unitPriceCents:
+          type: integer
+
+    StockAdjustedPayload:
+      type: object
+      required:
+        - sku
+        - warehouseId
+        - delta
+        - newQuantity
+      properties:
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        delta:
+          type: integer
+        newQuantity:
+          type: integer
+        reason:
+          type: string
+          enum:
+            - restock
+            - audit
+            - damage
+
+    StockReservedPayload:
+      type: object
+      required:
+        - sku
+        - orderId
+        - quantity
+      properties:
+        sku:
+          type: string
+        orderId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer

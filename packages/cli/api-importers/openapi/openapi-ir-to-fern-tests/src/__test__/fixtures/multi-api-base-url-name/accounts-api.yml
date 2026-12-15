@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Accounts API
+  version: 1.0.0
+servers:
+  - url: https://api.us1.acme.com
+    x-fern-server-name: Production
+  - url: https://api.us1.stage.acme.com
+    x-fern-server-name: Staging
+paths:
+  /accounts:
+    get:
+      operationId: getAccount
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: string

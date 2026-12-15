@@ -17,8 +17,11 @@ export const CLI_GENERATION_PATHS = [
     "generation.language.cli.profiles.enabled",
     "generation.language.cli.profiles.commandName",
     "generation.language.cli.profiles.revokeOperation",
+    "generation.language.cli.profiles.provisionOperation.flag",
     "generation.language.cli.profiles.provisionOperation.operation",
     "generation.language.cli.profiles.provisionOperation.credential.*",
+    "generation.language.cli.profiles.provisionOperation.parameters.*",
+    "generation.language.cli.profiles.provisionOperation.profileParameters.*",
     "generation.language.cli.profiles.provisionOperation.revokeParameters.*",
     "generation.language.cli.splitTypeCrates",
     "generation.language.cli.userAgentSuffixFlag"

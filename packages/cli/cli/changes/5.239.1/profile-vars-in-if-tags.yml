@@ -1,0 +1,3 @@
+- summary: |
+    Docs profiles: a page now gets the profile values that its `{% if %}` / `{% elif %}` tags read, even when the page never writes `${NAME}`, so those conditionals resolve on the published site.
+  type: fix

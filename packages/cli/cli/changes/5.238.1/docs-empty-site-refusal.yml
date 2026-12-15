@@ -1,0 +1,5 @@
+- summary: |
+    `fern generate --docs` refuses to publish a docs site that has no pages and whose API definitions have no
+    endpoints, webhooks or channels, and says why, instead of publishing a site that only serves its 404 page
+    (usually a spec Fern could not turn into endpoints).
+  type: fix

@@ -2,6 +2,9 @@
 
 export const SwitcherPlacement = {
     Header: "header",
+    /**
+     * The switchers will be placed in the header, but on the tabs row. If the tabs row is hidden, the switchers will be placed in the header instead. */
+    HeaderTabs: "header-tabs",
     Sidebar: "sidebar",
 } as const;
 export type SwitcherPlacement = (typeof SwitcherPlacement)[keyof typeof SwitcherPlacement];

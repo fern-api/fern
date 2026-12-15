@@ -177,6 +177,10 @@ export const FIELD_TREATMENT_OVERRIDES: Record<string, FieldTreatment> = {
 export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     ...CLI_GENERATION_SETTINGS,
     ...DISTRIBUTION_FIELDS,
+    "client.includeProblemJsonAccept": {
+        treatment: "Reject",
+        note: "Not written: generators.yml has no equivalent client setting, so the generated Accept header would differ."
+    },
     "api.auth.schemes[].flows[].clientId": {
         treatment: "Map",
         note: "`client-id` on an authorization-code OAuth scheme: the public client ID browser login sends."
@@ -194,10 +198,20 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     "package.extraPeerDependenciesMeta.*": { treatment: "Reject", note: "npm-only; no Cargo equivalent." },
     ...Object.fromEntries(
         ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
+            `${prefix}.filter.endpoints`,
+            { treatment: "Map", note: "`filter.endpoints` in the spec and root `settings`." }
+        ])
+    ),
+    ...Object.fromEntries(
+        ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
             `${prefix}.inferDiscriminatedUnionBaseProperties`,
             { treatment: "Map", note: "`infer-discriminated-union-base-properties` in the spec and root `settings`." }
         ])
     ),
+    "generation.language.cli.specUrls.*": {
+        treatment: "Reject",
+        note: "Not written: the Fern CLI generator has no `spec` command. Use hosted generation for `specUrls`."
+    },
     "source.specs[].origin": {
         treatment: "Reject",
         note: "Protobuf sources are not supported by the cli target yet; the expansion rejects them first."

@@ -7,8 +7,8 @@ import type * as serializers from "../../../index.js";
 export const SwitcherPlacement: core.serialization.Schema<
     serializers.SwitcherPlacement.Raw,
     FernDocsConfig.SwitcherPlacement
-> = core.serialization.enum_(["header", "sidebar"]);
+> = core.serialization.enum_(["header", "header-tabs", "sidebar"]);
 
 export declare namespace SwitcherPlacement {
-    export type Raw = "header" | "sidebar";
+    export type Raw = "header" | "header-tabs" | "sidebar";
 }

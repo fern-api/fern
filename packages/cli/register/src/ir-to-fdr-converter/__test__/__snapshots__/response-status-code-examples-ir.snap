@@ -269,6 +269,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Create Session",
           "docs": "Creates a new session. Demonstrates response examples for multiple status codes.",
           "errors": [

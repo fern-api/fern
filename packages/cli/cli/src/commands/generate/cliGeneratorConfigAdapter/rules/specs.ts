@@ -13,6 +13,7 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     coerceOptionalSchemasToNullable: "coerce-optional-schemas-to-nullable",
     defaultIntegerFormat: "default-integer-format",
     disambiguateRequestNames: "disambiguate-request-names",
+    filter: "filter",
     groupMultiApiEnvironments: "group-multi-api-environments",
     idiomaticRequestNames: "idiomatic-request-names",
     ignoreTags: "ignore-tags",
@@ -23,6 +24,7 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     pathParameterOrder: "path-parameter-order",
     resolveSchemaCollisions: "resolve-schema-collisions",
     respectNullableSchemas: "respect-nullable-schemas",
+    respectPerSpecBasePath: "respect-per-spec-base-path",
     respectReadonlySchemas: "respect-readonly-schemas",
     titleAsSchemaName: "title-as-schema-name",
     typeDatesAsStrings: "type-dates-as-strings",
@@ -32,6 +34,10 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
 
 const OPENAPI_TYPES = new Set(["openapi", "swagger"]);
 const SETTING_NAMES = Object.keys(SETTINGS_KEYS);
+
+function settingPaths(prefix: string): string[] {
+    return SETTING_NAMES.map((name) => (name === "filter" ? `${prefix}.${name}.endpoints` : `${prefix}.${name}`));
+}
 
 /** Folder, under the generators.yml folder, for files the translation writes besides generators.yml. */
 export const TRANSLATION_FILES_DIRECTORY = ".cli-target";
@@ -48,8 +54,8 @@ export const specsRule: MapperRule = {
         "source.specs[].namespace",
         "source.specs[].overrides",
         "source.specs[].overlays",
-        ...SETTING_NAMES.map((name) => `source.apiImportSettings.${name}`),
-        ...SETTING_NAMES.map((name) => `source.specs[].apiImportSettings.${name}`)
+        ...settingPaths("source.apiImportSettings"),
+        ...settingPaths("source.specs[].apiImportSettings")
     ],
     apply(context) {
         const rootSettings = context.ir.source.apiImportSettings ?? {};

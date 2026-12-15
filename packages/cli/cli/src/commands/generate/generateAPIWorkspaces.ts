@@ -18,7 +18,11 @@ import { AbstractAPIWorkspace } from "@fern-api/workspace-loader";
 import { CliContext } from "../../cli-context/CliContext.js";
 import { PREVIEW_DIRECTORY } from "../../constants.js";
 import { assertGuestCanGenerate } from "./assertGuestCanGenerate.js";
-import { buildGeneratePosthogProperties, listRequestedGenerators } from "./buildGeneratePosthogProperties.js";
+import {
+    buildGeneratePosthogProperties,
+    describeGenerationForFailure,
+    listRequestedGenerators
+} from "./buildGeneratePosthogProperties.js";
 import { checkOutputDirectory } from "./checkOutputDirectory.js";
 import { CLI_LANGUAGE, prepareCliTargetWorkspace } from "./cliGeneratorConfigAdapter/prepareCliTargetWorkspace.js";
 import { createSdkConfigWorkspace } from "./createSdkConfigWorkspace.js";
@@ -285,19 +289,24 @@ export async function generateAPIWorkspaces({
             force
         });
 
+        const generateProperties = buildGeneratePosthogProperties({
+            project,
+            generations,
+            isAutomation,
+            groupNames,
+            generatorName,
+            sdkGenApiEnabledByGenerator: await sdkGenApiEnabledByGenerator
+        });
+        cliContext.setGenerationTelemetry(
+            describeGenerationForFailure({
+                requestedGenerators: generateProperties.requestedGenerators,
+                useLocalDocker
+            })
+        );
         cliContext.instrumentPostHogEvent({
             orgId: project.config.organization,
             command: resolvePosthogCommandLabel(automation),
-            properties: {
-                ...buildGeneratePosthogProperties({
-                    project,
-                    generations,
-                    isAutomation,
-                    groupNames,
-                    generatorName,
-                    sdkGenApiEnabledByGenerator: await sdkGenApiEnabledByGenerator
-                })
-            }
+            properties: { ...generateProperties }
         });
 
         await Promise.all(

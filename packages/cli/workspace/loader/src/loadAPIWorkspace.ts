@@ -1,4 +1,10 @@
-import { getAPIDefinitionSettings, OpenAPISpec, ProtobufSpec, Spec } from "@fern-api/api-workspace-commons";
+import {
+    getAPIDefinitionSettings,
+    type OpenAPISettings,
+    OpenAPISpec,
+    ProtobufSpec,
+    Spec
+} from "@fern-api/api-workspace-commons";
 import {
     DEFINITION_DIRECTORY,
     GENERATORS_CONFIGURATION_FILENAME,
@@ -259,6 +265,7 @@ export async function loadSingleNamespaceAPIWorkspace({
                 ...apiSettings,
                 audiences: definition.audiences ?? []
             },
+            settingsOverrides: getSettingsOverrides(definition.settings),
             source: {
                 type: definition.schema.sourceType ?? "openapi",
                 file: absoluteFilepath
@@ -268,6 +275,14 @@ export async function loadSingleNamespaceAPIWorkspace({
     }
 
     return specs;
+}
+
+function getSettingsOverrides(
+    settings: generatorsYml.APIDefinitionSettings | undefined
+): Partial<OpenAPISettings> | undefined {
+    return settings?.respectPerSpecBasePath == null
+        ? undefined
+        : { respectPerSpecBasePath: settings.respectPerSpecBasePath };
 }
 
 export async function loadAPIWorkspace({

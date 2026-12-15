@@ -48,6 +48,8 @@ navigation:
             profile: community
           - page: Plain
             path: ./pages/plain.mdx
+          - page: Conditional
+            path: ./pages/conditional.mdx
           - page: Translated
             path: ./pages/translated.mdx
           - changelog: ./changelog

@@ -1178,6 +1178,30 @@
       "type": "string",
       "description": "The relative path to a folder containing markdown files broken down by date.\n\nExample:\n```\nchangelog: \"changelog\"\n```\n\nThis will look for markdown files in the `/fern/changelog` directory, which should contain files named like\n- `/fern/changelog/2024-04-29.mdx`.\n- `/fern/changelog/2023-01-02.mdx`."
     },
+    "docs.ChangelogSubscribeConfig": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Button text. Defaults to \"Subscribe\"."
+        },
+        "href": {
+          "type": "string",
+          "description": "URL or path the button links to, e.g. `/docs/subscribe-to-release-notes` or `https://community.example.com/changelog`."
+        }
+      },
+      "required": [
+        "href"
+      ],
+      "additionalProperties": false
+    },
     "docs.TabId": {
       "type": "string"
     },
@@ -1488,6 +1512,17 @@
               "type": "null"
             }
           ]
+        },
+        "subscribe": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.ChangelogSubscribeConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only applies when the tab has a `changelog`. Replaces the \"Subscribe via RSS\" button on the changelog overview with a link, such as an email signup page."
         },
         "blog": {
           "oneOf": [
@@ -2037,6 +2072,17 @@
               "type": "null"
             }
           ]
+        },
+        "subscribe": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.ChangelogSubscribeConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Replaces the \"Subscribe via RSS\" button on the changelog overview with a link, such as an email signup page."
         }
       },
       "required": [
@@ -2520,6 +2566,16 @@
           ]
         },
         "any-of-sibling-properties-as-object": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "explode-multipart-arrays-with-brackets": {
           "oneOf": [
             {
               "type": "boolean"
@@ -5840,6 +5896,17 @@
             }
           ],
           "description": "Overrides the \"Ask AI\" label on the header button and in the search dialog\n(default: \"Ask AI\", translated on localized sites)."
+        },
+        "index-graphql": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, Ask Fern also indexes GraphQL API reference pages\n(operations and types), so it can answer questions about a GraphQL API.\n\n@default: false"
         }
       },
       "additionalProperties": false
@@ -5936,6 +6003,17 @@
             }
           ],
           "description": "Relative filepath to a custom `robots.txt` file that Fern should host at `/robots.txt`,\noverriding the auto-generated version. Fern automatically appends a rule to disallow\nits internal `/api/fern-docs/` routes so they are excluded from crawler indexing."
+        },
+        "security-txt": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative filepath to a custom `security.txt` file (RFC 9116) that Fern should host at\n`/.well-known/security.txt`, replacing Fern's default, which lists Fern's security contact."
         }
       },
       "additionalProperties": false
@@ -7057,9 +7135,26 @@
     },
     "docs.SwitcherPlacement": {
       "type": "string",
+      "oneOf": [
+        {
+          "const": "header"
+        },
+        {
+          "const": "header-tabs",
+          "description": "The switchers will be placed in the header, but on the tabs row. If the tabs row is hidden, the switchers will be placed in the header instead."
+        },
+        {
+          "const": "sidebar"
+        }
+      ]
+    },
+    "docs.DevPortalPlacement": {
+      "type": "string",
       "enum": [
         "header",
-        "sidebar"
+        "sidebar",
+        "tabs",
+        "hidden"
       ]
     },
     "docs.ContentAlignment": {
@@ -7125,6 +7220,23 @@
             }
           ],
           "description": "If `disable-non-page-ancestors` is set to true, ancestors in the breadcrumb trail that\naren't pages (sections, API references and API packages without an overview page) are\nshown as disabled, non-clickable items. Defaults to false."
+        }
+      },
+      "additionalProperties": false
+    },
+    "docs.StepsLayoutConfig": {
+      "type": "object",
+      "properties": {
+        "show-trailing-line": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If `show-trailing-line` is set to true, the vertical line connecting the steps continues\ndown the full height of the final step instead of stopping at its number. Defaults to false."
         }
       },
       "additionalProperties": false
@@ -7218,7 +7330,29 @@
               "type": "null"
             }
           ],
-          "description": "Set the placement of the version and language switcher\n\n@default: `header`\n\nNote: this setting is ignored when `disable-header` is set to true."
+          "description": "Set the placement of the product and version switchers\n\n@default: `header`\n\nNote: this setting is ignored when `disable-header` is set to true."
+        },
+        "dev-portal-placement": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.DevPortalPlacement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set where the link to the developer portal is shown. The link only appears on\nsites that have the developer portal turned on.\n\n@default: `header`\n\nNote: `tabs` falls back to `header` on a site with no tabs, and `header` falls\nback to `sidebar` when `disable-header` is set to true."
+        },
+        "dev-portal-path": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The path the developer portal is served at, relative to the site's base path.\nA docs page at the same path takes priority over the portal.\n\n@default: `/developer-portal`"
         },
         "content-alignment": {
           "oneOf": [
@@ -7351,6 +7485,17 @@
             }
           ],
           "description": "Configures the breadcrumb trail rendered above the page title."
+        },
+        "steps": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.StepsLayoutConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configures how `<Steps>` components are rendered."
         }
       },
       "additionalProperties": false
@@ -7443,6 +7588,23 @@
       "required": [
         "allowed-origins"
       ],
+      "additionalProperties": false
+    },
+    "docs.FeedbackSettingsConfig": {
+      "type": "object",
+      "properties": {
+        "require-email": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, the feedback form at the bottom of each page always shows an email field,\nand readers must enter a valid email address before they can submit feedback.\n\n@default: false"
+        }
+      },
       "additionalProperties": false
     },
     "docs.DocsSettingsConfig": {
@@ -7547,6 +7709,20 @@
           ],
           "description": "If set to true, the API Explorer will bypass the proxy when sending requests directly to your API.\n\nWhen this feature is enabled, your API must have Cross-Origin Resource Sharing (CORS) enabled to allow requests from the documentation domain.\n\n@default: false"
         },
+        "explorer-proxy-hosts": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.\nUse this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname\n(`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and\nwildcards on a public suffix (`*.co.uk`) are ignored."
+        },
         "disable-environment-editing": {
           "oneOf": [
             {
@@ -7643,6 +7819,17 @@
             }
           ],
           "description": "If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:\nno script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent\nmanager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching\n`new Event(\"fern-analytics-consent\")` on `window`.\n\n@default: false"
+        },
+        "feedback": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.FeedbackSettingsConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configures the \"Was this page helpful?\" feedback form at the bottom of each page."
         }
       },
       "additionalProperties": false

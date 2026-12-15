@@ -26,6 +26,7 @@ export const OpenApiSettingsSchema: core.serialization.ObjectSchema<
         "respect-optional-request-body": core.serialization.boolean().optional(),
         "use-bytes-for-binary-response": core.serialization.boolean().optional(),
         "default-form-parameter-encoding": FormParameterEncoding.optional(),
+        "explode-multipart-arrays-with-brackets": core.serialization.boolean().optional(),
         filter: OpenApiFilterSchema.optional(),
         "example-generation": OpenApiExampleGenerationSchema.optional(),
         "additional-properties-defaults-to": core.serialization.boolean().optional(),
@@ -36,6 +37,7 @@ export const OpenApiSettingsSchema: core.serialization.ObjectSchema<
         "inline-all-of-schemas": core.serialization.boolean().optional(),
         "resolve-aliases": ResolveAliases.optional(),
         "group-multi-api-environments": core.serialization.boolean().optional(),
+        "base-url-name": core.serialization.string().optional(),
         "default-integer-format": DefaultIntegerFormat.optional(),
         "infer-discriminated-union-base-properties": core.serialization.boolean().optional(),
         "disambiguate-request-names": core.serialization.boolean().optional(),
@@ -60,6 +62,7 @@ export declare namespace OpenApiSettingsSchema {
         "respect-optional-request-body"?: boolean | null;
         "use-bytes-for-binary-response"?: boolean | null;
         "default-form-parameter-encoding"?: FormParameterEncoding.Raw | null;
+        "explode-multipart-arrays-with-brackets"?: boolean | null;
         filter?: OpenApiFilterSchema.Raw | null;
         "example-generation"?: OpenApiExampleGenerationSchema.Raw | null;
         "additional-properties-defaults-to"?: boolean | null;
@@ -70,6 +73,7 @@ export declare namespace OpenApiSettingsSchema {
         "inline-all-of-schemas"?: boolean | null;
         "resolve-aliases"?: ResolveAliases.Raw | null;
         "group-multi-api-environments"?: boolean | null;
+        "base-url-name"?: string | null;
         "default-integer-format"?: DefaultIntegerFormat.Raw | null;
         "infer-discriminated-union-base-properties"?: boolean | null;
         "disambiguate-request-names"?: boolean | null;

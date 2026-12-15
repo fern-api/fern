@@ -217,11 +217,13 @@ describe("prepareFernSdkGenApiSdkConfigPayload", () => {
 
     it("preserves supported import settings in the SDK Config payload", () => {
         const apiImportSettings = {
+            filter: { endpoints: ["GET /weather"] },
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
+            respectPerSpecBasePath: true,
             asyncApiMessageNaming: "v2" as const
         };
         const payload = prepareFernSdkGenApiSdkConfigPayload({

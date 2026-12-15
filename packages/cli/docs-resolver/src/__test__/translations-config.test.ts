@@ -43,6 +43,7 @@ function createResolverWithTranslations(
         llmsFullTxtFile: undefined,
         llmsTxtFile: undefined,
         robotsTxtFile: undefined,
+        securityTxtFile: undefined,
         logo: undefined,
         metadata: undefined,
         navbarLinks: undefined,
