@@ -415,6 +415,7 @@ export const DocsSettingsConfig = z.object({
     "disable-explorer-proxy": z.boolean().optional(),
     "explorer-proxy-hosts": z.array(z.string()).optional(),
     "disable-analytics": z.boolean().optional(),
+    "wrap-api-reference-code": z.boolean().optional(),
     "require-analytics-consent": z.boolean().optional(),
     feedback: FeedbackSettingsConfig.optional(),
     language: Language.optional(),
