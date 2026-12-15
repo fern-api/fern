@@ -1,4 +1,13 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.252.0
+  changelogEntry:
+    - summary: |
+        Add `settings.wrap-api-reference-code` to docs.yml. When enabled, code snippets and
+        examples in the API Reference and API Explorer wrap long lines at spaces instead of
+        scrolling horizontally, with wrapped lines indented under the start of their line.
+      type: feat
+  createdAt: "2026-12-15"
+  irVersion: 67
 - version: 5.251.0
   changelogEntry:
     - summary: |
