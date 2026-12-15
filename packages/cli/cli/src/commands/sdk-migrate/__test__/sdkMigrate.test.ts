@@ -654,6 +654,7 @@ describe("SDK Config migration", () => {
             inferForwardCompatible: true,
             preserveOneOfInAllOf: true,
             anyOfSiblingPropertiesAsObject: true,
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             errorResponses: {
                 schema: "./problem.yml",
                 name: "ProblemDetails"
@@ -690,6 +691,7 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             titleAsSchemaName: false,
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
@@ -730,6 +732,7 @@ describe("SDK Config migration", () => {
                         "resolve-schema-collisions": true,
                         "type-dates-as-strings": true,
                         "respect-per-spec-base-path": false,
+                        filter: { endpoints: ["Sample::GET /payments"] },
                         "error-responses": {
                             schema: "./problem.yml"
                         }
@@ -747,6 +750,7 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments"] },
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
