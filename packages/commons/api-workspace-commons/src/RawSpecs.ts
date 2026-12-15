@@ -1,6 +1,7 @@
 export type RawSpecType = "openapi" | "asyncapi" | "protobuf" | "openrpc" | "graphql";
 
 export interface RawSpecImportSettings {
+    filter?: { endpoints?: string[] };
     respectNullableSchemas?: boolean;
     titleAsSchemaName?: boolean;
     ignoreTags?: boolean;

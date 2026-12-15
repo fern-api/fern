@@ -94,6 +94,25 @@ describe("specs rule", () => {
         expect(api(result).specs).toEqual([{ openapi: "./openapi.yml", settings: { "title-as-schema-name": false } }]);
     });
 
+    it("preserves root and per-spec endpoint filters", () => {
+        const result = map({
+            specs: [
+                spec({
+                    specUrl: "./pets.yml",
+                    apiImportSettings: { filter: { endpoints: ["GET /pets"] } }
+                }),
+                spec({ specUrl: "./health.yml", apiImportSettings: { filter: { endpoints: [] } } })
+            ],
+            apiImportSettings: { filter: { endpoints: ["GET /health"] } }
+        });
+        expect(api(result).specs).toEqual([
+            { openapi: "./pets.yml", settings: { filter: { endpoints: ["GET /pets"] } } },
+            { openapi: "./health.yml", settings: { filter: { endpoints: [] } } }
+        ]);
+        expect(api(result).settings).toEqual({ filter: { endpoints: ["GET /health"] } });
+        expect(result.diagnostics).toEqual([]);
+    });
+
     it("preserves respectPerSpecBasePath at root and spec scope", () => {
         const result = map({
             specs: [

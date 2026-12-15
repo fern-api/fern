@@ -127,12 +127,12 @@ describe("generator rule", () => {
                 commandName: "accounts",
                 revokeOperation: "iam.keys.remove",
                 provisionOperation: {
+                    flag: "api-key",
                     operation: "iam.keys.create",
                     credential: { username: "sid", password: "secret" },
-                    revokeParameters: { Sid: "sid" },
-                    flag: "generate-key",
-                    parameters: { name: "{profile}" },
-                    profileParameters: { account: "username" }
+                    parameters: { region: "us-east-1" },
+                    profileParameters: { account: "username" },
+                    revokeParameters: { Sid: "sid" }
                 },
                 updateCommand: true,
                 regions: { ie1: "dublin" },

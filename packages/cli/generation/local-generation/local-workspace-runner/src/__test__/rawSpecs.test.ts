@@ -120,6 +120,7 @@ describe("collectRawSpecs", () => {
                             ignoreTags: true,
                             disambiguateRequestNames: false,
                             respectReadonlySchemas: true,
+                            filter: { endpoints: ["GET /pets"] },
                             discriminatedUnionV2: true,
                             shouldUseUndiscriminatedUnionsWithLiterals: true,
                             inlineAllOfSchemas: true,
@@ -147,6 +148,7 @@ describe("collectRawSpecs", () => {
             ignoreTags: true,
             disambiguateRequestNames: false,
             respectReadonlySchemas: true,
+            filter: { endpoints: ["GET /pets"] },
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
@@ -538,7 +540,8 @@ describe("collectRawSpecs", () => {
                     shouldUseUndiscriminatedUnionsWithLiterals: true,
                     inlineAllOfSchemas: true,
                     resolveSchemaCollisions: true,
-                    asyncApiNaming: "v2"
+                    asyncApiNaming: "v2",
+                    filter: { endpoints: ["GET /pets"] }
                 }
             })
         };

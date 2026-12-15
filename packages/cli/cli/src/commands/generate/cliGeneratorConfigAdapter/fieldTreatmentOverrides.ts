@@ -180,7 +180,6 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     ...Object.fromEntries(
         ["source.apiImportSettings", "source.specs[].apiImportSettings"].flatMap((prefix) =>
             [
-                "filter.endpoints",
                 "errorResponses.schema",
                 "errorResponses.schema.*",
                 "errorResponses.name",
@@ -203,8 +202,8 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
         ])
     ),
     "client.includeProblemJsonAccept": {
-        treatment: "Warn",
-        note: "Library client behavior; the CLI's Rust runtime has fixed behavior and no FCG input."
+        treatment: "Reject",
+        note: "Not written: generators.yml has no equivalent client setting, so the generated Accept header would differ."
     },
     "client.preferExplicitAuth": {
         treatment: "Warn",
@@ -231,6 +230,12 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
         note: "Not written: the generator names the Cargo package after the binary."
     },
     "package.extraPeerDependenciesMeta.*": { treatment: "Reject", note: "npm-only; no Cargo equivalent." },
+    ...Object.fromEntries(
+        ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
+            `${prefix}.filter.endpoints`,
+            { treatment: "Map", note: "`filter.endpoints` in the spec and root `settings`." }
+        ])
+    ),
     ...Object.fromEntries(
         ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
             `${prefix}.inferDiscriminatedUnionBaseProperties`,
