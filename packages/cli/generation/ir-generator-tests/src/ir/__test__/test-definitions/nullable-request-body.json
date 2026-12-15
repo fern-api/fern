@@ -201,6 +201,7 @@
                     "name": "test_method_name",
                     "displayName": "Post Nullable Request Body",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

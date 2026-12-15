@@ -506,6 +506,7 @@
                     "name": "createToken",
                     "displayName": "Issue an access token",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1071,6 +1072,7 @@
                     "name": "get",
                     "displayName": "Get a plant by ID",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

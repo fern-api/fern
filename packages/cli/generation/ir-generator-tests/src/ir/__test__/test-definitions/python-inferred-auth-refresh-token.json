@@ -262,6 +262,7 @@
                     "name": "getTokenWithRefreshToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -904,6 +905,7 @@
                     "name": "getSomething",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

@@ -1509,6 +1509,7 @@ export class DocsDefinitionResolver {
                         inferForwardCompatible: spec.settings?.inferForwardCompatible,
                         preserveOneOfInAllOf: spec.settings?.preserveOneOfInAllOf,
                         anyOfSiblingPropertiesAsObject: spec.settings?.anyOfSiblingPropertiesAsObject,
+                        explodeMultipartArraysWithBrackets: spec.settings?.explodeMultipartArraysWithBrackets,
                         errorResponses: toOpenApiErrorResponses(spec.settings?.errorResponses)
                     }
                 }),

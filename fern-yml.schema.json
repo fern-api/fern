@@ -3749,6 +3749,12 @@
             "disable-explorer-proxy": {
               "type": "boolean"
             },
+            "explorer-proxy-hosts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "disable-analytics": {
               "type": "boolean"
             },
@@ -4831,6 +4837,9 @@
                           "json"
                         ]
                       },
+                      "explodeMultipartArraysWithBrackets": {
+                        "type": "boolean"
+                      },
                       "filter": {
                         "type": "object",
                         "properties": {
@@ -5500,6 +5509,9 @@
                             "form",
                             "json"
                           ]
+                        },
+                        "explodeMultipartArraysWithBrackets": {
+                          "type": "boolean"
                         },
                         "filter": {
                           "type": "object",
@@ -6385,6 +6397,9 @@
                         "type": "boolean"
                       },
                       "any-of-sibling-properties-as-object": {
+                        "type": "boolean"
+                      },
+                      "explode-multipart-arrays-with-brackets": {
                         "type": "boolean"
                       },
                       "error-responses": {

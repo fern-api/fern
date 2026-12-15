@@ -41,7 +41,7 @@ export interface Operation {
     description?: string;
     action: "send" | "receive";
     channel: OpenAPIV3.ReferenceObject;
-    messages: OpenAPIV3.ReferenceObject[];
+    messages?: OpenAPIV3.ReferenceObject[];
 }
 
 export type ChannelParameter = OpenAPIV3.ParameterObject & {
@@ -59,14 +59,20 @@ export interface Tag {
 
 export interface Bindings {
     ws?: WebSocketBindings;
+    kafka?: Record<string, unknown>;
 }
 
 export type MessageV3 = ChannelMessage | OpenAPIV3.ReferenceObject;
 
 export interface ChannelMessage {
     name?: string;
+    title?: string;
     summary?: string;
     description?: string;
+    headers?: OpenAPIV3.ReferenceObject | OpenAPIV3.SchemaObject;
+    bindings?: {
+        kafka?: Record<string, unknown>;
+    };
     payload: OpenAPIV3.ReferenceObject | OpenAPIV3.SchemaObject;
 }
 

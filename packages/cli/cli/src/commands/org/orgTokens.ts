@@ -6,8 +6,11 @@ import chalk from "chalk";
 import { CliContext } from "../../cli-context/CliContext.js";
 import { resolveOrgId } from "./orgConfig.js";
 
+export type OrgTokenRole = "admin" | "viewer";
+
 export interface OrgTokenRow {
     tokenId: string;
+    role: string | null;
     status: string;
     createdTime: string;
     createdBy: string | null;
@@ -17,8 +20,10 @@ export interface OrgTokenRow {
 }
 
 /**
- * API key management requires a user token: an organization token cannot list,
- * create, or revoke the org's other keys.
+ * Creating and revoking API keys requires a user token: an organization token
+ * cannot create or revoke the org's other keys. Listing (`fern org token list`)
+ * accepts either a user token or an organization token (such as a `viewer` key)
+ * via `FERN_TOKEN`.
  */
 async function getUserToken(context: TaskContext): Promise<string> {
     const token = await askToLogin(context);
@@ -97,10 +102,11 @@ function escapeCsvCell(value: string | null | undefined): string {
  * creation — so the export carries metadata only.
  */
 export function buildOrgTokensCsv(tokens: OrgTokenRow[]): string {
-    const headers = ["Name", "Token ID", "Status", "Created by", "Created at", "Last used at"];
+    const headers = ["Name", "Token ID", "Role", "Status", "Created by", "Created at", "Last used at"];
     const rows = tokens.map((t) => [
         t.description ?? "",
         t.tokenId,
+        t.role ?? "",
         t.status,
         displayCreator(t) ?? "",
         t.createdTime,
@@ -122,7 +128,7 @@ export function formatTimestamp(iso: string): string {
     return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-const TABLE_HEADERS = ["Name", "Token ID", "Status", "Created by", "Created at", "Last used at"] as const;
+const TABLE_HEADERS = ["Name", "Token ID", "Role", "Status", "Created by", "Created at", "Last used at"] as const;
 
 /**
  * The text view of `fern org token list`: the same columns, in the same order,
@@ -135,6 +141,7 @@ export function buildOrgTokensTable(tokens: OrgTokenRow[], { color = false }: { 
     const rows = tokens.map((t) => [
         t.description != null && singleLine(t.description).length > 0 ? singleLine(t.description) : "(no name)",
         t.tokenId,
+        t.role ?? "-",
         t.status,
         displayCreator(t) ?? "-",
         formatTimestamp(t.createdTime),
@@ -181,8 +188,8 @@ export async function listOrgTokens({
     const orgName = await resolveOrgId(cliContext, org);
 
     await cliContext.runTask(async (context) => {
-        const token = await getUserToken(context);
-        const venus = createVenusService({ token });
+        const token = await askToLogin(context);
+        const venus = createVenusService({ token: token.value });
 
         const response = await venus.apiKeys.getTokensForOrganization({ organizationId: orgName });
         if (!response.ok) {
@@ -193,6 +200,7 @@ export async function listOrgTokens({
             const extra = readExtraFields(t);
             return {
                 tokenId: t.tokenId,
+                role: t.role ?? null,
                 status: t.status.type,
                 createdTime: t.createdTime.toISOString(),
                 createdBy: extra.createdBy,
@@ -225,11 +233,13 @@ export async function createOrgToken({
     cliContext,
     org,
     description,
+    role,
     json
 }: {
     cliContext: CliContext;
     org?: string;
     description?: string;
+    role?: OrgTokenRole;
     json?: boolean;
 }): Promise<void> {
     const orgName = await resolveOrgId(cliContext, org);
@@ -248,17 +258,28 @@ export async function createOrgToken({
             }
         }
 
-        const response = await venus.apiKeys.create({ organizationId: orgName, description: name });
+        const response = await venus.apiKeys.create({
+            organizationId: orgName,
+            description: name,
+            ...(role != null ? { role } : {})
+        });
         if (!response.ok) {
             return failForStatus(context, response.rawResponse.status, `Organization "${orgName}"`);
         }
 
         if (json) {
-            cliContext.writeJsonToStdout({ tokenId: response.body.tokenId, token: response.body.token });
+            cliContext.writeJsonToStdout({
+                tokenId: response.body.tokenId,
+                token: response.body.token,
+                ...(role != null ? { role } : {})
+            });
             return;
         }
         cliContext.stderr.info(chalk.green("Token created successfully."));
         cliContext.stderr.info(`  Token ID: ${response.body.tokenId}`);
+        if (role != null) {
+            cliContext.stderr.info(`  Role: ${role}`);
+        }
         cliContext.stderr.info("  Save this token now. You won't be able to see it again.");
         // The secret alone goes to stdout so it is pipeable.
         cliContext.writeTextToStdout(response.body.token + "\n");

@@ -42,6 +42,13 @@ export const OpenApiSettingsSchema = BaseApiSettingsSchema.extend({
     /** The default encoding of form parameters. Defaults to JSON. */
     defaultFormParameterEncoding: FormParameterEncodingSchema.optional(),
 
+    /**
+     * When true, appends `[]` to the wire key of multipart/form-data array properties
+     * that are explicitly exploded (`encoding.<property>.explode: true`), while keeping
+     * the unbracketed property name in generated SDKs and Docs. Defaults to false.
+     */
+    explodeMultipartArraysWithBrackets: z.boolean().optional(),
+
     /** Filter to apply to the OpenAPI specification. */
     filter: OpenApiFilterSchema.optional(),
 

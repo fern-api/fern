@@ -164,6 +164,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Get a resource",
           "docs": undefined,
           "errors": [

@@ -88,6 +88,30 @@ types:
     properties:
       status: AvailabilityStatus
       message: optional<string>
+  Deprecation:
+    docs: |
+      Structured deprecation details for an endpoint or webhook, from the `x-fern-deprecation`
+      OpenAPI extension. Dates are kept as written in the spec.
+    properties:
+      announced:
+        type: optional<string>
+        docs: When the deprecation was announced, e.g. `2026-10-29`.
+      sunset:
+        type: optional<string>
+        docs: When the endpoint stops working, e.g. `2027-01-15T00:00:00Z` or an HTTP-date.
+      successor: optional<DeprecationSuccessor>
+  DeprecationSuccessor:
+    docs: The endpoint that replaces a deprecated one.
+    properties:
+      method:
+        type: optional<string>
+        docs: HTTP method of the replacement endpoint, e.g. `GET`.
+      path:
+        type: optional<string>
+        docs: Path of the replacement endpoint, e.g. `/v3.2/revenue`.
+      url:
+        type: optional<string>
+        docs: Absolute URL of the replacement's documentation.
   AvailabilityStatus:
     enum:
       - IN_DEVELOPMENT

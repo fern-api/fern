@@ -13,5 +13,6 @@ export interface ApiSpecImportSettings {
     inferForwardCompatible?: boolean;
     preserveOneOfInAllOf?: boolean;
     anyOfSiblingPropertiesAsObject?: boolean;
+    explodeMultipartArraysWithBrackets?: boolean;
     errorResponses?: FernDocsConfig.ApiSpecErrorResponses;
 }

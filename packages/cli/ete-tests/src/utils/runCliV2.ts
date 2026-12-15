@@ -136,7 +136,7 @@ export async function runCliV2(options: CliV2.Options): Promise<CliV2.Result> {
         const result = await loggingExeca(CONSOLE_LOGGER, "node", ["--enable-source-maps", cliPath, ...options.args], {
             ...execaOptions,
             doNotPipeOutput: options.expectError ?? false,
-            signal: options.signal
+            signal: options.signal?.aborted ? undefined : options.signal
         });
 
         const duration = Date.now() - startTime;

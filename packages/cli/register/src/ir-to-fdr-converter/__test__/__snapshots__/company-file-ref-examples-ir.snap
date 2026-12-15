@@ -89,6 +89,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Create a company",
           "docs": undefined,
           "errors": [],

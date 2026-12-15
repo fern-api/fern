@@ -66,6 +66,13 @@ export interface DocsSettingsConfig {
      */
     disableExplorerProxy?: boolean;
     /**
+     * Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.
+     * Use this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname
+     * (`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and
+     * wildcards on a public suffix (`*.co.uk`) are ignored.
+     */
+    explorerProxyHosts?: string[];
+    /**
      * If set to true, the base URL (environment) shown in the endpoint header on API reference
      * docs pages will no longer be editable. Users will still be able to switch between configured
      * environments via the dropdown, but will not be able to double-click and type in a custom
