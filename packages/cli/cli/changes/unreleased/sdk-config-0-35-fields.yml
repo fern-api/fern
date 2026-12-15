@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    The SDK Config `cli` target accepts the fields added in `@postman/sdk-config` 0.32.0 to 0.35.0 instead of
+    failing with `CLI_TARGET_UNKNOWN_FIELD`. The Docker, WinGet, rpm and apt channels of `output.distribution`,
+    the sdk-gen-only CLI settings, `errorResponses` and `client.preferExplicitAuth` are rejected, because the Fern
+    CLI generator cannot honor them; webhook algorithm headers and the new SDK type names are ignored with a warning.
+  type: fix
