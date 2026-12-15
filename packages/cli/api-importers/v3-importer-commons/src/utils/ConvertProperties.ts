@@ -7,6 +7,7 @@ import { SchemaOrReferenceConverter } from "../converters/schema/SchemaOrReferen
 import { ErrorCollector } from "../ErrorCollector.js";
 import { XmlPropertyExtension } from "../extensions/xml.js";
 import { Extensions } from "../index.js";
+import { getNumericEnumDocs } from "./NumericEnum.js";
 
 export function convertProperties({
     properties,
@@ -68,7 +69,9 @@ export function convertProperties({
                     wireValue: propertyName
                 }),
                 valueType: convertedProperty.type,
-                docs: propertySchema.description ?? convertedProperty.schema?.typeDeclaration.docs,
+                docs:
+                    getNumericEnumDocs(propertySchema, propertySchema.description) ??
+                    convertedProperty.schema?.typeDeclaration.docs,
                 availability: convertedProperty.availability,
                 propertyAccess: context.getPropertyAccess(propertySchema),
                 defaultValue: resolvedPropertySchema?.default,

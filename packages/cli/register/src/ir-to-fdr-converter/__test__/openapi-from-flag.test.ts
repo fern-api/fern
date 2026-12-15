@@ -4065,4 +4065,87 @@ describe("OpenAPI v3 Parser Pipeline (--from-openapi flag)", () => {
         expect(fdrTypesByName.Pause?.examples).toEqual([{ length: 5 }]);
         expect(fdrTypesByName.Break?.examples).toHaveLength(1);
     });
+
+    it("should import default responses as wildcard errors and keep integer enums as integers", async () => {
+        const context = createMockTaskContext();
+        const workspace = await loadAPIWorkspace({
+            absolutePathToWorkspace: join(
+                AbsoluteFilePath.of(__dirname),
+                RelativeFilePath.of("fixtures/default-response-integer-enum")
+            ),
+            context,
+            cliVersion: "0.0.0",
+            workspaceName: "default-response-integer-enum"
+        });
+
+        expect(workspace.didSucceed).toBe(true);
+        assert(workspace.didSucceed);
+
+        if (!(workspace.workspace instanceof OSSWorkspace)) {
+            throw new Error(
+                `Expected OSSWorkspace for OpenAPI processing, got ${workspace.workspace.constructor.name}`
+            );
+        }
+
+        const intermediateRepresentation = await workspace.workspace.getIntermediateRepresentation({
+            context,
+            audiences: { type: "all" },
+            enableUniqueErrorsPerEndpoint: true,
+            generateV1Examples: false,
+            logWarnings: false
+        });
+
+        const fdrApiDefinition = convertIrToFdrApi({
+            ir: intermediateRepresentation,
+            snippetsConfig: {
+                typescriptSdk: undefined,
+                pythonSdk: undefined,
+                javaSdk: undefined,
+                rubySdk: undefined,
+                goSdk: undefined,
+                csharpSdk: undefined,
+                phpSdk: undefined,
+                swiftSdk: undefined,
+                rustSdk: undefined
+            },
+            playgroundConfig: { oauth: true },
+            context
+        });
+
+        const endpoint = fdrApiDefinition.rootPackage.endpoints[0];
+        expect(
+            endpoint?.errorsV2?.map((error) => ({
+                statusCode: error.statusCode,
+                isWildcard: error.isWildcard,
+                name: error.name,
+                type: error.type
+            }))
+        ).toEqual([
+            {
+                statusCode: 400,
+                isWildcard: true,
+                name: "ClientRequestError",
+                type: { type: "alias", value: { type: "id", value: "Problem" } }
+            },
+            {
+                statusCode: 500,
+                isWildcard: true,
+                name: "ServerError",
+                type: { type: "alias", value: { type: "id", value: "Problem" } }
+            }
+        ]);
+
+        const plant = Object.values(fdrApiDefinition.types).find((type) => type.name === "Plant");
+        assert(plant?.shape.type === "object");
+        const sunlightLevel = plant.shape.properties.find((property) => property.key === "sunlight_level");
+        expect(sunlightLevel?.valueType).toEqual({
+            type: "optional",
+            itemType: { type: "primitive", value: { type: "integer" } }
+        });
+        expect(sunlightLevel?.description).toBe(
+            "0 = shade, 1 = partial, 2 = full sun.\n\nAllowed values: `0`, `1`, `2`"
+        );
+
+        await expect(fdrApiDefinition).toMatchFileSnapshot("__snapshots__/default-response-integer-enum-fdr.snap");
+    });
 });
