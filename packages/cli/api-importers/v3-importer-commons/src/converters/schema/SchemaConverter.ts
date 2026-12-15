@@ -8,6 +8,7 @@ import { OpenAPIV3_1 } from "openapi-types";
 import { AbstractConverter, AbstractConverterContext, Extensions } from "../../index.js";
 import { collectNamedTypeIdsFromTypeReference } from "../../utils/ConvertProperties.js";
 import { createTypeReferenceFromFernType } from "../../utils/CreateTypeReferenceFromFernType.js";
+import { getNumericEnumDocs, isNumericEnumSchema } from "../../utils/NumericEnum.js";
 import { ExampleConverter } from "../ExampleConverter.js";
 import { ArraySchemaConverter } from "./ArraySchemaConverter.js";
 import { EnumSchemaConverter } from "./EnumSchemaConverter.js";
@@ -216,6 +217,10 @@ export class SchemaConverter extends AbstractConverter<AbstractConverterContext<
             context: this.context
         });
         const maybeFernEnum = fernEnumConverter.convert();
+        // Numeric enums keep their numeric wire type; IR enums are string-valued.
+        if (maybeFernEnum == null && isNumericEnumSchema(this.schema)) {
+            return undefined;
+        }
 
         const enumConverter = new EnumSchemaConverter({
             context: this.context,
@@ -899,7 +904,7 @@ export class SchemaConverter extends AbstractConverter<AbstractConverterContext<
                 node: this.schema,
                 breadcrumbs: this.breadcrumbs
             }),
-            docs: this.schema.description,
+            docs: getNumericEnumDocs(this.schema, this.schema.description),
             referencedTypes,
             source: undefined,
             inline: this.inlined,

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    The OpenAPI v3 importer (used for docs and `--from-openapi`) now imports an operation's
+    `default` response as `4XX` and `5XX` wildcard errors when the operation also declares a
+    2xx response, so catch-all error bodies (e.g. RFC 9457 Problem Details) show up in the API
+    reference. A wildcard the operation declares explicitly takes precedence.
+  type: fix
+- summary: |
+    The OpenAPI v3 importer no longer turns `integer`/`number` enums (e.g. `{type: integer, enum: [0, 1, 2]}`)
+    into string enums. They are imported as the numeric primitive with the allowed values listed in the
+    description, so the wire type is preserved. Numeric enums with `x-fern-enum` are still imported as enums.
+  type: fix
