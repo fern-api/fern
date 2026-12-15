@@ -192,6 +192,7 @@ export function parseOpenApiDefinitionSettingsSchema(
         respectOptionalRequestBody: settings?.["respect-optional-request-body"],
         additionalPropertiesDefaultsTo: settings?.["additional-properties-defaults-to"],
         typeDatesAsStrings: settings?.["type-dates-as-strings"],
+        typeUuidAsUuid: settings?.["type-uuid-as-uuid"],
         preserveSingleSchemaOneOf: settings?.["preserve-single-schema-oneof"],
         preserveOneOfInAllOf: settings?.["preserve-one-of-in-all-of"],
         anyOfSiblingPropertiesAsObject: settings?.["any-of-sibling-properties-as-object"],

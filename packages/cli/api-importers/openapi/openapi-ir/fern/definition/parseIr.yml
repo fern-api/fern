@@ -522,6 +522,7 @@ types:
       datetime: DatetimeWithExample
       datetimeRfc2822: DatetimeWithExample
       date: DateWithExample
+      uuid: UuidWithExample
       base64: Base64WithExample
       boolean: BooleanWithExample
 
@@ -599,6 +600,10 @@ types:
       example: optional<string>
 
   DateWithExample:
+    properties:
+      example: optional<string>
+
+  UuidWithExample:
     properties:
       example: optional<string>
 

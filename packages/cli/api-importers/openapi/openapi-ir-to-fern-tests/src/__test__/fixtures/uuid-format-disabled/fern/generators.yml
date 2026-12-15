@@ -1,0 +1,5 @@
+api:
+  specs:
+    - openapi: ../../uuid-format-enabled/openapi.yml
+      settings:
+        type-uuid-as-uuid: false

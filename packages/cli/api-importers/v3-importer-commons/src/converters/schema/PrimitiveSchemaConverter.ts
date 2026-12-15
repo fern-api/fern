@@ -55,6 +55,13 @@ export class PrimitiveSchemaConverter extends AbstractConverter<AbstractConverte
                     }
                 }
 
+                if (this.schema.format === "uuid" && this.context.settings.typeUuidAsUuid) {
+                    return TypeReference.primitive({
+                        v1: PrimitiveTypeV1.Uuid,
+                        v2: PrimitiveTypeV2.uuid({})
+                    });
+                }
+
                 return TypeReference.primitive({
                     v1: "STRING",
                     v2: PrimitiveTypeV2.string({

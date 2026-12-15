@@ -31,6 +31,7 @@ export const OpenApiSettingsSchema: core.serialization.ObjectSchema<
         "example-generation": OpenApiExampleGenerationSchema.optional(),
         "additional-properties-defaults-to": core.serialization.boolean().optional(),
         "type-dates-as-strings": core.serialization.boolean().optional(),
+        "type-uuid-as-uuid": core.serialization.boolean().optional(),
         "preserve-single-schema-oneof": core.serialization.boolean().optional(),
         "preserve-one-of-in-all-of": core.serialization.boolean().optional(),
         "any-of-sibling-properties-as-object": core.serialization.boolean().optional(),
@@ -67,6 +68,7 @@ export declare namespace OpenApiSettingsSchema {
         "example-generation"?: OpenApiExampleGenerationSchema.Raw | null;
         "additional-properties-defaults-to"?: boolean | null;
         "type-dates-as-strings"?: boolean | null;
+        "type-uuid-as-uuid"?: boolean | null;
         "preserve-single-schema-oneof"?: boolean | null;
         "preserve-one-of-in-all-of"?: boolean | null;
         "any-of-sibling-properties-as-object"?: boolean | null;

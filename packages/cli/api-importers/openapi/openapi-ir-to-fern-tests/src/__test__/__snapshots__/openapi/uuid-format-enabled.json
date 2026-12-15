@@ -1,0 +1,127 @@
+{
+  "absoluteFilePath": "/DUMMY_PATH",
+  "importedDefinitions": {},
+  "namedDefinitionFiles": {
+    "__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "getRecord": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "path-parameters": {
+                    "id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                  },
+                  "response": {
+                    "body": {
+                      "id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                      "label": "label",
+                      "nullableId": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                    },
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/records/{id}",
+              "request": {
+                "name": "GetRecordRequest",
+                "path-parameters": {
+                  "id": "uuid",
+                },
+                "query-parameters": {
+                  "filter": "optional<uuid>",
+                },
+              },
+              "response": {
+                "docs": "A record",
+                "status-code": 200,
+                "type": "Record",
+              },
+              "source": {
+                "openapi": "../openapi.yml",
+              },
+            },
+          },
+          "source": {
+            "openapi": "../openapi.yml",
+          },
+        },
+        "types": {
+          "Record": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "id": "uuid",
+              "label": "string",
+              "nullableId": "nullable<uuid>",
+            },
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    getRecord:
+      path: /records/{id}
+      method: GET
+      source:
+        openapi: ../openapi.yml
+      request:
+        name: GetRecordRequest
+        path-parameters:
+          id: uuid
+        query-parameters:
+          filter: optional<uuid>
+      response:
+        docs: A record
+        type: Record
+        status-code: 200
+      examples:
+        - path-parameters:
+            id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+          response:
+            body:
+              id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+              nullableId: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+              label: label
+  source:
+    openapi: ../openapi.yml
+types:
+  Record:
+    properties:
+      id: uuid
+      nullableId: nullable<uuid>
+      label: string
+    source:
+      openapi: ../openapi.yml
+",
+    },
+  },
+  "packageMarkers": {},
+  "rootApiFile": {
+    "contents": {
+      "display-name": "UUID formats",
+      "error-discrimination": {
+        "strategy": "status-code",
+      },
+      "name": "api",
+    },
+    "defaultUrl": undefined,
+    "rawContents": "name: api
+error-discrimination:
+  strategy: status-code
+display-name: UUID formats
+",
+  },
+  "specVersion": "1.0.0",
+}

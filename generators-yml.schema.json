@@ -2906,6 +2906,17 @@
           ],
           "description": "If true, convert strings with format date to strings.\nIf false, convert strings with format date to dates.\nDefaults to true."
         },
+        "type-uuid-as-uuid": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, convert OpenAPI strings with `format: uuid` to the UUID primitive. Defaults to false."
+        },
         "preserve-single-schema-oneof": {
           "oneOf": [
             {
@@ -3675,6 +3686,17 @@
             }
           ],
           "description": "If true, convert strings with format date to strings.\nIf false, convert strings with format date to dates.\nDefaults to true."
+        },
+        "type-uuid-as-uuid": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When true, convert OpenAPI strings with `format: uuid` to the UUID primitive. Defaults to false."
         },
         "preserve-single-schema-oneof": {
           "oneOf": [

@@ -871,18 +871,22 @@ export function convertSchemaObject(
                 });
             }
 
+            const example = getExamplesString({ schema, logger: context.logger, fallback });
             return wrapPrimitive({
                 nameOverride,
                 generatedName,
                 title,
-                primitive: PrimitiveSchemaValueWithExample.string({
-                    default: getDefaultAsString(schema),
-                    pattern: schema.pattern,
-                    format: schema.format,
-                    minLength: schema.minLength,
-                    maxLength: schema.maxLength,
-                    example: getExamplesString({ schema, logger: context.logger, fallback })
-                }),
+                primitive:
+                    schema.format === "uuid" && context.options.typeUuidAsUuid
+                        ? PrimitiveSchemaValueWithExample.uuid({ example })
+                        : PrimitiveSchemaValueWithExample.string({
+                              default: getDefaultAsString(schema),
+                              pattern: schema.pattern,
+                              format: schema.format,
+                              minLength: schema.minLength,
+                              maxLength: schema.maxLength,
+                              example
+                          }),
                 namespace,
                 groupName,
                 wrapAsOptional,

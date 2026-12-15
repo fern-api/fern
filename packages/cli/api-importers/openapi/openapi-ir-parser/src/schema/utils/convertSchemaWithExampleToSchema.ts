@@ -279,6 +279,8 @@ function convertToPrimitiveSchemaValue(primitiveSchema: PrimitiveSchemaValueWith
             return PrimitiveSchemaValue.boolean(primitiveSchema);
         case "date":
             return PrimitiveSchemaValue.date();
+        case "uuid":
+            return PrimitiveSchemaValue.uuid();
         case "datetime":
             return PrimitiveSchemaValue.datetime();
         case "datetimeRfc2822":
