@@ -209,6 +209,7 @@ const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEnt
         "profiles.accountParameter",
         "listItemFields",
         "pipedFormat",
+        "errors.credentialHints",
         "errors.credentialHints.accountEnvironmentVariable",
         "errors.credentialHints.accountParameter",
         "bodyFlags",

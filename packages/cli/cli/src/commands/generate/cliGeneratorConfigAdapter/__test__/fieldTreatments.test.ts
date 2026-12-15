@@ -187,6 +187,42 @@ describe("walker", () => {
         ]);
     });
 
+    it.each([
+        [
+            "an empty error body schema at the root",
+            {
+                source: {
+                    specs: [{ specType: "openapi", specUrl: "./openapi.yml", id: "main" }],
+                    apiImportSettings: { errorResponses: { schema: {} } }
+                }
+            },
+            "error CLI_TARGET_UNSUPPORTED_FIELD source.apiImportSettings.errorResponses.schema"
+        ],
+        [
+            "an empty error body schema on a spec",
+            {
+                source: {
+                    specs: [
+                        {
+                            specType: "openapi",
+                            specUrl: "./openapi.yml",
+                            id: "main",
+                            apiImportSettings: { errorResponses: { schema: {} } }
+                        }
+                    ]
+                }
+            },
+            "error CLI_TARGET_UNSUPPORTED_FIELD source.specs[0].apiImportSettings.errorResponses.schema"
+        ],
+        [
+            "an empty credentialHints block",
+            { generation: { language: { cli: { errors: { credentialHints: {} } } } } },
+            "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.errors.credentialHints"
+        ]
+    ])("rejects %s, although it has no field of its own", (_name, overrides, expected) => {
+        expect(codes(classifyFields(cliIr(overrides), RULE_PATHS))).toEqual([expected]);
+    });
+
     it("returns an error for an unknown non-default field", () => {
         const diagnostics = classifyFields(cliIr(), RULE_PATHS, () => [
             { schemaPath: "api.brandNew", displayPath: "api.brandNew", value: true }
