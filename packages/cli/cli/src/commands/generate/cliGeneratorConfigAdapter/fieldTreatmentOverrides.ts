@@ -230,7 +230,7 @@ const ERROR_RESPONSE_FIELDS: Record<string, FieldTreatment> = Object.fromEntries
             `${prefix}.errorResponses.${field}`,
             {
                 treatment: "Reject",
-                note: "Not written: generators.yml has no error-responses import setting, so the API definition would differ."
+                note: "Not written yet: the cli target translation does not write `error-responses`, so the API definition would differ."
             }
         ])
     )

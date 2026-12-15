@@ -268,7 +268,7 @@ async function createSpec({
         absoluteFilepathToOverlays:
             spec.overlays?.[0] == null ? undefined : resolveTransformPath(spec.overlays[0], sourceDirectory),
         namespace: spec.namespace,
-        settings: getImportSettings(sdkConfig, spec),
+        settings: getImportSettings(sdkConfig, spec, sourceDirectory),
         settingsOverrides: getImportSettingsOverrides(spec),
         source: {
             type: spec.type === "asyncapi" ? "asyncapi" : "openapi",
@@ -354,20 +354,60 @@ async function createProtobufSpec({
     if (loaded?.type !== "protobuf") {
         throw new Error(`Expected SDK Config protobuf source '${spec.id}' to load as one protobuf spec`);
     }
-    return { ...loaded, settings: getImportSettings(sdkConfig, spec) };
+    return { ...loaded, settings: getImportSettings(sdkConfig, spec, sourceDirectory) };
 }
 
-function getImportSettings(sdkConfig: SdkConfigV1, spec: SdkConfigV1SourceSpec): OpenAPISettings {
+function getImportSettings(
+    sdkConfig: SdkConfigV1,
+    spec: SdkConfigV1SourceSpec,
+    sourceDirectory: string
+): OpenAPISettings {
     const settings = { ...sdkConfig.source.apiImportSettings, ...spec.apiImportSettings };
+    const errorResponses = toErrorResponses(settings.errorResponses, sourceDirectory);
     return getOpenAPISettings({
         overrides: {
             ...settings,
+            errorResponses,
+            sharedErrorResponses:
+                sdkConfig.source.apiImportSettings?.errorResponses != null &&
+                spec.apiImportSettings?.errorResponses == null
+                    ? true
+                    : undefined,
             useTitlesAsName: settings.titleAsSchemaName,
             shouldUseIdiomaticRequestNames: settings.idiomaticRequestNames,
             shouldUseUndiscriminatedUnionsWithLiterals: settings.undiscriminatedUnionsWithLiterals,
             asyncApiNaming: settings.asyncApiMessageNaming
         }
     });
+}
+
+/**
+ * The `error-responses` shape of generators.yml: kebab-case keys, and a schema file path made absolute against the
+ * folder of the SDK Config, as the workspace loader does for generators.yml.
+ */
+function toErrorResponses(
+    errorResponses: NonNullable<SdkConfigV1SourceSpec["apiImportSettings"]>["errorResponses"],
+    sourceDirectory: string
+): generatorsYml.OpenApiErrorResponsesSchema | undefined {
+    if (errorResponses == null) {
+        return undefined;
+    }
+    return {
+        schema:
+            typeof errorResponses.schema === "string"
+                ? path.resolve(sourceDirectory, errorResponses.schema)
+                : errorResponses.schema,
+        ...(errorResponses.name == null ? {} : { name: errorResponses.name }),
+        ...(errorResponses.applyTo == null ? {} : { "apply-to": errorResponses.applyTo }),
+        ...(errorResponses.ensure == null
+            ? {}
+            : {
+                  ensure: errorResponses.ensure.map(({ statusCode, methods }) => ({
+                      "status-code": statusCode,
+                      ...(methods == null ? {} : { methods })
+                  }))
+              })
+    };
 }
 
 function isFromOpenAPIProtobufSpec(spec: Spec): spec is ProtobufSpec {

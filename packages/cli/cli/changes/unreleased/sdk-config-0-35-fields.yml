@@ -3,6 +3,11 @@
 - summary: |
     The SDK Config `cli` target accepts the fields added in `@postman/sdk-config` 0.32.0 to 0.35.0 instead of
     failing with `CLI_TARGET_UNKNOWN_FIELD`. The Docker, WinGet, rpm and apt channels of `output.distribution`,
-    the sdk-gen-only CLI settings, `errorResponses` and `client.preferExplicitAuth` are rejected, because the Fern
-    CLI generator cannot honor them; webhook algorithm headers and the new SDK type names are ignored with a warning.
+    the sdk-gen-only CLI settings, `errorResponses` and `client.preferExplicitAuth` are rejected for the `cli` target,
+    because its translation cannot honor them; webhook algorithm headers and the new SDK type names are ignored with a warning.
   type: fix
+
+- summary: |
+    SDK generation from an SDK Config honors the `errorResponses` import setting (root and per spec): it is written
+    as the `error-responses` setting of generators.yml, with a schema file path resolved against the SDK Config folder.
+  type: feat
