@@ -173,10 +173,97 @@ export const FIELD_TREATMENT_OVERRIDES: Record<string, FieldTreatment> = {
     "target.apiName": { treatment: "Ignore", note: "Set for validation; the Fern CLI names the workspace." }
 };
 
+/** The install channels the Fern CLI generator does not write: it publishes to Homebrew and Scoop only. */
+const UNSUPPORTED_DISTRIBUTION_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
+    [
+        "docker.image",
+        "docker.usernameSecretName",
+        "docker.passwordSecretName",
+        "winget.identifier",
+        "winget.tokenSecretName",
+        "rpm.repository",
+        "rpm.gpgKeySecretName",
+        "rpm.gpgPassphraseSecretName",
+        "rpm.tokenSecretName",
+        "apt.repository",
+        "apt.gpgKeySecretName",
+        "apt.gpgPassphraseSecretName",
+        "apt.tokenSecretName"
+    ].map((field) => [
+        `output.distribution.${field}`,
+        {
+            treatment: "Reject",
+            note: `Not written: the Fern CLI generator has no ${field.split(".")[0]} channel; it publishes to Homebrew and Scoop only.`
+        }
+    ])
+);
+
+/** CLI settings that only the sdk-gen Rust CLI generator reads; the Fern CLI generator would build a different CLI. */
+const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEntries(
+    [
+        "profiles.updateCommand",
+        "profiles.regions.*",
+        "profiles.activateRemaining",
+        "profiles.requireCredential",
+        "profiles.listStyle",
+        "profiles.accountParameter",
+        "listItemFields",
+        "pipedFormat",
+        "errors.credentialHints",
+        "errors.credentialHints.accountEnvironmentVariable",
+        "errors.credentialHints.accountParameter",
+        "bodyFlags",
+        "requiredFlags.*",
+        "missingRequiredStyle",
+        "nonInteractive"
+    ].map((field) => [
+        `generation.language.cli.${field}`,
+        {
+            treatment: "Reject",
+            note: "Not written: the Fern CLI generator has no such setting, so the generated CLI would behave differently. Use sdk-gen generation."
+        }
+    ])
+);
+
+const ERROR_RESPONSE_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
+    ["source.apiImportSettings", "source.specs[].apiImportSettings"].flatMap((prefix) =>
+        ["schema", "schema.*", "name", "applyTo", "ensure[].statusCode", "ensure[].methods"].map((field) => [
+            `${prefix}.errorResponses.${field}`,
+            {
+                treatment: "Reject",
+                note: "Not written yet: the cli target translation does not write `error-responses`, so the API definition would differ."
+            }
+        ])
+    )
+);
+
+const WEBHOOK_ALGORITHM_HEADER_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
+    ["header", "keyIdDelimiter", "keyIdParameter", "algorithmParameter", "algorithms.*"].map((field) => [
+        `api.webhookSignature.algorithmHeader.${field}`,
+        { treatment: "Warn", note: "Webhook verification has no meaning for a CLI." }
+    ])
+);
+
+const SDK_TYPE_NAMING_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
+    ["timeoutErrorName", "environmentUrlsTypeName", "versionTypeName"].map((field) => [
+        `generation.naming.${field}`,
+        { treatment: "Warn", note: "No FCG input." }
+    ])
+);
+
 /** Fields newer than the hosted table's @postman/sdk-config version, which the hosted copy does not list. */
 export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     ...CLI_GENERATION_SETTINGS,
     ...DISTRIBUTION_FIELDS,
+    ...UNSUPPORTED_DISTRIBUTION_FIELDS,
+    ...SDK_GEN_ONLY_CLI_SETTINGS,
+    ...ERROR_RESPONSE_FIELDS,
+    ...WEBHOOK_ALGORITHM_HEADER_FIELDS,
+    ...SDK_TYPE_NAMING_FIELDS,
+    "client.preferExplicitAuth": {
+        treatment: "Reject",
+        note: "Not written: generators.yml has no equivalent client setting, so the generated auth selection would differ."
+    },
     "client.includeProblemJsonAccept": {
         treatment: "Reject",
         note: "Not written: generators.yml has no equivalent client setting, so the generated Accept header would differ."
