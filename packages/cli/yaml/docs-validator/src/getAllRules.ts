@@ -2,6 +2,7 @@ import { Rule } from "./Rule.js";
 import { AccentColorContrastRule } from "./rules/accent-color-contrast/index.js";
 import { AllRolesMustBeDeclaredRule } from "./rules/all-roles-must-be-declared/index.js";
 import { ApiSectionHasDefinitionRule } from "./rules/api-section-has-definition/index.js";
+import { DeprecatedAiChatModelRule } from "./rules/deprecated-ai-chat-model/index.js";
 import { FilepathsExistRule } from "./rules/filepaths-exist/index.js";
 import { LibraryFoldersInNavigationRule } from "./rules/library-folders-in-navigation/index.js";
 import { MissingRedirectsRule } from "./rules/missing-redirects/index.js";
@@ -50,6 +51,7 @@ const allRules = [
     ValidEmbeddingOriginsRule, // Validate settings.embedding.allowed-origins are well-formed CSP frame-ancestors sources
     ValidRemotePathsRule, // Validate remote-paths: safe path prefixes and public https destinations
     RobotsTxtOnInstanceUrlRequiresRobotsTxtRule, // Warn when experimental.robots-txt-on-instance-url is set without agents.robots-txt
+    DeprecatedAiChatModelRule, // Warn that ai-chat.model is ignored
     NoCircularRedirectsRule, // Detect circular redirect chains
     ValidTranslationsConfigRule,
     MissingRedirectsRule, // Check if any previously published URLs disappear without a redirect

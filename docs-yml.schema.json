@@ -5812,7 +5812,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Deprecated and ignored. Ask Fern always uses Fern's default model."
         },
         "system-prompt": {
           "oneOf": [

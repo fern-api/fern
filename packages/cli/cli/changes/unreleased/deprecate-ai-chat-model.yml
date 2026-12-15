@@ -1,0 +1,3 @@
+- summary: |
+    `fern check` now warns that `ai-chat.model` in docs.yml is deprecated. Ask Fern ignores it and always uses Fern's default model.
+  type: fix

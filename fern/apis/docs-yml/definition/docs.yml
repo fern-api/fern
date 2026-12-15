@@ -600,7 +600,10 @@ types:
 
   AIChatConfig:
     properties:
-      model: optional<AIChatModel>
+      model:
+        type: optional<AIChatModel>
+        availability: deprecated
+        docs: Deprecated and ignored. Ask Fern always uses Fern's default model.
       "system-prompt":
         type: optional<string>
         docs: |
