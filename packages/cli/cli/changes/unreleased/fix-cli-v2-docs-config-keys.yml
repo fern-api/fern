@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Fix CLI v2 docs commands ignoring hyphenated docs configuration keys such as `display-name`, `custom-domain`, `navbar-links`, and `accent-primary`. These settings are now applied when publishing, previewing, checking, and diffing docs, and when generating library docs.
+  type: fix

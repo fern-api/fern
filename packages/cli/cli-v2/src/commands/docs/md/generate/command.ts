@@ -1,4 +1,3 @@
-import { docsYml } from "@fern-api/configuration";
 import { AbsoluteFilePath, dirname } from "@fern-api/fs-utils";
 import { runLibraryDocsGeneration } from "@fern-api/library-docs-generator";
 import { LogLevel } from "@fern-api/logger";
@@ -8,6 +7,7 @@ import type { Argv } from "yargs";
 import { TaskContextAdapter } from "../../../../context/adapter/TaskContextAdapter.js";
 import type { Context } from "../../../../context/Context.js";
 import type { GlobalArgs } from "../../../../context/GlobalArgs.js";
+import { toLegacyDocsConfiguration } from "../../../../docs/adapter/toLegacyDocsConfiguration.js";
 import { withSpinner } from "../../../../ui/withSpinner.js";
 import { command } from "../../../_internal/command.js";
 
@@ -45,6 +45,10 @@ export class GenerateCommand {
         await context.verifyOrgAccess({ organization: workspace.org, token });
 
         const docsFilePath = workspace.docs.absoluteFilePath ?? workspace.absoluteFilePath ?? context.cwd;
+        const docsConfig = toLegacyDocsConfiguration({
+            docsConfig: workspace.docs,
+            absoluteFilePath: docsFilePath
+        });
         const docsDirectoryPath = AbsoluteFilePath.of(dirname(docsFilePath));
 
         const taskContext = new TaskContextAdapter({ context, logLevel: LogLevel.Info });
@@ -58,7 +62,7 @@ export class GenerateCommand {
             tokenValue: token.value,
             context: taskContext,
             wrapStep: withSpinner,
-            docsConfig: workspace.docs.raw as docsYml.RawSchemas.DocsConfiguration
+            docsConfig
         });
     }
 }
