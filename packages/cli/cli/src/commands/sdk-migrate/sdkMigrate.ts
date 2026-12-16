@@ -135,7 +135,8 @@ export async function sdkMigrate({
         existingContents: existingSdkConfig,
         legacyPlaceholderSdkName: sdkName === apiName ? undefined : apiName,
         mapped,
-        outputPath
+        outputPath,
+        onNotice: (message) => cliContext.stderr.warn(message)
     });
     const sdkConfigCommentPath = displayPathFromWorkspace(workspace.absoluteFilePath, outputPath);
     const migratedLegacyContents = editLegacyGeneratorsConfiguration({

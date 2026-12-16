@@ -16,6 +16,8 @@ import type { SourceDerivedApiFields } from "./projectMigrationSource.js";
 export interface MappingResult {
     diagnostics: FernConfigMappingDiagnostic[];
     sdkConfig: ReturnType<typeof validateSdkConfigV1>;
+    /** Header wire name -> the name earlier CLI versions wrote for it (the SDK alias), when that differs. */
+    previousHeaderNames?: Record<string, string>;
 }
 
 export function mapFernGroupToSdkConfig({
@@ -69,6 +71,9 @@ export function mapFernGroupToSdkConfig({
         migratePublishCredentials(generator.outputMode, index)
     );
     return {
+        ...(Object.keys(apiProjection.previousHeaderNames).length === 0
+            ? {}
+            : { previousHeaderNames: apiProjection.previousHeaderNames }),
         diagnostics: [
             ...apiProjection.diagnostics,
             ...mapped.unsupportedFields.filter(
@@ -279,6 +284,7 @@ export function mapFernDefinitionToSdkConfigApi(
 ): {
     api: SdkConfigV1ApiConfigInput;
     diagnostics: FernConfigMappingDiagnostic[];
+    previousHeaderNames: Record<string, string>;
 } {
     const root = definition.rootApiFile.contents;
     const environments = sourceDerivedApiFields?.environments
@@ -296,6 +302,7 @@ export function mapFernDefinitionToSdkConfigApi(
         (sourceDerivedApiFields?.headerNames ?? []).map((headerName) => headerName.toLowerCase())
     );
     const headerDiagnostics: FernConfigMappingDiagnostic[] = [];
+    const previousHeaderNames: Record<string, string> = {};
     const headers = Object.entries(root.headers ?? {})
         .filter(([headerName]) => !sourceDerivedHeaderNames.has(headerName.toLowerCase()))
         .map(([headerName, header]) => {
@@ -308,10 +315,11 @@ export function mapFernDefinitionToSdkConfigApi(
                 typeof clientDefault === "number" ||
                 typeof clientDefault === "boolean";
             if (clientDefault != null && !hasUsableDefault) {
-                headerDiagnostics.push(headerFieldDiagnostic(headerName, "client-default", "value"));
+                headerDiagnostics.push(headerClientDefaultDiagnostic(headerName));
             }
             if (header.name != null && header.name !== headerName) {
-                headerDiagnostics.push(headerFieldDiagnostic(headerName, "name"));
+                headerDiagnostics.push(headerAliasDiagnostic(headerName));
+                previousHeaderNames[headerName] = header.name;
             }
             return {
                 name: headerName,
@@ -334,28 +342,30 @@ export function mapFernDefinitionToSdkConfigApi(
             ...(headers.length === 0 ? {} : { headers }),
             ...(auth.auth == null ? {} : { auth: auth.auth })
         },
-        diagnostics: [...headerDiagnostics, ...auth.diagnostics]
+        diagnostics: [...headerDiagnostics, ...auth.diagnostics],
+        previousHeaderNames
     };
 }
 
-function headerFieldDiagnostic(
-    headerName: string,
-    field: "name" | "client-default",
-    sdkConfigField?: string
-): FernConfigMappingDiagnostic {
+function headerAliasDiagnostic(headerName: string): FernConfigMappingDiagnostic {
     return {
-        code: field === "name" ? "FERN_HEADER_ALIAS_NOT_SUPPORTED" : "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+        code: "FERN_HEADER_ALIAS_NOT_SUPPORTED",
         severity: "warning",
-        path: ["api", "headers", headerName, field],
-        reason:
-            field === "name"
-                ? `SDK Config headers have no SDK parameter alias, so the "name" field was dropped. The header is sent as "${headerName}".`
-                : `The "client-default" value is not a string, number or boolean and was dropped.`,
-        ...(sdkConfigField == null ? {} : { sdkConfigPath: ["api", "headers", headerName, sdkConfigField] }),
+        path: ["api", "headers", headerName, "name"],
+        reason: `SDK Config headers have no SDK parameter alias, so the "name" field was dropped. The header is sent as "${headerName}".`,
         suggestedAction:
-            field === "name"
-                ? "The generated SDK derives its option name from the header name. Review the generated client option name."
-                : `Set api.headers[].value for "${headerName}" to a string default.`
+            "The generated SDK derives its option name from the header name. Review the generated client option name."
+    };
+}
+
+function headerClientDefaultDiagnostic(headerName: string): FernConfigMappingDiagnostic {
+    return {
+        code: "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+        severity: "warning",
+        path: ["api", "headers", headerName, "client-default"],
+        reason: `The "client-default" value is not a string, number or boolean and was dropped.`,
+        sdkConfigPath: ["api", "headers", headerName, "value"],
+        suggestedAction: `Set api.headers[].value for "${headerName}" to a string default.`
     };
 }
 
