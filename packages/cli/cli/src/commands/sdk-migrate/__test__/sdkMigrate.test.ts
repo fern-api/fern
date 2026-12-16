@@ -53,7 +53,7 @@ describe("SDK Config migration", () => {
                         urls: [{ name: "default", url: "https://api.example.com" }]
                     }
                 ],
-                headers: [{ name: "apiVersion", environmentVariable: "API_VERSION" }]
+                headers: [{ name: "X-API-Version", environmentVariable: "API_VERSION" }]
             },
             targets: [
                 {
@@ -462,9 +462,59 @@ describe("SDK Config migration", () => {
 
         expect(result.sdkConfig.api).toEqual({
             audiences: [],
-            headers: [{ name: "apiVersion", environmentVariable: "API_VERSION" }]
+            headers: [{ name: "X-API-Version", environmentVariable: "API_VERSION" }]
         });
         expect(result.diagnostics).toEqual([]);
+    });
+
+    it("keeps the wire header name and client-default, and warns that the name alias is dropped", () => {
+        const definition = createDefinition();
+        definition.rootApiFile.contents.headers = {
+            "X-Twilio-Version": {
+                type: "optional<string>",
+                name: "twilioVersion",
+                env: "TWILIO_VERSION",
+                "client-default": "2026-11-01.preview"
+            }
+        };
+
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition },
+            group: createGroup([createGenerator("fernapi/fern-typescript-sdk", "typescript", "4.0.0")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.api?.headers).toEqual([
+            { name: "X-Twilio-Version", value: "2026-11-01.preview", environmentVariable: "TWILIO_VERSION" }
+        ]);
+        expect(result.diagnostics).toEqual([
+            expect.objectContaining({
+                code: "FERN_HEADER_ALIAS_NOT_SUPPORTED",
+                severity: "warning",
+                path: ["api", "headers", "X-Twilio-Version", "name"]
+            })
+        ]);
+    });
+
+    it("warns when a header client-default cannot be written as a string value", () => {
+        const definition = createDefinition();
+        definition.rootApiFile.contents.headers = {
+            "X-Complex": { type: "optional<string>", "client-default": { nested: true } }
+        };
+
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition },
+            group: createGroup([createGenerator("fernapi/fern-typescript-sdk", "typescript", "4.0.0")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.api?.headers).toEqual([{ name: "X-Complex" }]);
+        expect(result.diagnostics).toEqual([
+            expect.objectContaining({
+                code: "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+                path: ["api", "headers", "X-Complex", "client-default"]
+            })
+        ]);
     });
 
     it("omits only global headers that are already represented by the source specification", () => {
@@ -492,7 +542,7 @@ describe("SDK Config migration", () => {
             }
         });
 
-        expect(result.sdkConfig.api?.headers).toEqual([{ name: "requestId" }]);
+        expect(result.sdkConfig.api?.headers).toEqual([{ name: "X-Request-ID" }]);
     });
 
     it("only identifies API fields as source-derived for OSS workspaces without Fern overrides", () => {
@@ -1319,7 +1369,6 @@ function createDefinition(sourceDerivedGlobalHeaderNames: string[] = []): FernDe
                 environments: { Production: "https://api.example.com" },
                 headers: {
                     "X-API-Version": {
-                        name: "apiVersion",
                         type: "optional<string>",
                         env: "API_VERSION"
                     }

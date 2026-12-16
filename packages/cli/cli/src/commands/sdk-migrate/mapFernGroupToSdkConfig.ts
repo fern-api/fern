@@ -295,17 +295,31 @@ export function mapFernDefinitionToSdkConfigApi(
     const sourceDerivedHeaderNames = new Set(
         (sourceDerivedApiFields?.headerNames ?? []).map((headerName) => headerName.toLowerCase())
     );
+    const headerDiagnostics: FernConfigMappingDiagnostic[] = [];
     const headers = Object.entries(root.headers ?? {})
         .filter(([headerName]) => !sourceDerivedHeaderNames.has(headerName.toLowerCase()))
-        .map(([headerName, header]) =>
-            typeof header === "string"
-                ? { name: headerName }
-                : {
-                      name: header.name ?? headerName,
-                      ...(header.env == null ? {} : { environmentVariable: header.env }),
-                      ...(header.docs == null ? {} : { description: header.docs })
-                  }
-        );
+        .map(([headerName, header]) => {
+            if (typeof header === "string") {
+                return { name: headerName };
+            }
+            const clientDefault = header["client-default"];
+            const hasUsableDefault =
+                typeof clientDefault === "string" ||
+                typeof clientDefault === "number" ||
+                typeof clientDefault === "boolean";
+            if (clientDefault != null && !hasUsableDefault) {
+                headerDiagnostics.push(headerFieldDiagnostic(headerName, "client-default", "value"));
+            }
+            if (header.name != null && header.name !== headerName) {
+                headerDiagnostics.push(headerFieldDiagnostic(headerName, "name"));
+            }
+            return {
+                name: headerName,
+                ...(hasUsableDefault ? { value: String(clientDefault) } : {}),
+                ...(header.env == null ? {} : { environmentVariable: header.env }),
+                ...(header.docs == null ? {} : { description: header.docs })
+            };
+        });
     const auth = sourceDerivedApiFields?.auth ? { diagnostics: [] } : mapFernAuthToSdkConfig(definition);
     const baseUrl = sourceDerivedApiFields?.environments
         ? undefined
@@ -320,7 +334,28 @@ export function mapFernDefinitionToSdkConfigApi(
             ...(headers.length === 0 ? {} : { headers }),
             ...(auth.auth == null ? {} : { auth: auth.auth })
         },
-        diagnostics: auth.diagnostics
+        diagnostics: [...headerDiagnostics, ...auth.diagnostics]
+    };
+}
+
+function headerFieldDiagnostic(
+    headerName: string,
+    field: "name" | "client-default",
+    sdkConfigField?: string
+): FernConfigMappingDiagnostic {
+    return {
+        code: field === "name" ? "FERN_HEADER_ALIAS_NOT_SUPPORTED" : "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+        severity: "warning",
+        path: ["api", "headers", headerName, field],
+        reason:
+            field === "name"
+                ? `SDK Config headers have no SDK parameter alias, so the "name" field was dropped. The header is sent as "${headerName}".`
+                : `The "client-default" value is not a string, number or boolean and was dropped.`,
+        ...(sdkConfigField == null ? {} : { sdkConfigPath: ["api", "headers", headerName, sdkConfigField] }),
+        suggestedAction:
+            field === "name"
+                ? "The generated SDK derives its option name from the header name. Review the generated client option name."
+                : `Set api.headers[].value for "${headerName}" to a string default.`
     };
 }
 
