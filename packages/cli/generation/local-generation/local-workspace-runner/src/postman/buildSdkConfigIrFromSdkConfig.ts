@@ -69,7 +69,7 @@ export function buildSdkConfigIrFromSdkConfig({
         };
     }
 
-    const specs = collectOnPremSourceSpecs(rawSpecsManifest, { generatorName });
+    const specs = collectOnPremSourceSpecs(rawSpecsManifest, { generatorName }, sdkConfig.source.specs);
     if (!specs.success) {
         return specs;
     }

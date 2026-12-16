@@ -301,6 +301,54 @@ targets:
         }
     });
 
+    it("carries per-spec error-response settings into the local SDK Config IR", async () => {
+        const sdkConfig = await loadFixture(`
+schemaVersion: sdk-config/v1
+sdkName: Sample SDK
+source:
+  specs:
+    - id: movies
+      type: openapi
+      path: ./movies.yml
+      apiImportSettings:
+        errorResponses:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+            required: [message]
+          name: MovieError
+          applyTo: untyped
+          ensure:
+            - statusCode: 422
+              methods: [post]
+targets:
+  - language: typescript
+    output:
+      delivery: files
+`);
+        const built = build(sdkConfig, {
+            rawSpecsManifest: {
+                specs: [{ type: "openapi", specPath: "/fern/specs/movies.yml" }]
+            }
+        });
+
+        expect(built.success).toBe(true);
+        if (built.success) {
+            expect(built.sdkConfigIr.source.specs[0]?.apiImportSettings?.errorResponses).toMatchObject({
+                schema: {
+                    type: "object",
+                    properties: { message: { type: "string" } },
+                    required: ["message"]
+                },
+                name: "MovieError",
+                applyTo: "untyped",
+                ensure: [{ statusCode: 422, methods: ["post"] }]
+            });
+        }
+    });
+
     it("lets an omitted per-spec base-path setting inherit the SDK Config source default", async () => {
         const sdkConfig = await loadFixture(`
 schemaVersion: sdk-config/v1

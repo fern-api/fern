@@ -257,7 +257,7 @@ describe("SDK Config migration", () => {
     });
 
     it("maps supported Python generator settings into SDK Config", () => {
-        const generator = createGenerator("fernapi/fern-python-sdk", "python", "4.3.10");
+        const generator = createGenerator("fernapi/fern-python-sdk", "python", "5.0.0");
         generator.config = {
             client: {
                 class_name: "BaseSdkClient",
@@ -285,6 +285,7 @@ describe("SDK Config migration", () => {
             naming: { clientName: "BaseSdkClient", exportedClientName: "SdkClient" }
         });
         expect(result.sdkConfig.targets[0]?.generation).toMatchObject({
+            packageManager: "poetry",
             client: { fileName: "base_client.py", exportedFileName: "client.py" },
             followRedirectsByDefault: true,
             defaultBytesStreamChunkSize: 1024,
@@ -294,6 +295,19 @@ describe("SDK Config migration", () => {
             streamAbstraction: true
         });
         expect(result.diagnostics).toEqual([]);
+    });
+
+    it("does not diagnose a floating legacy version when the migrated target is intentionally unpinned", () => {
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition: createDefinition() },
+            group: createGroup([createGenerator("fernapi/fern-python-sdk", "python", "latest")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.targets[0]).not.toHaveProperty("generatorVersion");
+        expect(result.diagnostics).not.toEqual(
+            expect.arrayContaining([expect.objectContaining({ code: "FERN_GENERATOR_VERSION_NOT_EXACT" })])
+        );
     });
 
     it("maps the Go generator packageLayout setting into SDK Config", () => {

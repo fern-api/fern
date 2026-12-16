@@ -48,13 +48,19 @@ export function mapFernGroupToSdkConfig({
         }
     };
     const mapped = mapFernConfigToSdkConfigV1(input);
+    // The mapper needs the resolved legacy version to preserve version-specific defaults, but
+    // migrated targets intentionally float to the latest compatible generator.
+    const unpinnedSdkConfig = {
+        ...mapped.sdkConfig,
+        targets: mapped.sdkConfig.targets.map(({ generatorVersion: _generatorVersion, ...target }) => target)
+    };
     const sdkConfig =
-        clientPathParameterStyle == null || mapped.sdkConfig.client?.pathParameterStyle != null
-            ? mapped.sdkConfig
+        clientPathParameterStyle == null || unpinnedSdkConfig.client?.pathParameterStyle != null
+            ? unpinnedSdkConfig
             : {
-                  ...mapped.sdkConfig,
+                  ...unpinnedSdkConfig,
                   client: {
-                      ...(mapped.sdkConfig.client ?? {}),
+                      ...(unpinnedSdkConfig.client ?? {}),
                       pathParameterStyle: clientPathParameterStyle
                   }
               };
@@ -65,7 +71,10 @@ export function mapFernGroupToSdkConfig({
     return {
         diagnostics: [
             ...apiProjection.diagnostics,
-            ...mapped.unsupportedFields.filter((diagnostic) => !isPublishCredentialDiagnostic(diagnostic)),
+            ...mapped.unsupportedFields.filter(
+                (diagnostic) =>
+                    !isPublishCredentialDiagnostic(diagnostic) && !isUnpinnedGeneratorVersionDiagnostic(diagnostic)
+            ),
             ...migrationCredentials.flatMap((result) => result.diagnostics)
         ],
         sdkConfig: {
@@ -258,6 +267,12 @@ function isPublishCredentialDiagnostic(diagnostic: FernConfigMappingDiagnostic):
     );
 }
 
+function isUnpinnedGeneratorVersionDiagnostic(diagnostic: FernConfigMappingDiagnostic): boolean {
+    // The resolved version is supplied only so the mapper can preserve version-specific defaults.
+    // Migration deliberately removes every target pin, so a floating legacy tag needs no exact pin.
+    return diagnostic.code === "FERN_GENERATOR_VERSION_NOT_EXACT";
+}
+
 export function mapFernDefinitionToSdkConfigApi(
     definition: FernDefinition,
     sourceDerivedApiFields?: SourceDerivedApiFields
@@ -328,9 +343,6 @@ function normalizeGeneratorForMapping(generator: generatorsYml.GeneratorInvocati
     const outputMode = normalizeResolvedOutput(generator.outputMode);
     return {
         ...generator,
-        // Migrated SDK Config targets intentionally float to the latest supported generator.
-        // Customers can add generatorVersion later when they want to pin an exact version.
-        version: undefined,
         outputMode: omitSynthesizedDownloadSnippets ? omitDownloadSnippetsFromDownloadFiles(outputMode) : outputMode
     };
 }

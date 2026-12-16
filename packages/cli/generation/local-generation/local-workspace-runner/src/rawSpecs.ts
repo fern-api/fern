@@ -822,6 +822,9 @@ function assertGeneratorSelectionOutcomes({
 }
 
 const SDK_CONFIG_IMPORT_SETTING_KEYS = new Set(Object.keys(SDK_CONFIG_IMPORT_SETTING_MAPPERS));
+// These settings stay in the SDK Config payload instead of the independently validated raw-spec
+// manifest. The downstream SDK Config importer therefore preserves them without a manifest entry.
+const SDK_CONFIG_PAYLOAD_IMPORT_SETTING_KEYS = new Set<string>(["errorResponses"]);
 const DEFAULT_OPENAPI_SETTINGS = getOpenAPISettings();
 
 /** Rejects effective Fern import behavior that the downstream SDK Config contract cannot carry. */
@@ -846,6 +849,7 @@ export function validateSdkConfigImportSettings(
             // Mapper membership means the setting's full value domain is preserved downstream.
             if (
                 SDK_CONFIG_IMPORT_SETTING_KEYS.has(key) ||
+                SDK_CONFIG_PAYLOAD_IMPORT_SETTING_KEYS.has(key) ||
                 preservesPathParameterStyle ||
                 (key === "audiences" && Array.isArray(value) && value.length === 0) ||
                 isDeepStrictEqual(value, Reflect.get(DEFAULT_OPENAPI_SETTINGS, key))

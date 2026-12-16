@@ -1,4 +1,5 @@
 import type { SdkConfigIrV1 } from "@postman/sdk-config";
+import type { SdkConfigV1 } from "@postman/sdk-config/sdk-config/v1";
 
 import type { RawSpecsManifest, RawSpecsManifestEntry } from "../rawSpecs.js";
 
@@ -32,7 +33,8 @@ export declare namespace collectOnPremSourceSpecs {
  */
 export function collectOnPremSourceSpecs(
     manifest: RawSpecsManifest | undefined,
-    context: { generatorName: string }
+    context: { generatorName: string },
+    configuredSpecs: SdkConfigV1["source"]["specs"] = []
 ): collectOnPremSourceSpecs.Result {
     const entries = manifest?.specs ?? [];
     if (entries.length === 0) {
@@ -56,15 +58,20 @@ export function collectOnPremSourceSpecs(
         };
     }
 
-    const specs = entries.map(
-        (entry): SourceSpec => ({
+    const specs = entries.map((entry, index): SourceSpec => {
+        const configuredErrorResponses = configuredSpecs[index]?.apiImportSettings?.errorResponses;
+        const apiImportSettings = {
+            ...entry.apiImportSettings,
+            ...(configuredErrorResponses == null ? {} : { errorResponses: configuredErrorResponses })
+        };
+        return {
             specUrl: entry.specPath,
             // Checked above; the filter guarantees a mapping exists for every remaining entry.
             specType: ON_PREM_SPEC_TYPE_BY_FERN_TYPE[entry.type] as SourceSpecType,
             ...(entry.namespace != null ? { namespace: entry.namespace } : {}),
-            ...(entry.apiImportSettings != null ? { apiImportSettings: entry.apiImportSettings } : {})
-        })
-    );
+            ...(Object.keys(apiImportSettings).length > 0 ? { apiImportSettings } : {})
+        };
+    });
 
     return { success: true, specs: specs as [SourceSpec, ...SourceSpec[]] };
 }
