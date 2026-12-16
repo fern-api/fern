@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.252.2
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` now keeps a global header's wire name (`X-Twilio-Version`) and `client-default` instead of writing the SDK alias as the header name and dropping the default. It warns that the `name` alias cannot be represented in SDK Config. When appending a language to an SDK Config that an earlier CLI version wrote, the old alias-named headers are upgraded in place and a notice is shown.
+      type: fix
+  createdAt: "2026-12-16"
+  irVersion: 67
 - version: 5.252.1
   changelogEntry:
     - summary: |
