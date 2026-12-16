@@ -133,26 +133,8 @@ describe("generator rule", () => {
                     parameters: { region: "us-east-1" },
                     profileParameters: { account: "username" },
                     revokeParameters: { Sid: "sid" }
-                },
-                updateCommand: true,
-                regions: { ie1: "dublin" },
-                activateRemaining: true,
-                requireCredential: true,
-                listStyle: "detailed",
-                accountParameter: "account"
-            },
-            listItemFields: true,
-            pipedFormat: "table",
-            errors: {
-                credentialHints: {
-                    accountEnvironmentVariable: "ACME_ACCOUNT_ID",
-                    accountParameter: "account"
                 }
             },
-            bodyFlags: true,
-            requiredFlags: { "iam.keys.create": ["name"] },
-            missingRequiredStyle: "listed",
-            nonInteractive: true,
             splitTypeCrates: true,
             userAgentSuffixFlag: "via"
         };

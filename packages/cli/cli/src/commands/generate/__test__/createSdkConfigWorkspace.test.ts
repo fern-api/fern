@@ -561,6 +561,59 @@ describe("createSdkConfigWorkspace", () => {
         await cleanup();
     });
 
+    it("maps SDK Config error responses to the generators.yml error-responses setting", async () => {
+        const directory = await mkdtemp(path.join(tmpdir(), "fern-sdk-config-workspace-"));
+        temporaryDirectories.push(directory);
+        await writeFile(
+            path.join(directory, "openapi.yml"),
+            "openapi: 3.0.0\ninfo:\n  title: Sample API\n  version: 1.0.0\npaths: {}\n"
+        );
+        const { workspace, cleanup } = await createSdkConfigWorkspace({
+            sdkConfig: parseSdkConfigV1({
+                schemaVersion: "sdk-config/v1",
+                sdkName: "sample-sdk",
+                source: {
+                    apiImportSettings: {
+                        errorResponses: {
+                            schema: "./problem.yml",
+                            name: "Problem",
+                            applyTo: "untyped",
+                            ensure: [{ statusCode: 422, methods: ["post", "put"] }, { statusCode: 500 }]
+                        }
+                    },
+                    specs: [
+                        { id: "shared", type: "openapi", path: "./openapi.yml" },
+                        {
+                            id: "own",
+                            type: "openapi",
+                            path: "./openapi.yml",
+                            apiImportSettings: { errorResponses: { schema: { type: "object" } } }
+                        }
+                    ]
+                },
+                targets: [{ language: "python", output: { delivery: "files" } }]
+            }),
+            absolutePathToConfig: path.join(directory, "sdk-config.yml"),
+            cliVersion: "0.0.0",
+            context: createMockTaskContext()
+        });
+
+        const [shared, own] = workspace.allSpecs;
+        if (shared?.type !== "openapi" || own?.type !== "openapi") {
+            throw new Error("Expected two OpenAPI specifications");
+        }
+        expect(shared.settings?.errorResponses).toEqual({
+            schema: path.join(directory, "problem.yml"),
+            name: "Problem",
+            "apply-to": "untyped",
+            ensure: [{ "status-code": 422, methods: ["post", "put"] }, { "status-code": 500 }]
+        });
+        expect(shared.settings?.sharedErrorResponses).toBe(true);
+        expect(own.settings?.errorResponses).toEqual({ schema: { type: "object" } });
+        expect(own.settings?.sharedErrorResponses).toBe(false);
+        await cleanup();
+    });
+
     it("imports a relative error-response schema from beside sdk-config.yml", async () => {
         const directory = await mkdtemp(path.join(tmpdir(), "fern-sdk-config-workspace-"));
         temporaryDirectories.push(directory);

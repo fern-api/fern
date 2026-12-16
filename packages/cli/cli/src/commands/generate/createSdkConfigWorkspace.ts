@@ -374,30 +374,51 @@ function getImportSettings(
     configDirectory: string
 ): OpenAPISettings {
     const settings = { ...sdkConfig.source.apiImportSettings, ...spec.apiImportSettings };
+    const errorResponses = toErrorResponses(settings.errorResponses, configDirectory);
     return getOpenAPISettings({
         overrides: {
             ...settings,
+            errorResponses,
+            sharedErrorResponses:
+                sdkConfig.source.apiImportSettings?.errorResponses != null &&
+                spec.apiImportSettings?.errorResponses == null
+                    ? true
+                    : undefined,
             useTitlesAsName: settings.titleAsSchemaName,
             shouldUseIdiomaticRequestNames: settings.idiomaticRequestNames,
             shouldUseUndiscriminatedUnionsWithLiterals: settings.undiscriminatedUnionsWithLiterals,
-            asyncApiNaming: settings.asyncApiMessageNaming,
-            errorResponses:
-                settings.errorResponses == null
-                    ? undefined
-                    : {
-                          schema:
-                              typeof settings.errorResponses.schema === "string"
-                                  ? path.resolve(configDirectory, settings.errorResponses.schema)
-                                  : settings.errorResponses.schema,
-                          name: settings.errorResponses.name,
-                          "apply-to": settings.errorResponses.applyTo,
-                          ensure: settings.errorResponses.ensure?.map((entry) => ({
-                              "status-code": entry.statusCode,
-                              methods: entry.methods
-                          }))
-                      }
+            asyncApiNaming: settings.asyncApiMessageNaming
         }
     });
+}
+
+/**
+ * The `error-responses` shape of generators.yml: kebab-case keys, and a schema file path made absolute against the
+ * folder of the SDK Config, as the workspace loader does for generators.yml.
+ */
+function toErrorResponses(
+    errorResponses: NonNullable<SdkConfigV1SourceSpec["apiImportSettings"]>["errorResponses"],
+    configDirectory: string
+): generatorsYml.OpenApiErrorResponsesSchema | undefined {
+    if (errorResponses == null) {
+        return undefined;
+    }
+    return {
+        schema:
+            typeof errorResponses.schema === "string"
+                ? path.resolve(configDirectory, errorResponses.schema)
+                : errorResponses.schema,
+        ...(errorResponses.name == null ? {} : { name: errorResponses.name }),
+        ...(errorResponses.applyTo == null ? {} : { "apply-to": errorResponses.applyTo }),
+        ...(errorResponses.ensure == null
+            ? {}
+            : {
+                  ensure: errorResponses.ensure.map(({ statusCode, methods }) => ({
+                      "status-code": statusCode,
+                      ...(methods == null ? {} : { methods })
+                  }))
+              })
+    };
 }
 
 function isFromOpenAPIProtobufSpec(spec: Spec): spec is ProtobufSpec {

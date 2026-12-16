@@ -3758,6 +3758,9 @@
             "disable-analytics": {
               "type": "boolean"
             },
+            "wrap-api-reference-code": {
+              "type": "boolean"
+            },
             "require-analytics-consent": {
               "type": "boolean"
             },
