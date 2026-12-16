@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    `fern sdk migrate` now carries `api.settings.webhook-signature` over to `api.webhookSignature` in
+    the SDK Config instead of silently dropping it, so migrated SDKs keep their webhook
+    signature verification helper. Sub-fields SDK Config cannot represent are reported as warnings.
+  type: fix
