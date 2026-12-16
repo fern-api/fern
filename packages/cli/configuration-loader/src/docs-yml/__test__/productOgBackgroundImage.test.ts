@@ -1,17 +1,24 @@
 import { docsYml } from "@fern-api/configuration";
 import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { createMockTaskContext } from "@fern-api/task-context";
-import { mkdtemp, writeFile } from "fs/promises";
+import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join as pathJoin } from "path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { parseDocsConfiguration } from "../parseDocsConfiguration.js";
+
+const tempFolders: string[] = [];
+
+afterEach(async () => {
+    await Promise.all(tempFolders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })));
+});
 
 async function parseProducts(
     products: docsYml.RawSchemas.DocsConfiguration["products"]
 ): Promise<{ fernFolder: AbsoluteFilePath; products: docsYml.ProductInfo[] }> {
     const fernFolder = AbsoluteFilePath.of(await mkdtemp(pathJoin(tmpdir(), "fern-og-bg-")));
+    tempFolders.push(fernFolder);
     const productFile = "navigation:\n  - page: Intro\n    path: ./intro.mdx\n";
     await writeFile(join(fernFolder, RelativeFilePath.of("mcp.yml")), productFile);
     await writeFile(join(fernFolder, RelativeFilePath.of("sdks.yml")), productFile);
