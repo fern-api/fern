@@ -59,6 +59,13 @@ export interface ConvertOpenAPIOptions {
     useBytesForBinaryResponse: boolean;
 
     /**
+     * If true, appends `[]` to the wire key of multipart/form-data array properties
+     * that are explicitly exploded (`encoding.<property>.explode: true`), while keeping
+     * the unbracketed property name in generated SDKs and Docs.
+     */
+    explodeMultipartArraysWithBrackets: boolean;
+
+    /**
      * If true, the converter will respect forward compatible enums during generation.
      */
     respectForwardCompatibleEnums: boolean;
@@ -146,6 +153,7 @@ export const DEFAULT_CONVERT_OPENAPI_OPTIONS: ConvertOpenAPIOptions = {
     inlinePathParameters: true,
     respectOptionalRequestBody: false,
     useBytesForBinaryResponse: false,
+    explodeMultipartArraysWithBrackets: false,
     respectForwardCompatibleEnums: false,
     wrapReferencesToNullableInOptional: false,
     coerceOptionalSchemasToNullable: false,

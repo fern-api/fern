@@ -7,6 +7,7 @@ export interface HttpEndpoint extends FernIr.Declaration {
     name: FernIr.EndpointName;
     displayName: string | undefined;
     subtitle: string | undefined;
+    deprecation: FernIr.Deprecation | undefined;
     method: FernIr.HttpMethod;
     headers: FernIr.HttpHeader[];
     /** Headers returned in the response */

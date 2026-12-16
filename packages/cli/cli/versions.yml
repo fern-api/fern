@@ -1,4 +1,158 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.252.2
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` now keeps a global header's wire name (`X-Twilio-Version`) and `client-default` instead of writing the SDK alias as the header name and dropping the default. It warns that the `name` alias cannot be represented in SDK Config. When appending a language to an SDK Config that an earlier CLI version wrote, the old alias-named headers are upgraded in place and a notice is shown.
+      type: fix
+  createdAt: "2026-12-16"
+  irVersion: 67
+- version: 5.252.1
+  changelogEntry:
+    - summary: |
+        Preserve Poetry packaging when migrating a Fern Python v5 generator from generators.yml to sdk-config.yml.
+      type: fix
+  createdAt: "2026-12-16"
+  irVersion: 67
+- version: 5.252.0
+  changelogEntry:
+    - summary: |
+        Add `settings.wrap-api-reference-code` to docs.yml. When enabled, code snippets and
+        examples in the API Reference and API Explorer wrap long lines at spaces instead of
+        scrolling horizontally, with wrapped lines indented under the start of their line.
+      type: feat
+  createdAt: "2026-12-15"
+  irVersion: 67
+- version: 5.251.0
+  changelogEntry:
+    - summary: |
+        The SDK Config `cli` target accepts the fields added in `@postman/sdk-config` 0.32.0 to 0.35.0 instead of
+        failing with `CLI_TARGET_UNKNOWN_FIELD`. The Docker, WinGet, rpm and apt channels of `output.distribution`,
+        the sdk-gen-only CLI settings, `errorResponses` and `client.preferExplicitAuth` are rejected for the `cli` target,
+        because its translation cannot honor them; webhook algorithm headers and the new SDK type names are ignored with a warning.
+      type: fix
+    - summary: |
+        SDK generation from an SDK Config honors the `errorResponses` import setting (root and per spec): it is written
+        as the `error-responses` setting of generators.yml, with a schema file path resolved against the SDK Config folder.
+      type: feat
+  createdAt: "2026-12-15"
+  irVersion: 67
+- version: 5.250.0
+  changelogEntry:
+    - summary: |
+        `fern docs preview list` now supports `--limit none` to paginate through and stream every
+        preview deployment, and `--limit <n>` to fetch more than 1,000 previews across multiple
+        pages (default remains 100). When more previews exist past the ones shown, the command
+        reports how many remain.
+      type: feat
+  createdAt: "2026-12-14"
+  irVersion: 67
+- version: 5.249.0
+  changelogEntry:
+    - summary: |
+        Enable API Playground by default for Kafka AsyncAPI channels now that the client-side Kafka Playground is supported.
+      type: feat
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.248.0
+  changelogEntry:
+    - summary: |
+        Support read-only (`viewer`) API keys in `fern org token`:
+        - Add `--role <admin|viewer>` to `fern org token create`.
+        - Allow `fern org token list` to authenticate with `FERN_TOKEN` (including `viewer` keys) and include a `Role` column in table, CSV, and JSON output.
+        - Validate `fern_scoped_` keys via Venus `/api-keys/metadata` so `FERN_TOKEN` verification works with scoped keys.
+      type: feat
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.247.3
+  changelogEntry:
+    - summary: |
+        Fall back to legacy Fiddle generation instead of failing when `whitelabel` is configured on a `generators.yml` target routed through `sdk-gen-api`.
+      type: fix
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.247.2
+  changelogEntry:
+    - summary: |
+        Propagate `protocol` from WebSocket/AsyncAPI channels onto `WebSocketNode` in `ApiReferenceNodeConverter` so Kafka topics render a `KAFKA` badge in the docs sidebar instead of `WSS`.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.247.1
+  changelogEntry:
+    - summary: |
+        Fix AsyncAPI type reference resolution when a spec uses a namespace (e.g., `namespace: events` alongside OpenAPI) and bump `@fern-api/fdr-sdk` so Kafka sidebar nodes propagate `protocol: "kafka"`.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.247.0
+  changelogEntry:
+    - summary: |
+        Add Kafka AsyncAPI 2.x and 3.0 protocol detection in asyncapi-to-ir and ir-to-fdr-converter: preserve kafka:// and kafka-secure:// broker URLs, preserve raw topic names, emit protocol="kafka" in FDR definitions, default API playground to false for Kafka channels, and fix multi-message AsyncAPI 3.0 operation naming.
+      type: feat
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.246.1
+  changelogEntry:
+    - summary: |
+        Only set `contentType` on OpenAPI v3 multipart body properties when `encoding.<property>.contentType` is explicitly declared, instead of falling back to the parent `multipart/form-data` media type.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.246.0
+  changelogEntry:
+    - summary: |
+        Add the opt-in `explode-multipart-arrays-with-brackets` OpenAPI setting. When enabled,
+        explicitly exploded multipart/form-data array properties (`encoding.<property>.explode: true`)
+        use `<property>[]` as the wire key while keeping `<property>` as the SDK and Docs display name.
+      type: feat
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.245.1
+  changelogEntry:
+    - summary: |
+        Fix `fern check` broken-links validation to accept `.md`/`.mdx` page twin URLs and section-scoped `llms.txt` URLs for valid docs slugs.
+      type: fix
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.245.0
+  changelogEntry:
+    - summary: |
+        Support the `x-fern-deprecation` OpenAPI extension on operations and webhooks. Its `announced` and
+        `sunset` dates and `successor` (`method`, `path`, `docsUrl`) are sent to the docs, so the endpoint's
+        Markdown page shows when it was deprecated, when it stops working, and what replaces it.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.244.1
+  changelogEntry:
+    - summary: |
+        `fern docs dev` now shows a header tab whose `tab-menu` has only external links, or a single variant, instead of dropping it from the header.
+      type: fix
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.244.0
+  changelogEntry:
+    - summary: |
+        Add the docs.yml `settings.explorer-proxy-hosts` list: extra hosts the API Explorer proxy may forward to, on top
+        of the hosts your API environments declare. Use it when readers type their own base URL, e.g. when an API
+        declares no servers.
+      type: feat
+    - summary: |
+        `fern docs dev` now serves the API Explorer proxy (`/__proxy/`, HTTP and WebSocket) itself, so "Try it" works in
+        local previews now that proxy.ferndocs.com only serves published docs sites. It only accepts requests from the
+        preview page.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.243.0
+  changelogEntry:
+    - summary: |
+        Add `settings.feedback.require-email` to `docs.yml`. When set to true, the "Was this page
+        helpful?" feedback form always shows an email field, and readers must enter a valid email
+        address before they can submit feedback. Defaults to false.
+      type: feat
+  createdAt: "2026-12-08"
+  irVersion: 67
 - version: 5.242.0
   changelogEntry:
     - summary: |

@@ -791,6 +791,7 @@ function projectFernApiImportSettings(
     // that field into both importer flags, so migration must emit both to preserve existing generation behavior.
     // There is no independently configurable discriminatedUnionV2 field in the generators.yml schema.
     const projected = {
+        filter: settings.filter,
         respectNullableSchemas: settings.respectNullableSchemas,
         titleAsSchemaName: settings.shouldUseTitleAsName,
         coerceEnumsToLiterals: settings.coerceEnumsToLiterals,
@@ -826,6 +827,7 @@ function projectRawApiImportSettings(
     // Keep this raw projection aligned with getAPIDefinitionSettings, which intentionally maps
     // prefer-undiscriminated-unions-with-literals to both importer flags.
     return {
+        ...(settings.filter == null ? {} : { filter: settings.filter }),
         ...(settings["respect-nullable-schemas"] == null
             ? {}
             : { respectNullableSchemas: settings["respect-nullable-schemas"] }),

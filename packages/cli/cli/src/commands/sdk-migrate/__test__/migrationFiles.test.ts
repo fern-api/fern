@@ -127,6 +127,76 @@ targets:
         expect((YAML.parse(merged) as { targets: unknown[] }).targets).toHaveLength(2);
     });
 
+    describe("headers written by an earlier CLI version", () => {
+        const twilioHeader = {
+            name: "X-Twilio-Version",
+            value: "2026-11-01.preview",
+            environmentVariable: "TWILIO_VERSION"
+        };
+        const migrated = (headers: Array<Record<string, string>>) => ({
+            diagnostics: [],
+            previousHeaderNames: { "X-Twilio-Version": "twilioVersion" },
+            sdkConfig: validateSdkConfigV1({
+                ...root,
+                api: { audiences: [], headers },
+                targets: [{ language: "python", output: { delivery: "zip" } }]
+            })
+        });
+        const existingWith = (headers: Array<Record<string, string>>) =>
+            YAML.stringify(
+                validateSdkConfigV1({
+                    ...root,
+                    api: { audiences: [], headers },
+                    targets: [{ language: "typescript", output: { delivery: "zip" } }]
+                })
+            );
+
+        it("upgrades the old alias-named projection of the same header and says so", () => {
+            const notices: string[] = [];
+            const merged = mergeSdkConfig({
+                existingContents: existingWith([{ name: "twilioVersion", environmentVariable: "TWILIO_VERSION" }]),
+                mapped: migrated([twilioHeader]),
+                outputPath: "/tmp/sdk-config.yml",
+                onNotice: (message) => notices.push(message)
+            });
+
+            expect(YAML.parse(merged)).toMatchObject({
+                api: { headers: [twilioHeader] },
+                targets: [{ language: "typescript" }, { language: "python" }]
+            });
+            expect(notices).toHaveLength(1);
+        });
+
+        it("still rejects a header that was edited by hand", () => {
+            expect(() =>
+                mergeSdkConfig({
+                    existingContents: existingWith([{ name: "X-Custom", environmentVariable: "TWILIO_VERSION" }]),
+                    mapped: migrated([twilioHeader]),
+                    outputPath: "/tmp/sdk-config.yml"
+                })
+            ).toThrow("api.headers");
+            expect(() =>
+                mergeSdkConfig({
+                    existingContents: existingWith([{ name: "twilioVersion", environmentVariable: "SOMETHING_ELSE" }]),
+                    mapped: migrated([twilioHeader]),
+                    outputPath: "/tmp/sdk-config.yml"
+                })
+            ).toThrow("api.headers");
+        });
+
+        it("does not report a notice when the headers already match", () => {
+            const notices: string[] = [];
+            mergeSdkConfig({
+                existingContents: existingWith([twilioHeader]),
+                mapped: migrated([twilioHeader]),
+                outputPath: "/tmp/sdk-config.yml",
+                onNotice: (message) => notices.push(message)
+            });
+
+            expect(notices).toEqual([]);
+        });
+    });
+
     it("preserves an existing placeholder SDK name from a previous CLI migration", () => {
         const existing = validateSdkConfigV1({
             ...root,

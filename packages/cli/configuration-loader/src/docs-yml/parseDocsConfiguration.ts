@@ -642,12 +642,15 @@ function convertSettingsConfig(
         searchText: settings.searchText ?? undefined,
         useJavascriptAsTypescript: settings.useJavascriptAsTypescript ?? false,
         disableExplorerProxy: settings.disableExplorerProxy ?? false,
+        explorerProxyHosts: settings.explorerProxyHosts,
         disableEnvironmentEditing: settings.disableEnvironmentEditing ?? false,
         disableAnalytics: settings.disableAnalytics ?? false,
         websocketOneofDisplay: settings.websocketOneofDisplay ?? undefined,
         embedding: settings.embedding,
         showHeadersInExamples: settings.showHeadersInExamples ?? false,
-        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false
+        wrapApiReferenceCode: settings.wrapApiReferenceCode ?? false,
+        requireAnalyticsConsent: settings.requireAnalyticsConsent ?? false,
+        feedback: settings.feedback != null ? { requireEmail: settings.feedback.requireEmail ?? false } : undefined
     };
 }
 

@@ -53,7 +53,7 @@ describe("SDK Config migration", () => {
                         urls: [{ name: "default", url: "https://api.example.com" }]
                     }
                 ],
-                headers: [{ name: "apiVersion", environmentVariable: "API_VERSION" }]
+                headers: [{ name: "X-API-Version", environmentVariable: "API_VERSION" }]
             },
             targets: [
                 {
@@ -257,7 +257,7 @@ describe("SDK Config migration", () => {
     });
 
     it("maps supported Python generator settings into SDK Config", () => {
-        const generator = createGenerator("fernapi/fern-python-sdk", "python", "4.3.10");
+        const generator = createGenerator("fernapi/fern-python-sdk", "python", "5.0.0");
         generator.config = {
             client: {
                 class_name: "BaseSdkClient",
@@ -285,6 +285,7 @@ describe("SDK Config migration", () => {
             naming: { clientName: "BaseSdkClient", exportedClientName: "SdkClient" }
         });
         expect(result.sdkConfig.targets[0]?.generation).toMatchObject({
+            packageManager: "poetry",
             client: { fileName: "base_client.py", exportedFileName: "client.py" },
             followRedirectsByDefault: true,
             defaultBytesStreamChunkSize: 1024,
@@ -294,6 +295,19 @@ describe("SDK Config migration", () => {
             streamAbstraction: true
         });
         expect(result.diagnostics).toEqual([]);
+    });
+
+    it("does not diagnose a floating legacy version when the migrated target is intentionally unpinned", () => {
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition: createDefinition() },
+            group: createGroup([createGenerator("fernapi/fern-python-sdk", "python", "latest")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.targets[0]).not.toHaveProperty("generatorVersion");
+        expect(result.diagnostics).not.toEqual(
+            expect.arrayContaining([expect.objectContaining({ code: "FERN_GENERATOR_VERSION_NOT_EXACT" })])
+        );
     });
 
     it("maps the Go generator packageLayout setting into SDK Config", () => {
@@ -448,9 +462,59 @@ describe("SDK Config migration", () => {
 
         expect(result.sdkConfig.api).toEqual({
             audiences: [],
-            headers: [{ name: "apiVersion", environmentVariable: "API_VERSION" }]
+            headers: [{ name: "X-API-Version", environmentVariable: "API_VERSION" }]
         });
         expect(result.diagnostics).toEqual([]);
+    });
+
+    it("keeps the wire header name and client-default, and warns that the name alias is dropped", () => {
+        const definition = createDefinition();
+        definition.rootApiFile.contents.headers = {
+            "X-Twilio-Version": {
+                type: "optional<string>",
+                name: "twilioVersion",
+                env: "TWILIO_VERSION",
+                "client-default": "2026-11-01.preview"
+            }
+        };
+
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition },
+            group: createGroup([createGenerator("fernapi/fern-typescript-sdk", "typescript", "4.0.0")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.api?.headers).toEqual([
+            { name: "X-Twilio-Version", value: "2026-11-01.preview", environmentVariable: "TWILIO_VERSION" }
+        ]);
+        expect(result.diagnostics).toEqual([
+            expect.objectContaining({
+                code: "FERN_HEADER_ALIAS_NOT_SUPPORTED",
+                severity: "warning",
+                path: ["api", "headers", "X-Twilio-Version", "name"]
+            })
+        ]);
+    });
+
+    it("warns when a header client-default cannot be written as a string value", () => {
+        const definition = createDefinition();
+        definition.rootApiFile.contents.headers = {
+            "X-Complex": { type: "optional<string>", "client-default": { nested: true } }
+        };
+
+        const result = mapFernGroupToSdkConfig({
+            fernWorkspace: { definition },
+            group: createGroup([createGenerator("fernapi/fern-typescript-sdk", "typescript", "4.0.0")]),
+            source: createSource()
+        });
+
+        expect(result.sdkConfig.api?.headers).toEqual([{ name: "X-Complex" }]);
+        expect(result.diagnostics).toEqual([
+            expect.objectContaining({
+                code: "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+                path: ["api", "headers", "X-Complex", "client-default"]
+            })
+        ]);
     });
 
     it("omits only global headers that are already represented by the source specification", () => {
@@ -478,7 +542,7 @@ describe("SDK Config migration", () => {
             }
         });
 
-        expect(result.sdkConfig.api?.headers).toEqual([{ name: "requestId" }]);
+        expect(result.sdkConfig.api?.headers).toEqual([{ name: "X-Request-ID" }]);
     });
 
     it("only identifies API fields as source-derived for OSS workspaces without Fern overrides", () => {
@@ -654,6 +718,7 @@ describe("SDK Config migration", () => {
             inferForwardCompatible: true,
             preserveOneOfInAllOf: true,
             anyOfSiblingPropertiesAsObject: true,
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             errorResponses: {
                 schema: "./problem.yml",
                 name: "ProblemDetails"
@@ -690,6 +755,7 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             titleAsSchemaName: false,
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
@@ -730,6 +796,7 @@ describe("SDK Config migration", () => {
                         "resolve-schema-collisions": true,
                         "type-dates-as-strings": true,
                         "respect-per-spec-base-path": false,
+                        filter: { endpoints: ["Sample::GET /payments"] },
                         "error-responses": {
                             schema: "./problem.yml"
                         }
@@ -747,6 +814,7 @@ describe("SDK Config migration", () => {
         }).filter(isResolvedMigrationFileSpec);
 
         expect(spec?.apiImportSettings).toEqual({
+            filter: { endpoints: ["Sample::GET /payments"] },
             respectReadonlySchemas: true,
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
@@ -1301,7 +1369,6 @@ function createDefinition(sourceDerivedGlobalHeaderNames: string[] = []): FernDe
                 environments: { Production: "https://api.example.com" },
                 headers: {
                     "X-API-Version": {
-                        name: "apiVersion",
                         type: "optional<string>",
                         env: "API_VERSION"
                     }

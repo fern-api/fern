@@ -66,6 +66,13 @@ export interface DocsSettingsConfig {
      */
     disableExplorerProxy?: boolean;
     /**
+     * Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.
+     * Use this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname
+     * (`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and
+     * wildcards on a public suffix (`*.co.uk`) are ignored.
+     */
+    explorerProxyHosts?: string[];
+    /**
      * If set to true, the base URL (environment) shown in the endpoint header on API reference
      * docs pages will no longer be editable. Users will still be able to switch between configured
      * environments via the dropdown, but will not be able to double-click and type in a custom
@@ -112,6 +119,13 @@ export interface DocsSettingsConfig {
      */
     showHeadersInExamples?: boolean;
     /**
+     * If set to true, code snippets and examples in the API Reference and API Explorer wrap long lines
+     * at spaces instead of scrolling horizontally. Wrapped lines stay indented under the start of their line.
+     *
+     * @default: false
+     */
+    wrapApiReferenceCode?: boolean;
+    /**
      * If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:
      * no script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent
      * manager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching
@@ -120,4 +134,6 @@ export interface DocsSettingsConfig {
      * @default: false
      */
     requireAnalyticsConsent?: boolean;
+    /** Configures the "Was this page helpful?" feedback form at the bottom of each page. */
+    feedback?: FernDocsConfig.FeedbackSettingsConfig;
 }

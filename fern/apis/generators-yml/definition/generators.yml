@@ -550,6 +550,13 @@ types:
       default-form-parameter-encoding:
         type: optional<FormParameterEncoding>
         docs: The default encoding of form parameters. Defaults to JSON.
+      explode-multipart-arrays-with-brackets:
+        type: optional<boolean>
+        docs: |
+          When true, appends `[]` to the wire key of multipart/form-data array properties
+          that are explicitly exploded (`encoding.<property>.explode: true`), while keeping
+          the unbracketed property name in generated SDKs and Docs. Defaults to false.
+        default: false
       filter:
         type: optional<OpenAPIFilterSchema>
         docs: Filter to apply to the OpenAPI specification.

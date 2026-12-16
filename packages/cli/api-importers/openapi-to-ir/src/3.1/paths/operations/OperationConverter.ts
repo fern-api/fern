@@ -255,6 +255,7 @@ export class OperationConverter extends AbstractOperationConverter {
         const baseEndpoint: OperationConverter.BaseEndpoint = {
             displayName: this.operation.summary,
             subtitle: this.subtitle,
+            deprecation: this.convertDeprecation(),
             method: httpMethod,
             baseUrl,
             v2BaseUrls,

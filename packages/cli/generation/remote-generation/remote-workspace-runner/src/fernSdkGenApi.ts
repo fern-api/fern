@@ -1044,6 +1044,9 @@ export function supportsAutoVersion(requestedOutput: FernSdkGenApiRequestedOutpu
     return requestedOutput?.type === "github";
 }
 
+export const WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON =
+    "whitelabel generation has not yet moved from Fiddle to the shared pipeline";
+
 /** The reason that isEligibleForFernSdkGenApi rejected a candidate. */
 export function describeFernSdkGenApiIneligibility({
     candidate,
@@ -1056,7 +1059,7 @@ export function describeFernSdkGenApiIneligibility({
 }): string {
     const { generatorInvocation, sdkVersion, specsTarGzBuffer, whitelabel } = candidate;
     if (whitelabel != null) {
-        return "whitelabel generation has not yet moved from Fiddle to the shared pipeline";
+        return WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON;
     }
     if (sdkVersion != null && isAutoVersion(sdkVersion) && !supportsAutoVersion(candidate.requestedOutput)) {
         if (!isSdkConfigTarget) {

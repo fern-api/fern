@@ -51,10 +51,13 @@ export interface ParsedPageActionsConfig {
 interface ParsedDocsSettingsConfig extends Omit<CjsFdrSdk.docs.v1.commons.DocsSettingsConfig, "language" | "search"> {
     language: string | undefined;
     disableEnvironmentEditing: boolean | undefined;
+    explorerProxyHosts: string[] | undefined;
     websocketOneofDisplay: "flat" | "grouped" | undefined;
     embedding: EmbeddingConfig | undefined;
     showHeadersInExamples: boolean | undefined;
+    wrapApiReferenceCode: boolean | undefined;
     requireAnalyticsConsent: boolean | undefined;
+    feedback: { requireEmail: boolean } | undefined;
     search:
         | {
               prioritizeCurrentProduct: boolean | undefined;

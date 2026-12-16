@@ -46,6 +46,7 @@ types:
       name: EndpointName
       displayName: optional<string>
       subtitle: optional<string>
+      deprecation: optional<commons.Deprecation>
       method: HttpMethod
       headers: list<HttpHeader>
       responseHeaders:

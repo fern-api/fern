@@ -561,6 +561,7 @@
     "Document Management": [
       {
         "availability": undefined,
+        "deprecation": undefined,
         "displayName": "Document uploaded webhook",
         "docs": "Webhook with multipart form data including file uploads",
         "examples": [],
@@ -572,7 +573,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Unique event identifier",
               "name": "eventId",
@@ -608,7 +609,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Type of the event",
               "name": "eventType",
@@ -664,7 +665,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "JSON-encoded metadata about the document",
               "name": "metadata",
@@ -708,7 +709,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "User ID who uploaded the document",
               "name": "uploadedBy",
@@ -744,7 +745,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Tags associated with the document",
               "name": "tags",
@@ -800,7 +801,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "When the upload occurred",
               "name": "timestamp",
@@ -829,7 +830,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": false,
               "docs": "Whether the document is private",
               "name": "isPrivate",

@@ -34,6 +34,7 @@ const SETTINGS_KEY_MAP: Record<string, string> = {
     "respect-optional-request-body": "respectOptionalRequestBody",
     "use-bytes-for-binary-response": "useBytesForBinaryResponse",
     "default-form-parameter-encoding": "defaultFormParameterEncoding",
+    "explode-multipart-arrays-with-brackets": "explodeMultipartArraysWithBrackets",
     "example-generation": "exampleGeneration",
     "additional-properties-defaults-to": "additionalPropertiesDefaultsTo",
     "type-dates-as-strings": "typeDatesAsStrings",

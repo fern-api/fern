@@ -194,6 +194,7 @@ export class LegacyApiSpecAdapter {
             respectOptionalRequestBody: settings.respectOptionalRequestBody,
             useBytesForBinaryResponse: settings.useBytesForBinaryResponse,
             defaultFormParameterEncoding: settings.defaultFormParameterEncoding,
+            explodeMultipartArraysWithBrackets: settings.explodeMultipartArraysWithBrackets,
             filter: settings.filter,
             exampleGeneration: this.adaptExampleGeneration(settings.exampleGeneration),
             additionalPropertiesDefaultsTo: settings.additionalPropertiesDefaultsTo,

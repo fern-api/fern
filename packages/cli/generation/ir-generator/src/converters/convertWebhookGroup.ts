@@ -69,6 +69,7 @@ export function convertWebhookGroup({
             id: IdGenerator.generateWebhookId(file.fernFilepath, webhookId),
             availability: convertAvailability(webhook.availability),
             displayName: webhook["display-name"],
+            deprecation: undefined,
             docs: webhook.docs,
             method: webhook.method,
             name: file.casingsGenerator.generateName(webhookId),

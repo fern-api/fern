@@ -13,6 +13,7 @@ export declare namespace CreateTokenCommand {
     export interface Args extends GlobalArgs {
         org: string;
         description?: string;
+        role?: "admin" | "viewer";
         json: boolean;
     }
 }
@@ -49,19 +50,31 @@ export class CreateTokenCommand {
             operation: () =>
                 venus.apiKeys.create({
                     organizationId: args.org,
-                    description
+                    description,
+                    ...(args.role != null ? { role: args.role } : {})
                 })
         });
 
         if (response.ok) {
             if (args.json) {
                 context.stdout.info(
-                    JSON.stringify({ tokenId: response.body.tokenId, token: response.body.token }, null, 2)
+                    JSON.stringify(
+                        {
+                            tokenId: response.body.tokenId,
+                            token: response.body.token,
+                            ...(args.role != null ? { role: args.role } : {})
+                        },
+                        null,
+                        2
+                    )
                 );
             } else {
                 context.stderr.info(`${Icons.success} Token created successfully`);
                 context.stderr.info("");
                 context.stderr.info(`  Token ID: ${response.body.tokenId}`);
+                if (args.role != null) {
+                    context.stderr.info(`  Role: ${args.role}`);
+                }
                 context.stderr.info("  Save this token now. You won't be able to see it again.");
                 context.stderr.info("");
                 context.stdout.info(response.body.token);
@@ -104,6 +117,11 @@ export function addCreateTokenCommand(cli: Argv<GlobalArgs>): void {
                     type: "string",
                     description: "Description for the token"
                 })
+                .option("role", {
+                    type: "string",
+                    choices: ["admin", "viewer"] as const,
+                    description: "Role for the token (admin or viewer; defaults to admin)"
+                })
                 .option("json", {
                     type: "boolean",
                     default: false,
@@ -111,5 +129,6 @@ export function addCreateTokenCommand(cli: Argv<GlobalArgs>): void {
                 })
                 .example("$0 org token create acme", "# Create a token for the 'acme' organization")
                 .example('$0 org token create acme --description "CI token"', "# Create a token with a description")
+                .example("$0 org token create acme --role viewer", "# Create a read-only viewer token")
     );
 }

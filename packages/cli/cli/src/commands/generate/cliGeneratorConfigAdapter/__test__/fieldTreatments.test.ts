@@ -77,6 +77,16 @@ describe("local overrides", () => {
         ["target.generatorVersion", "Map"],
         ["target.sdkVersion", "Ignore"],
         ["target.apiName", "Ignore"],
+        ["output.distribution.docker.image", "Reject"],
+        ["output.distribution.winget.identifier", "Reject"],
+        ["output.distribution.rpm.gpgKeySecretName", "Reject"],
+        ["output.distribution.apt.repository", "Reject"],
+        ["source.apiImportSettings.errorResponses.name", "Reject"],
+        ["client.preferExplicitAuth", "Reject"],
+        ["generation.language.cli.bodyFlags", "Reject"],
+        ["generation.language.cli.profiles.listStyle", "Reject"],
+        ["api.webhookSignature.algorithmHeader.header", "Warn"],
+        ["generation.naming.versionTypeName", "Warn"],
         ["output.publish.registry", "Map"],
         ["output.publish.trustedPublishing", "Map"],
         ["output.publish.tokenEnvironmentVariable", "Map"],
@@ -175,6 +185,42 @@ describe("walker", () => {
             ["source.specs[].namespace", "source.specs[0].namespace"],
             ["source.specs[].namespace", "source.specs[1].namespace"]
         ]);
+    });
+
+    it.each([
+        [
+            "an empty error body schema at the root",
+            {
+                source: {
+                    specs: [{ specType: "openapi", specUrl: "./openapi.yml", id: "main" }],
+                    apiImportSettings: { errorResponses: { schema: {} } }
+                }
+            },
+            "error CLI_TARGET_UNSUPPORTED_FIELD source.apiImportSettings.errorResponses.schema"
+        ],
+        [
+            "an empty error body schema on a spec",
+            {
+                source: {
+                    specs: [
+                        {
+                            specType: "openapi",
+                            specUrl: "./openapi.yml",
+                            id: "main",
+                            apiImportSettings: { errorResponses: { schema: {} } }
+                        }
+                    ]
+                }
+            },
+            "error CLI_TARGET_UNSUPPORTED_FIELD source.specs[0].apiImportSettings.errorResponses.schema"
+        ],
+        [
+            "an empty credentialHints block",
+            { generation: { language: { cli: { errors: { credentialHints: {} } } } } },
+            "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.errors.credentialHints"
+        ]
+    ])("rejects %s, although it has no field of its own", (_name, overrides, expected) => {
+        expect(codes(classifyFields(cliIr(overrides), RULE_PATHS))).toEqual([expected]);
     });
 
     it("returns an error for an unknown non-default field", () => {

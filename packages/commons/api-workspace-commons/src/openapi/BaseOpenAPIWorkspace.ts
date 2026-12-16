@@ -19,6 +19,7 @@ export declare namespace BaseOpenAPIWorkspace {
         coerceEnumsToLiterals: boolean | undefined;
         exampleGeneration: generatorsYml.OpenApiExampleGenerationSchema | undefined;
         useBytesForBinaryResponse: boolean | undefined;
+        explodeMultipartArraysWithBrackets?: boolean | undefined;
         respectForwardCompatibleEnums: boolean | undefined;
         respectOptionalRequestBody: boolean | undefined;
         inlineAllOfSchemas: boolean | undefined;
@@ -48,6 +49,7 @@ export abstract class BaseOpenAPIWorkspace extends AbstractAPIWorkspace<BaseOpen
     public readonly coerceEnumsToLiterals: boolean | undefined;
     public readonly exampleGeneration: generatorsYml.OpenApiExampleGenerationSchema | undefined;
     public readonly useBytesForBinaryResponse: boolean | undefined;
+    public readonly explodeMultipartArraysWithBrackets: boolean | undefined;
     public readonly respectForwardCompatibleEnums: boolean | undefined;
     public readonly respectOptionalRequestBody: boolean | undefined;
     public readonly inlineAllOfSchemas: boolean | undefined;
@@ -75,6 +77,7 @@ export abstract class BaseOpenAPIWorkspace extends AbstractAPIWorkspace<BaseOpen
         this.coerceEnumsToLiterals = args.coerceEnumsToLiterals;
         this.exampleGeneration = args.exampleGeneration;
         this.useBytesForBinaryResponse = args.useBytesForBinaryResponse;
+        this.explodeMultipartArraysWithBrackets = args.explodeMultipartArraysWithBrackets;
         this.respectForwardCompatibleEnums = args.respectForwardCompatibleEnums;
         this.respectOptionalRequestBody = args.respectOptionalRequestBody;
         this.inlineAllOfSchemas = args.inlineAllOfSchemas;
@@ -149,6 +152,7 @@ export abstract class BaseOpenAPIWorkspaceSync extends AbstractAPIWorkspaceSync<
     public onlyIncludeReferencedSchemas: boolean | undefined;
     public respectReadonlySchemas: boolean | undefined;
     public useBytesForBinaryResponse: boolean | undefined;
+    public explodeMultipartArraysWithBrackets: boolean | undefined;
     public respectForwardCompatibleEnums: boolean | undefined;
     public respectOptionalRequestBody: boolean | undefined;
     public resolveAliases: generatorsYml.ResolveAliases | undefined;
@@ -169,6 +173,7 @@ export abstract class BaseOpenAPIWorkspaceSync extends AbstractAPIWorkspaceSync<
         this.onlyIncludeReferencedSchemas = args.onlyIncludeReferencedSchemas;
         this.respectReadonlySchemas = args.respectReadonlySchemas;
         this.useBytesForBinaryResponse = args.useBytesForBinaryResponse;
+        this.explodeMultipartArraysWithBrackets = args.explodeMultipartArraysWithBrackets;
         this.respectForwardCompatibleEnums = args.respectForwardCompatibleEnums;
         this.respectOptionalRequestBody = args.respectOptionalRequestBody;
         this.resolveAliases = args.resolveAliases;

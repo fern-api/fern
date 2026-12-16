@@ -279,6 +279,7 @@
                     "name": "getExample",
                     "displayName": "Get Example",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

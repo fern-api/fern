@@ -550,6 +550,7 @@
                     "name": "getToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -991,6 +992,7 @@
                     "name": "getWithBearer",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1295,6 +1297,7 @@
                     "name": "getWithApiKey",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1599,6 +1602,7 @@
                     "name": "getWithOAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1905,6 +1909,7 @@
                     "name": "getWithBasic",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2209,6 +2214,7 @@
                     "name": "getWithInferredAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2513,6 +2519,7 @@
                     "name": "getWithAnyAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2831,6 +2838,7 @@
                     "name": "getWithAllAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

@@ -399,6 +399,10 @@ export const SearchSettingsConfig = z.object({
     "popular-searches": z.boolean().optional()
 });
 
+export const FeedbackSettingsConfig = z.object({
+    "require-email": z.boolean().optional()
+});
+
 export const DocsSettingsConfig = z.object({
     "search-text": z.string().optional(),
     "disable-search": z.boolean().optional(),
@@ -409,8 +413,11 @@ export const DocsSettingsConfig = z.object({
     "hide-404-page": z.boolean().optional(),
     "use-javascript-as-typescript": z.boolean().optional(),
     "disable-explorer-proxy": z.boolean().optional(),
+    "explorer-proxy-hosts": z.array(z.string()).optional(),
     "disable-analytics": z.boolean().optional(),
+    "wrap-api-reference-code": z.boolean().optional(),
     "require-analytics-consent": z.boolean().optional(),
+    feedback: FeedbackSettingsConfig.optional(),
     language: Language.optional(),
     "folder-title-source": TitleSource.optional(),
     "substitute-env-vars": z.boolean().optional(),
@@ -950,6 +957,7 @@ export const ApiSpecImportSettings = z.object({
     "infer-forward-compatible": z.boolean().optional(),
     "preserve-one-of-in-all-of": z.boolean().optional(),
     "any-of-sibling-properties-as-object": z.boolean().optional(),
+    "explode-multipart-arrays-with-brackets": z.boolean().optional(),
     "error-responses": ApiSpecErrorResponses.optional()
 });
 

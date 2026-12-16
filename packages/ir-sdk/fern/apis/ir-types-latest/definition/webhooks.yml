@@ -13,6 +13,7 @@ types:
       id: commons.WebhookId
       name: WebhookName
       displayName: optional<string>
+      deprecation: optional<commons.Deprecation>
       method: WebhookHttpMethod
       headers: list<http.HttpHeader>
       payload: WebhookPayload

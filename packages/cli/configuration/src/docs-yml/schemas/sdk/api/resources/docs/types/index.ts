@@ -64,6 +64,7 @@ export * from "./ExternalSitemap.js";
 export * from "./ExternalSitemapConfig.js";
 export * from "./FeatureFlag.js";
 export * from "./FeatureFlagConfiguration.js";
+export * from "./FeedbackSettingsConfig.js";
 export * from "./FolderConfiguration.js";
 export * from "./FontConfig.js";
 export * from "./FontConfigPath.js";

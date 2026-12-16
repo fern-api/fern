@@ -152,6 +152,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Example endpoint using oneOf with discriminator",
           "docs": "Demonstrates oneOf with discriminator mapping.",
           "errors": [

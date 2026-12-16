@@ -2586,6 +2586,16 @@
             }
           ]
         },
+        "explode-multipart-arrays-with-brackets": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "error-responses": {
           "oneOf": [
             {
@@ -7580,6 +7590,23 @@
       ],
       "additionalProperties": false
     },
+    "docs.FeedbackSettingsConfig": {
+      "type": "object",
+      "properties": {
+        "require-email": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, the feedback form at the bottom of each page always shows an email field,\nand readers must enter a valid email address before they can submit feedback.\n\n@default: false"
+        }
+      },
+      "additionalProperties": false
+    },
     "docs.DocsSettingsConfig": {
       "type": "object",
       "properties": {
@@ -7682,6 +7709,20 @@
           ],
           "description": "If set to true, the API Explorer will bypass the proxy when sending requests directly to your API.\n\nWhen this feature is enabled, your API must have Cross-Origin Resource Sharing (CORS) enabled to allow requests from the documentation domain.\n\n@default: false"
         },
+        "explorer-proxy-hosts": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.\nUse this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname\n(`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and\nwildcards on a public suffix (`*.co.uk`) are ignored."
+        },
         "disable-environment-editing": {
           "oneOf": [
             {
@@ -7768,6 +7809,17 @@
           ],
           "description": "If set to true, response examples in the API Reference include a raw HTTP block\nshowing the response status line and response headers alongside the body.\n\n@default: false"
         },
+        "wrap-api-reference-code": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "If set to true, code snippets and examples in the API Reference and API Explorer wrap long lines\nat spaces instead of scrolling horizontally. Wrapped lines stay indented under the start of their line.\n\n@default: false"
+        },
         "require-analytics-consent": {
           "oneOf": [
             {
@@ -7778,6 +7830,17 @@
             }
           ],
           "description": "If set to true, Fern's built-in docs analytics (PostHog) stays off until visitor consent is given:\nno script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent\nmanager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching\n`new Event(\"fern-analytics-consent\")` on `window`.\n\n@default: false"
+        },
+        "feedback": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/docs.FeedbackSettingsConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Configures the \"Was this page helpful?\" feedback form at the bottom of each page."
         }
       },
       "additionalProperties": false
