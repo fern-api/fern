@@ -48,6 +48,20 @@ export function mergeSdkConfig({
             `Updated api.headers in ${outputPath}: an earlier CLI version wrote the SDK alias as the header name and dropped its client-default. api.headers is shared by every target in the file.`
         );
     }
+    const migratedWebhookSignature = mapped.sdkConfig.api?.webhookSignature;
+    if (existing.api?.webhookSignature == null && migratedWebhookSignature != null) {
+        // An earlier CLI version dropped `webhook-signature`. Restoring it fills a gap rather than overriding a
+        // value; a different scheme already in the file is still reported by the conflict check below.
+        document.setIn(["api", "webhookSignature"], document.createNode(migratedWebhookSignature));
+        try {
+            existing = validateSdkConfigV1(document.toJS());
+        } catch (error) {
+            throw configError(`Existing SDK Config at ${outputPath} is invalid: ${errorMessageOrString(error)}`);
+        }
+        onNotice?.(
+            `Added api.webhookSignature to ${outputPath}: an earlier CLI version dropped the legacy webhook-signature setting. api.webhookSignature is shared by every target in the file.`
+        );
+    }
     const existingRoot = withoutTargets(existing);
     const migratedRoot = withoutTargets(
         existing.sdkName === legacyPlaceholderSdkName

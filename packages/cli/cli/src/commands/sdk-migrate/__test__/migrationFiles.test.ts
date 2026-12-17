@@ -197,6 +197,64 @@ targets:
         });
     });
 
+    describe("webhook signature dropped by an earlier CLI version", () => {
+        const hmac = { type: "hmac" as const, header: "X-Twilio-Signature", algorithm: "sha1" as const };
+        const migrated = (webhookSignature: Record<string, unknown>) => ({
+            diagnostics: [],
+            sdkConfig: validateSdkConfigV1({
+                ...root,
+                api: { audiences: [], webhookSignature },
+                targets: [{ language: "python", output: { delivery: "zip" } }]
+            })
+        });
+        const existingWith = (webhookSignature?: Record<string, unknown>) =>
+            YAML.stringify(
+                validateSdkConfigV1({
+                    ...root,
+                    api: { audiences: [], ...(webhookSignature == null ? {} : { webhookSignature }) },
+                    targets: [{ language: "typescript", output: { delivery: "zip" } }]
+                })
+            );
+
+        it("restores the missing scheme, keeps both targets and says so", () => {
+            const notices: string[] = [];
+            const merged = mergeSdkConfig({
+                existingContents: existingWith(),
+                mapped: migrated(hmac),
+                outputPath: "/tmp/sdk-config.yml",
+                onNotice: (message) => notices.push(message)
+            });
+
+            expect(YAML.parse(merged)).toMatchObject({
+                api: { webhookSignature: hmac },
+                targets: [{ language: "typescript" }, { language: "python" }]
+            });
+            expect(notices).toHaveLength(1);
+        });
+
+        it("still rejects a different scheme already in the file", () => {
+            expect(() =>
+                mergeSdkConfig({
+                    existingContents: existingWith({ ...hmac, header: "X-Other-Signature" }),
+                    mapped: migrated(hmac),
+                    outputPath: "/tmp/sdk-config.yml"
+                })
+            ).toThrow("api.webhookSignature");
+        });
+
+        it("does not report a notice when the scheme already matches", () => {
+            const notices: string[] = [];
+            mergeSdkConfig({
+                existingContents: existingWith(hmac),
+                mapped: migrated(hmac),
+                outputPath: "/tmp/sdk-config.yml",
+                onNotice: (message) => notices.push(message)
+            });
+
+            expect(notices).toEqual([]);
+        });
+    });
+
     it("preserves an existing placeholder SDK name from a previous CLI migration", () => {
         const existing = validateSdkConfigV1({
             ...root,

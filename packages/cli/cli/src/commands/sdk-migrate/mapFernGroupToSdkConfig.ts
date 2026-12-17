@@ -386,8 +386,12 @@ function mapEnvironmentUrls(
 function normalizeGeneratorForMapping(generator: generatorsYml.GeneratorInvocation): FernResolvedGeneratorInput {
     const omitSynthesizedDownloadSnippets = generator.raw != null && !generator.raw.snippets?.path;
     const outputMode = normalizeResolvedOutput(generator.outputMode);
+    // Fern resolves `api.settings.webhook-signature` onto the invocation as `webhookSignatureConfig`; the SDK Config
+    // mapper reads it as `webhookSignature`.
+    const { webhookSignatureConfig, ...rest } = generator;
     return {
-        ...generator,
+        ...rest,
+        ...(webhookSignatureConfig == null ? {} : { webhookSignature: webhookSignatureConfig }),
         outputMode: omitSynthesizedDownloadSnippets ? omitDownloadSnippetsFromDownloadFiles(outputMode) : outputMode
     };
 }
