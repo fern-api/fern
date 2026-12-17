@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.252.4
+  changelogEntry:
+    - summary: |
+        Preserve OAuth client-credentials schemes during `fern sdk migrate` when their token endpoint uses a URL that varies by environment.
+      type: fix
+  createdAt: "2026-12-17"
+  irVersion: 67
 - version: 5.252.3
   changelogEntry:
     - summary: |
