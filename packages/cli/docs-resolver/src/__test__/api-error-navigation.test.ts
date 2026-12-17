@@ -5,8 +5,10 @@ import { AbsoluteFilePath, resolve } from "@fern-api/fs-utils";
 import { generateIntermediateRepresentation } from "@fern-api/ir-generator";
 import { createMockTaskContext } from "@fern-api/task-context";
 import { loadAPIWorkspace, loadDocsWorkspace } from "@fern-api/workspace-loader";
+import { vi } from "vitest";
 
 import { ApiReferenceNodeConverter, type ErrorPageRedirect } from "../ApiReferenceNodeConverter.js";
+import { DocsDefinitionResolver } from "../DocsDefinitionResolver.js";
 import { NodeIdGenerator } from "../NodeIdGenerator.js";
 import { convertIrToApiDefinition } from "../utils/convertIrToApiDefinition.js";
 
@@ -16,10 +18,19 @@ const apiDefinitionId = "550e8400-e29b-41d4-a716-446655440000";
 
 const FIXTURE = "fixtures/api-error-navigation/fern";
 
-async function convertFixture({ errorPages = true }: { errorPages?: boolean } = {}): Promise<{
+async function convertFixture({
+    errorPages = true,
+    occupiedSlugs = [],
+    configureEndpoints
+}: {
+    errorPages?: boolean;
+    occupiedSlugs?: string[];
+    configureEndpoints?: (node: FernNavigation.V1.ApiReferenceNode) => void;
+} = {}): Promise<{
     node: FernNavigation.V1.ApiReferenceNode;
     apiDefinition: FdrAPI.api.v1.read.ApiDefinition;
     redirects: ErrorPageRedirect[];
+    warnings: string[];
 }> {
     const fernDirectory = resolve(AbsoluteFilePath.of(__dirname), FIXTURE);
 
@@ -89,7 +100,37 @@ async function convertFixture({ errorPages = true }: { errorPages?: boolean } = 
         undefined
     );
     const node = converter.get();
-    return { node, apiDefinition, redirects: converter.getErrorPageRedirects(node) };
+    configureEndpoints?.(node);
+    const root = {
+        type: "root",
+        slug: "base/path",
+        child: {
+            type: "unversioned",
+            child: {
+                type: "sidebarRoot",
+                children: [node, ...occupiedSlugs.map((slug) => ({ type: "page", slug, title: "Authored page" }))]
+            }
+        }
+    };
+    const resolver = Object.create(DocsDefinitionResolver.prototype) as DocsDefinitionResolver;
+    const warn = vi.fn<(message: string) => void>();
+    Reflect.set(resolver, "taskContext", { logger: { warn } });
+    Reflect.set(resolver, "pendingApiRegistrations", [{ apiReferenceNode: node, converter }]);
+    Reflect.set(resolver, "errorPageRedirects", []);
+    Reflect.get(resolver, "addApiErrorPages").call(resolver, root);
+    const redirects = Reflect.get(resolver, "withErrorPageRedirects").call(resolver, [], root) as ErrorPageRedirect[];
+    return { node, apiDefinition, redirects, warnings: warn.mock.calls.map(([message]) => message) };
+}
+
+function forEachEndpoint(
+    node: FernNavigation.V1.ApiReferenceNode,
+    configure: (endpoint: FernNavigation.V1.EndpointNode) => void
+): void {
+    FernNavigation.V1.traverseDF(node, (child) => {
+        if (child.type === "endpoint") {
+            configure(child);
+        }
+    });
 }
 
 type ApiErrorChild = Extract<FernNavigation.V1.ApiPackageChild, { type: "apiError" }>;
@@ -133,6 +174,81 @@ describe("API error navigation (`error-pages: true`)", () => {
     it("adds no redirects when the flag is on", async () => {
         const { redirects } = await convertFixture();
         expect(redirects).toEqual([]);
+    });
+
+    it("skips a conflicting authored Errors section anywhere in the root", async () => {
+        const slug = "base/path/api-reference/errors";
+        const { node, warnings } = await convertFixture({ occupiedSlugs: [slug] });
+        expect(errorsSection(node)).toBeUndefined();
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(slug);
+    });
+
+    it.each([true, false])("preserves an authored sibling error URL with error-pages: %s", async (errorPages) => {
+        const slug = "base/path/api-reference/errors/not-found-error";
+        const { node, redirects, warnings } = await convertFixture({ errorPages, occupiedSlugs: [slug] });
+        const generated = errorPages
+            ? apiErrorChildren(errorsSection(node)).map((child) => `/${child.slug}`)
+            : redirects.map(({ source }) => source);
+        expect(generated).toEqual([
+            "/base/path/api-reference/errors/gone-error",
+            "/base/path/api-reference/errors/too-many-requests-error"
+        ]);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(slug);
+    });
+
+    it("does not publish errors from omitted, hidden or more restricted endpoint pages", async () => {
+        const { node } = await convertFixture({
+            configureEndpoints: (reference) => {
+                forEachEndpoint(reference, (endpoint) => {
+                    if (endpoint.endpointId.endsWith("getPlant")) {
+                        endpoint.viewers = [FernNavigation.RoleId("staff")];
+                    } else if (endpoint.endpointId.endsWith("deletePlant")) {
+                        endpoint.hidden = true;
+                    }
+                });
+            }
+        });
+        expect(errorsSection(node)).toBeUndefined();
+
+        const { node: withoutEndpoints } = await convertFixture({
+            configureEndpoints: (reference) => {
+                reference.children = [];
+            }
+        });
+        expect(errorsSection(withoutEndpoints)).toBeUndefined();
+    });
+
+    it.each([
+        "viewers",
+        "featureFlags"
+    ] as const)("redirects to an ungated endpoint or the API home when the first endpoint has %s", async (gate) => {
+        const { node, redirects } = await convertFixture({
+            errorPages: false,
+            configureEndpoints: (reference) => {
+                forEachEndpoint(reference, (endpoint) => {
+                    if (endpoint.endpointId.endsWith("getPlant")) {
+                        if (gate === "viewers") {
+                            endpoint.viewers = [FernNavigation.RoleId("staff")];
+                        } else {
+                            endpoint.featureFlags = [{ flag: "beta", match: true, fallbackValue: false }];
+                        }
+                    }
+                });
+            }
+        });
+        let deleteSlug: string | undefined;
+        forEachEndpoint(node, (endpoint) => {
+            if (endpoint.endpointId.endsWith("deletePlant")) {
+                deleteSlug = endpoint.slug;
+            }
+        });
+        expect(redirects).toEqual([
+            { source: `/${node.slug}/errors/not-found-error`, destination: `/${deleteSlug}`, permanent: false },
+            { source: `/${node.slug}/errors/gone-error`, destination: `/${deleteSlug}`, permanent: false },
+            { source: `/${node.slug}/errors/too-many-requests-error`, destination: `/${node.slug}`, permanent: false }
+        ]);
     });
 
     it("redirects each error page URL to the first endpoint returning it when the flag is off", async () => {

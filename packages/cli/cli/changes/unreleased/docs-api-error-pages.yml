@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
 
 - summary: |
-    Add `error-pages: true` to the `api` navigation item in `docs.yml`. When set, every error the API
-    declares gets its own page at `<api>/errors/<error-name>` (for example
+    Add `error-pages: true` to the `api` navigation item in `docs.yml`. When set, errors declared by
+    endpoints available to the API reference's readers get their own pages at `<api>/errors/<error-name>` (for example
     `/api-reference/errors/not-found-error`), listing the error's status code, description, body
     fields, an example and the endpoints that return it. The pages are hidden from the sidebar and are
     included in search and `llms.txt`. A name declared with more than one status code gets the status
-    code appended to its URL. Off by default. When the setting is off, each error's URL redirects
-    (307) to the first endpoint page that returns the error, so links to error pages from an earlier
-    publish keep working.
+    code appended to its URL. Adding a second status to a name, or removing it so only one remains,
+    changes the URL of the existing error page. Off by default. When the setting is off, each error's
+    URL redirects (307) to the first ungated endpoint page that returns the error, or to the API
+    reference home if there is no ungated endpoint.
   type: feat

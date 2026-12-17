@@ -582,6 +582,7 @@ export class DocsDefinitionResolver {
         showScopes?: boolean;
         tempApiDefinitionId: string;
         apiReferenceNode: FernNavigation.V1.ApiReferenceNode;
+        converter: ApiReferenceNodeConverter;
         /**
          * Translated IRs (one per non-default locale that has a translated spec
          * under `translations/<locale>/apis/<apiName>/`). Resolved into
@@ -808,6 +809,7 @@ export class DocsDefinitionResolver {
         this.taskContext.logger.debug("Building navigation tree...");
         const rootStart = performance.now();
         const root = await this.toRootNode();
+        this.addApiErrorPages(root);
         const rootTime = performance.now() - rootStart;
         this.taskContext.logger.debug(`Built navigation tree in ${rootTime.toFixed(0)}ms`);
         this.onNavigationTreeBuilt?.();
@@ -1201,6 +1203,44 @@ export class DocsDefinitionResolver {
         return url.pathname;
     }
 
+    private addApiErrorPages(root: FernNavigation.V1.RootNode): void {
+        const byReference = new Map(
+            this.pendingApiRegistrations.map(({ apiReferenceNode, converter }) => [apiReferenceNode, converter])
+        );
+        if (byReference.size === 0) {
+            return;
+        }
+        const { slugs, defaultAlias } = this.getNavigationSlugs(root);
+        FernNavigation.V1.traverseDF(root, (node, parents) => {
+            if (node.type !== "apiReference") {
+                return;
+            }
+            const converter = byReference.get(node);
+            if (converter == null) {
+                return;
+            }
+            const redirects = converter.addErrorPages(node, parents, (slug) => {
+                const alias = defaultAlias(slug);
+                if (slugs.has(slug) || (alias != null && slugs.has(alias))) {
+                    this.warnErrorPageCollision(alias != null && slugs.has(alias) ? alias : slug);
+                    return false;
+                }
+                slugs.add(slug);
+                if (alias != null) {
+                    slugs.add(alias);
+                }
+                return true;
+            });
+            this.errorPageRedirects.push(...redirects);
+        });
+    }
+
+    private warnErrorPageCollision(slug: string): void {
+        this.taskContext.logger.warn(
+            `Skipping generated API error page or redirect at "/${slug}": a navigation node already uses that URL.`
+        );
+    }
+
     /**
      * Authored redirects first, so a `docs.yml` redirect for an error page URL wins over the generated
      * one. An error page under the default version was also served without the version prefix, so
@@ -1215,28 +1255,56 @@ export class DocsDefinitionResolver {
         if (errorPageRedirects.length === 0) {
             return redirects;
         }
+        const { slugs, defaultAlias } = this.getNavigationSlugs(root);
+        const checkSource = (source: FernNavigation.V1.Slug) => {
+            if (slugs.has(source)) {
+                this.warnErrorPageCollision(source);
+                return false;
+            }
+            return true;
+        };
+        const canonical = errorPageRedirects.filter(({ source }) =>
+            checkSource(FernNavigation.V1.Slug(source.replace(/^\//, "")))
+        );
+        const unversioned = errorPageRedirects.flatMap((redirect) => {
+            const source = defaultAlias(FernNavigation.V1.Slug(redirect.source.replace(/^\//, "")));
+            return source != null && checkSource(source) ? [{ ...redirect, source: `/${source}` }] : [];
+        });
+        if (canonical.length === 0 && unversioned.length === 0) {
+            return redirects;
+        }
+        return [...(redirects ?? []), ...canonical, ...unversioned];
+    }
+
+    private getNavigationSlugs(root: FernNavigation.V1.RootNode): {
+        slugs: Set<FernNavigation.V1.Slug>;
+        defaultAlias: (slug: FernNavigation.V1.Slug) => FernNavigation.V1.Slug | undefined;
+    } {
+        const slugs = new Set<FernNavigation.V1.Slug>();
         // Each default version's slug, with the slug its unversioned URLs hang off (its product's, else the root's).
         const defaultVersions: { versionSlug: FernNavigation.V1.Slug; scopeSlug: FernNavigation.V1.Slug }[] = [];
         FernNavigation.V1.traverseDF(root, (node, parents) => {
+            if (FernNavigation.V1.hasMetadata(node)) {
+                slugs.add(node.slug);
+            }
             if (node.type === "version" && node.default) {
                 const product = parents.findLast((parent) => parent.type === "product");
                 defaultVersions.push({ versionSlug: node.slug, scopeSlug: product?.slug ?? root.slug });
             }
         });
-        const unversioned = errorPageRedirects.flatMap((redirect) => {
-            const source = FernNavigation.V1.Slug(redirect.source.replace(/^\//, ""));
-            const version = defaultVersions.find(({ versionSlug }) => source.startsWith(`${versionSlug}/`));
-            if (version == null) {
-                return [];
+        const defaultAlias = (slug: FernNavigation.V1.Slug) => {
+            const version = defaultVersions.find(({ versionSlug }) => slug.startsWith(`${versionSlug}/`));
+            return version == null
+                ? undefined
+                : FernNavigation.V1.toDefaultSlug(slug, version.scopeSlug, version.versionSlug);
+        };
+        for (const slug of [...slugs]) {
+            const alias = defaultAlias(slug);
+            if (alias != null) {
+                slugs.add(alias);
             }
-            return [
-                {
-                    ...redirect,
-                    source: `/${FernNavigation.V1.toDefaultSlug(source, version.scopeSlug, version.versionSlug)}`
-                }
-            ];
-        });
-        return [...(redirects ?? []), ...errorPageRedirects, ...unversioned];
+        }
+        return { slugs, defaultAlias };
     }
 
     private async convertDocsConfiguration(root: FernNavigation.V1.RootNode): Promise<DocsV1Write.DocsConfig> {
@@ -2636,7 +2704,6 @@ export class DocsDefinitionResolver {
         }
 
         const apiReferenceNode = node.get();
-        this.errorPageRedirects.push(...node.getErrorPageRedirects(apiReferenceNode));
 
         // Translated API IRs need an OSS workspace whose spec file paths can be remapped to the
         // translated dir; they're built with the same parser (v3, or v2) as the base locale.
@@ -2657,6 +2724,7 @@ export class DocsDefinitionResolver {
             showScopes: item.showScopes,
             tempApiDefinitionId,
             apiReferenceNode,
+            converter: node,
             translatedIrsByLocale
         });
         this.onApiRegistrationQueued?.({ snippetsConfig, apiName: apiNameForRegistration, workspace });
