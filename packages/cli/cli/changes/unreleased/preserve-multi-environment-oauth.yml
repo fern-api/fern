@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Preserve OAuth client-credentials schemes during `fern sdk migrate` when their token endpoint uses a URL that varies by environment.
+  type: fix

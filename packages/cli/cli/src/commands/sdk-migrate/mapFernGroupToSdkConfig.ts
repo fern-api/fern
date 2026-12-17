@@ -287,7 +287,19 @@ export function mapFernDefinitionToSdkConfigApi(
     previousHeaderNames: Record<string, string>;
 } {
     const root = definition.rootApiFile.contents;
-    const environments = sourceDerivedApiFields?.environments
+    const auth = sourceDerivedApiFields?.auth ? { diagnostics: [] } : mapFernAuthToSdkConfig(definition);
+    const requiresExplicitEnvironments = auth.auth?.schemes.some(
+        (scheme) =>
+            scheme.type === "oauth2" &&
+            scheme.flows.some(
+                (flow) =>
+                    flow.type === "client-credentials" &&
+                    flow.environmentTokenUrls != null &&
+                    Object.keys(flow.environmentTokenUrls).length > 0
+            )
+    );
+    const omitSourceDerivedEnvironments = sourceDerivedApiFields?.environments && !requiresExplicitEnvironments;
+    const environments = omitSourceDerivedEnvironments
         ? []
         : Object.entries(root.environments ?? {})
               .sort(([left], [right]) => left.localeCompare(right))
@@ -328,14 +340,13 @@ export function mapFernDefinitionToSdkConfigApi(
                 ...(header.docs == null ? {} : { description: header.docs })
             };
         });
-    const auth = sourceDerivedApiFields?.auth ? { diagnostics: [] } : mapFernAuthToSdkConfig(definition);
     const baseUrl = sourceDerivedApiFields?.environments
         ? undefined
         : (root["default-url"] ?? definition.rootApiFile.defaultUrl);
     return {
         api: {
             ...(baseUrl == null ? {} : { baseUrl }),
-            ...(sourceDerivedApiFields?.environments || root["default-environment"] == null
+            ...(omitSourceDerivedEnvironments || root["default-environment"] == null
                 ? {}
                 : { defaultEnvironment: root["default-environment"] }),
             ...(environments.length === 0 ? {} : { environments }),
