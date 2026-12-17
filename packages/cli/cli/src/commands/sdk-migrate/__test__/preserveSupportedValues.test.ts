@@ -747,6 +747,25 @@ describe("fern sdk migrate OAuth authorization-code", () => {
     });
 });
 
+describe("fern sdk migrate explicit auth preference", () => {
+    it.each([
+        ["fernapi/fern-python-sdk", "python", "prefer_explicit_auth"],
+        ["fernapi/fern-ruby-sdk", "ruby", "preferExplicitAuth"],
+        ["fernapi/fern-php-sdk", "php", "preferExplicitAuth"],
+        ["fernapi/fern-csharp-sdk", "csharp", "prefer-explicit-auth"]
+    ] as const)("maps %s %s config field %s without reporting it as unsupported", (generator, language, field) => {
+        const result = migrate([createGenerator(generator, language, { [field]: true })], createDefinition({}));
+
+        expect(result.sdkConfig.client?.preferExplicitAuth).toBe(true);
+        expect(result.diagnostics).not.toContainEqual(
+            expect.objectContaining({
+                code: "FERN_CONFIG_FIELD_UNSUPPORTED",
+                path: expect.arrayContaining([field])
+            })
+        );
+    });
+});
+
 function oauthWithTokenEndpoint(endpoint: string): Extract<AuthSchemes[string], { scheme: "oauth" }> {
     return { scheme: "oauth", type: "client-credentials", "get-token": { endpoint } };
 }
