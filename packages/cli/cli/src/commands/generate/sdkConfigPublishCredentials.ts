@@ -39,12 +39,12 @@ export function sanitizeSdkConfigPublishCredentials(
     if (!isRecord(input) || !Array.isArray(input.targets)) {
         return { sanitizedInput: input, credentials: [], publishSecretNames: [] };
     }
-    const rootOutput = sanitizeOutput(input.output, isRootOutputInheritedOnlyByCliTargets(input.targets));
+    const rootOutput = sanitizeOutput(input.output);
     const sanitizedTargets = input.targets.map((target) => {
         if (!isRecord(target)) {
             return { target, credential: undefined, publishSecretNames: undefined };
         }
-        const sanitized = sanitizeOutput(target.output, isCliTarget(target));
+        const sanitized = sanitizeOutput(target.output);
         const targetOutput = isRecord(target) ? target.output : undefined;
         const output = targetOutput ?? input.output;
         return {
@@ -86,16 +86,6 @@ export function extractSdkConfigGithubNpmTokens(input: unknown): Array<string | 
         const token = credentialFields(output.publish).token;
         return typeof token === "string" ? token : undefined;
     });
-}
-
-function isCliTarget(target: unknown): boolean {
-    return isRecord(target) && target.language === "cli";
-}
-
-function isRootOutputInheritedOnlyByCliTargets(targets: unknown[]): boolean {
-    const inheritingTargets = targets.filter((target) => !isRecord(target) || target.output == null);
-    const isInheritedAtAll = inheritingTargets.length > 0;
-    return isInheritedAtAll && inheritingTargets.every(isCliTarget);
 }
 
 function extractPublishSecretNames(output: unknown): SdkConfigPublishSecretNames | undefined {
@@ -182,9 +172,9 @@ function extractApiKeySecretName(output: unknown): string | undefined {
     return secretName;
 }
 
-// The cli target publishes to npm from its generated GitHub workflow, which supports trusted publishing; direct
-// publication through sdk-gen-api does not.
-function sanitizeOutput(value: unknown, cliTarget: boolean): { output: unknown } {
+// A target with GitHub delivery publishes to npm from its generated GitHub workflow, which supports trusted
+// publishing; direct publication through sdk-gen-api does not.
+function sanitizeOutput(value: unknown): { output: unknown } {
     if (!isRecord(value)) {
         return { output: value };
     }
@@ -196,7 +186,7 @@ function sanitizeOutput(value: unknown, cliTarget: boolean): { output: unknown }
     return {
         output: {
             ...withGithub,
-            publish: sanitizePublish(value.publish, cliTarget && value.delivery === "github")
+            publish: sanitizePublish(value.publish, value.delivery === "github")
         }
     };
 }
