@@ -582,6 +582,7 @@ export class DocsDefinitionResolver {
         showScopes?: boolean;
         tempApiDefinitionId: string;
         apiReferenceNode: FernNavigation.V1.ApiReferenceNode;
+        errorPageConverter?: ApiReferenceNodeConverter;
         /**
          * Translated IRs (one per non-default locale that has a translated spec
          * under `translations/<locale>/apis/<apiName>/`). Resolved into
@@ -806,6 +807,7 @@ export class DocsDefinitionResolver {
         this.taskContext.logger.debug("Building navigation tree...");
         const rootStart = performance.now();
         const root = await this.toRootNode();
+        this.addApiErrorPages(root);
         const rootTime = performance.now() - rootStart;
         this.taskContext.logger.debug(`Built navigation tree in ${rootTime.toFixed(0)}ms`);
         this.onNavigationTreeBuilt?.();
@@ -1197,6 +1199,73 @@ export class DocsDefinitionResolver {
     private getDocsBasePath(): string {
         const url = new URL(wrapWithHttps(this.domain));
         return url.pathname;
+    }
+
+    private addApiErrorPages(root: FernNavigation.V1.RootNode): void {
+        const byReference = new Map(
+            this.pendingApiRegistrations.flatMap(({ apiReferenceNode, errorPageConverter }) =>
+                errorPageConverter == null ? [] : [[apiReferenceNode, errorPageConverter] as const]
+            )
+        );
+        if (byReference.size === 0) {
+            return;
+        }
+        const { slugs, defaultAlias } = this.getNavigationSlugs(root);
+        FernNavigation.V1.traverseDF(root, (node, parents) => {
+            if (node.type !== "apiReference") {
+                return;
+            }
+            const converter = byReference.get(node);
+            if (converter == null) {
+                return;
+            }
+            converter.addErrorPages(node, parents, (slug) => {
+                const alias = defaultAlias(slug);
+                if (slugs.has(slug) || (alias != null && slugs.has(alias))) {
+                    const conflictingSlug = slugs.has(slug) ? slug : alias;
+                    this.taskContext.logger.warn(
+                        `Skipping generated API error page at "/${conflictingSlug}": a navigation node already uses that URL.`
+                    );
+                    return false;
+                }
+                slugs.add(slug);
+                if (alias != null) {
+                    slugs.add(alias);
+                }
+                return true;
+            });
+        });
+    }
+
+    private getNavigationSlugs(root: FernNavigation.V1.RootNode): {
+        slugs: Set<FernNavigation.V1.Slug>;
+        defaultAlias: (slug: FernNavigation.V1.Slug) => FernNavigation.V1.Slug | undefined;
+    } {
+        const slugs = new Set<FernNavigation.V1.Slug>();
+        // Each default version's slug, with the slug its unversioned URLs hang off (its product's, else the root's).
+        const defaultVersions: { versionSlug: FernNavigation.V1.Slug; scopeSlug: FernNavigation.V1.Slug }[] = [];
+        FernNavigation.V1.traverseDF(root, (node, parents) => {
+            if (FernNavigation.V1.hasMetadata(node)) {
+                slugs.add(node.slug);
+            }
+            if (node.type === "version" && node.default) {
+                const product = parents.findLast((parent) => parent.type === "product");
+                defaultVersions.push({ versionSlug: node.slug, scopeSlug: product?.slug ?? root.slug });
+            }
+        });
+        const defaultAlias = (slug: FernNavigation.V1.Slug) => {
+            const version = defaultVersions.find(({ versionSlug }) => slug.startsWith(`${versionSlug}/`));
+            return version == null
+                ? undefined
+                : FernNavigation.V1.toDefaultSlug(slug, version.scopeSlug, version.versionSlug);
+        };
+        for (const slug of [...slugs]) {
+            const alias = defaultAlias(slug);
+            if (alias != null) {
+                slugs.add(alias);
+            }
+        }
+        return { slugs, defaultAlias };
     }
 
     private async convertDocsConfiguration(root: FernNavigation.V1.RootNode): Promise<DocsV1Write.DocsConfig> {
@@ -2616,6 +2685,7 @@ export class DocsDefinitionResolver {
             showScopes: item.showScopes,
             tempApiDefinitionId,
             apiReferenceNode,
+            errorPageConverter: item.errorPages === true ? node : undefined,
             translatedIrsByLocale
         });
         this.onApiRegistrationQueued?.({ snippetsConfig, apiName: apiNameForRegistration, workspace });
