@@ -7,7 +7,6 @@
     fields, an example and the endpoints that return it. The pages are hidden from the sidebar and are
     included in search and `llms.txt`. A name declared with more than one status code gets the status
     code appended to its URL. Adding a second status to a name, or removing it so only one remains,
-    changes the URL of the existing error page. Off by default. When the setting is off, each error's
-    URL redirects (307) to the first ungated endpoint page that returns the error, or to the API
-    reference home if there is no ungated endpoint.
+    changes the URL of the existing error page. Off by default; the CLI does not add redirects
+    for disabled or renamed error pages.
   type: feat

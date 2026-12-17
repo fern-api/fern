@@ -99,19 +99,10 @@ interface DeclaredApiError {
     availability: APIV1Read.Availability | undefined;
     /** Last URL segment of the error's page, unique within the API. */
     urlSlug: string;
-    /** Endpoints that declare the error, in API definition order. */
-    endpointIds: FernNavigation.V1.EndpointId[];
 }
 
 function restrictedViewers(viewers: readonly string[] | undefined): readonly string[] {
     return viewers?.includes("everyone") === true ? [] : (viewers ?? []);
-}
-
-/** A `docs.yml`-style redirect from a turned-off error page to where its error is documented. */
-export interface ErrorPageRedirect {
-    source: string;
-    destination: string;
-    permanent: boolean;
 }
 
 const API_ERRORS_URL_SLUG = "errors";
@@ -1743,17 +1734,17 @@ export class ApiReferenceNodeConverter {
 
     /**
      * Every distinct error the API declares, keyed by name and status code, sorted by status code
-     * then name, each with its URL segment and the endpoints that declare it. A name declared with
+     * then name, each with its URL segment. A name declared with
      * more than one status code gets the status code appended to its segment. Wildcard (`4XX`) and
      * unnamed declarations are left out.
      */
-    #collectDeclaredErrors(endpointIds?: ReadonlySet<FernNavigation.V1.EndpointId>): DeclaredApiError[] {
+    #collectDeclaredErrors(endpointIds: ReadonlySet<FernNavigation.V1.EndpointId>): DeclaredApiError[] {
         const api = this.#holder.api;
         const errors = new Map<string, Omit<DeclaredApiError, "urlSlug">>();
         for (const pkg of [api.rootPackage, ...Object.values(api.subpackages)]) {
             for (const endpoint of pkg.endpoints) {
                 const endpointId = this.#holder.getEndpointId(endpoint);
-                if (endpointIds != null && (endpointId == null || !endpointIds.has(endpointId))) {
+                if (endpointId == null || !endpointIds.has(endpointId)) {
                     continue;
                 }
                 for (const error of endpoint.errorsV2 ?? []) {
@@ -1761,18 +1752,12 @@ export class ApiReferenceNodeConverter {
                         continue;
                     }
                     const key = `${error.statusCode}:${error.name}`;
-                    let entry = errors.get(key);
-                    if (entry == null) {
-                        entry = {
+                    if (!errors.has(key)) {
+                        errors.set(key, {
                             name: error.name,
                             statusCode: error.statusCode,
-                            availability: error.availability ?? undefined,
-                            endpointIds: []
-                        };
-                        errors.set(key, entry);
-                    }
-                    if (endpointId != null && !entry.endpointIds.includes(endpointId)) {
-                        entry.endpointIds.push(endpointId);
+                            availability: error.availability ?? undefined
+                        });
                     }
                 }
             }
@@ -1799,18 +1784,14 @@ export class ApiReferenceNodeConverter {
             });
     }
 
-    /**
-     * With `error-pages` off, a redirect from each error's page URL to the first endpoint page that
-     * returns the error, or to the API reference home when none of them has a page. Links to pages
-     * from a publish with the setting on (for example in a released SDK) keep landing somewhere
-     * useful. The redirects are temporary, so turning the setting back on serves the pages again.
-     */
     public addErrorPages(
         apiReferenceNode: FernNavigation.V1.ApiReferenceNode,
         ancestors: readonly FernNavigation.V1.NavigationNode[],
         canClaimPageSlug: (slug: FernNavigation.V1.Slug) => boolean
-    ): ErrorPageRedirect[] {
-        const enabled = this.apiSection.errorPages === true;
+    ): void {
+        if (this.apiSection.errorPages !== true) {
+            return;
+        }
         const sharedViewers = [...ancestors, apiReferenceNode].findLast(
             (node) => FernNavigation.V1.hasMetadata(node) && (node.viewers?.length ?? 0) > 0
         );
@@ -1818,13 +1799,7 @@ export class ApiReferenceNodeConverter {
             sharedViewers != null && FernNavigation.V1.hasMetadata(sharedViewers)
                 ? restrictedViewers(sharedViewers.viewers)
                 : [];
-        const apiIsGated = [...ancestors, apiReferenceNode].some(
-            (node) =>
-                FernNavigation.V1.hasMetadata(node) &&
-                (node.authed === true || restrictedViewers(node.viewers).length > 0 || node.featureFlags != null)
-        );
         const endpointIds = new Set<FernNavigation.V1.EndpointId>();
-        const endpointSlugs = new Map<FernNavigation.V1.EndpointId, string>();
         FernNavigation.V1.traverseDF(apiReferenceNode, (node, parents) => {
             if (node.type !== "endpoint") {
                 return;
@@ -1833,12 +1808,7 @@ export class ApiReferenceNodeConverter {
             if (branch.some((entry) => entry.hidden === true)) {
                 return;
             }
-            const gated = branch.some(
-                (entry) =>
-                    entry.authed === true || restrictedViewers(entry.viewers).length > 0 || entry.featureFlags != null
-            );
             if (
-                enabled &&
                 branch.some((entry) => {
                     const viewers = restrictedViewers(entry.viewers);
                     return (
@@ -1852,25 +1822,11 @@ export class ApiReferenceNodeConverter {
                 return;
             }
             endpointIds.add(node.endpointId);
-            if (!apiIsGated && !gated && !endpointSlugs.has(node.endpointId)) {
-                endpointSlugs.set(node.endpointId, node.slug);
-            }
         });
-        const errors = this.#collectDeclaredErrors(enabled ? endpointIds : undefined);
-        if (enabled) {
-            const section = this.#convertErrorsToSection(errors, canClaimPageSlug);
-            if (section != null) {
-                apiReferenceNode.children.push(section);
-            }
-            return [];
+        const section = this.#convertErrorsToSection(this.#collectDeclaredErrors(endpointIds), canClaimPageSlug);
+        if (section != null) {
+            apiReferenceNode.children.push(section);
         }
-        const errorsSlug = this.#slug.append(API_ERRORS_URL_SLUG);
-        const home = apiReferenceNode.slug;
-        return errors.flatMap(({ urlSlug, endpointIds }) => {
-            const source = errorsSlug.append(urlSlug).get();
-            const destination = endpointIds.map((id) => endpointSlugs.get(id)).find(isNonNullish) ?? home;
-            return [{ source: `/${source}`, destination: `/${destination}`, permanent: false }];
-        });
     }
 
     #buildGraphqlTypeChildNode(

@@ -87,7 +87,7 @@ type AIChatConfigWithUnpublishedFields = NonNullable<DocsV1Write.DocsConfig["aiC
     indexGraphql?: boolean;
 };
 
-import { ApiReferenceNodeConverter, type ErrorPageRedirect } from "./ApiReferenceNodeConverter.js";
+import { ApiReferenceNodeConverter } from "./ApiReferenceNodeConverter.js";
 import { ChangelogNodeConverter } from "./ChangelogNodeConverter.js";
 import { NodeIdGenerator } from "./NodeIdGenerator.js";
 import { type ProfileVarsScope } from "./ProfileVarsScope.js";
@@ -582,7 +582,7 @@ export class DocsDefinitionResolver {
         showScopes?: boolean;
         tempApiDefinitionId: string;
         apiReferenceNode: FernNavigation.V1.ApiReferenceNode;
-        converter: ApiReferenceNodeConverter;
+        errorPageConverter?: ApiReferenceNodeConverter;
         /**
          * Translated IRs (one per non-default locale that has a translated spec
          * under `translations/<locale>/apis/<apiName>/`). Resolved into
@@ -591,7 +591,6 @@ export class DocsDefinitionResolver {
         translatedIrsByLocale?: Map<string, IntermediateRepresentation>;
     }> = [];
     private pendingApiCounter = 0;
-    private errorPageRedirects: ErrorPageRedirect[] = [];
     private skippedApiCounter = 0;
     private skippedApiDefinitions: Record<string, APIV1Read.ApiDefinition> = {};
     /**
@@ -606,7 +605,6 @@ export class DocsDefinitionResolver {
 
         // Reset referenced markdown files to prevent accumulation if resolver is reused
         this.referencedMarkdownFiles = [];
-        this.errorPageRedirects = [];
 
         this.taskContext.logger.debug("Parsing docs configuration...");
         const parseStart = performance.now();
@@ -1205,7 +1203,9 @@ export class DocsDefinitionResolver {
 
     private addApiErrorPages(root: FernNavigation.V1.RootNode): void {
         const byReference = new Map(
-            this.pendingApiRegistrations.map(({ apiReferenceNode, converter }) => [apiReferenceNode, converter])
+            this.pendingApiRegistrations.flatMap(({ apiReferenceNode, errorPageConverter }) =>
+                errorPageConverter == null ? [] : [[apiReferenceNode, errorPageConverter] as const]
+            )
         );
         if (byReference.size === 0) {
             return;
@@ -1219,10 +1219,13 @@ export class DocsDefinitionResolver {
             if (converter == null) {
                 return;
             }
-            const redirects = converter.addErrorPages(node, parents, (slug) => {
+            converter.addErrorPages(node, parents, (slug) => {
                 const alias = defaultAlias(slug);
                 if (slugs.has(slug) || (alias != null && slugs.has(alias))) {
-                    this.warnErrorPageCollision(alias != null && slugs.has(alias) ? alias : slug);
+                    const conflictingSlug = slugs.has(slug) ? slug : alias;
+                    this.taskContext.logger.warn(
+                        `Skipping generated API error page at "/${conflictingSlug}": a navigation node already uses that URL.`
+                    );
                     return false;
                 }
                 slugs.add(slug);
@@ -1231,49 +1234,7 @@ export class DocsDefinitionResolver {
                 }
                 return true;
             });
-            this.errorPageRedirects.push(...redirects);
         });
-    }
-
-    private warnErrorPageCollision(slug: string): void {
-        this.taskContext.logger.warn(
-            `Skipping generated API error page or redirect at "/${slug}": a navigation node already uses that URL.`
-        );
-    }
-
-    /**
-     * Authored redirects first, so a `docs.yml` redirect for an error page URL wins over the generated
-     * one. An error page under the default version was also served without the version prefix, so
-     * its redirect is emitted for that URL too.
-     */
-    private withErrorPageRedirects(
-        redirects: DocsV1Write.RedirectConfig[] | undefined,
-        root: FernNavigation.V1.RootNode
-    ): DocsV1Write.RedirectConfig[] | undefined {
-        // Resolvers built without the constructor (in tests) have no collected redirects.
-        const errorPageRedirects = this.errorPageRedirects ?? [];
-        if (errorPageRedirects.length === 0) {
-            return redirects;
-        }
-        const { slugs, defaultAlias } = this.getNavigationSlugs(root);
-        const checkSource = (source: FernNavigation.V1.Slug) => {
-            if (slugs.has(source)) {
-                this.warnErrorPageCollision(source);
-                return false;
-            }
-            return true;
-        };
-        const canonical = errorPageRedirects.filter(({ source }) =>
-            checkSource(FernNavigation.V1.Slug(source.replace(/^\//, "")))
-        );
-        const unversioned = errorPageRedirects.flatMap((redirect) => {
-            const source = defaultAlias(FernNavigation.V1.Slug(redirect.source.replace(/^\//, "")));
-            return source != null && checkSource(source) ? [{ ...redirect, source: `/${source}` }] : [];
-        });
-        if (canonical.length === 0 && unversioned.length === 0) {
-            return redirects;
-        }
-        return [...(redirects ?? []), ...canonical, ...unversioned];
     }
 
     private getNavigationSlugs(root: FernNavigation.V1.RootNode): {
@@ -1395,7 +1356,7 @@ export class DocsDefinitionResolver {
                       } as DocsV1Write.DocsConfig["agents"])
                     : undefined,
             metadata: this.convertMetadata(),
-            redirects: this.withErrorPageRedirects(this.parsedDocsConfig.redirects, root),
+            redirects: this.parsedDocsConfig.redirects,
             remotePaths: this.parsedDocsConfig.remotePaths,
             integrations,
             footerLinks: this.parsedDocsConfig.footerLinks?.map((footerLink) => ({
@@ -2724,7 +2685,7 @@ export class DocsDefinitionResolver {
             showScopes: item.showScopes,
             tempApiDefinitionId,
             apiReferenceNode,
-            converter: node,
+            errorPageConverter: item.errorPages === true ? node : undefined,
             translatedIrsByLocale
         });
         this.onApiRegistrationQueued?.({ snippetsConfig, apiName: apiNameForRegistration, workspace });
