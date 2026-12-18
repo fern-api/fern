@@ -1,0 +1,40 @@
+types:
+  ItemPage:
+    properties:
+      items: list<string>
+      total: integer
+      metadata: PageMetadata
+
+  PageMetadata:
+    properties:
+      start: optional<nullable<long>>
+
+service:
+  auth: false
+  base-path: /items
+  endpoints:
+    listWithMetadata:
+      method: GET
+      path: ""
+      request:
+        name: ListWithMetadataRequest
+        query-parameters:
+          page: optional<integer>
+      response: ItemPage
+      pagination:
+        offset: $request.page
+        results: $response.items
+        total: $response.total
+        start: $response.metadata.start
+
+    listWithoutMetadata:
+      method: GET
+      path: /without-metadata
+      request:
+        name: ListWithoutMetadataRequest
+        query-parameters:
+          page: optional<integer>
+      response: ItemPage
+      pagination:
+        offset: $request.page
+        results: $response.items

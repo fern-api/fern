@@ -15,4 +15,8 @@ export interface OffsetPagination {
     hasNextPage: FernIr.ResponseProperty | undefined;
     /** The step size used to increment the page offset between every new page. */
     step: FernIr.RequestProperty | undefined;
+    /** The response property containing the total number of results. */
+    total: FernIr.ResponseProperty | undefined;
+    /** The response property containing the zero-based index of the first result on the page. */
+    start: FernIr.ResponseProperty | undefined;
 }

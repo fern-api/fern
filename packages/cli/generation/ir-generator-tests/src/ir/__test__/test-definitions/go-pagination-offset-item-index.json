@@ -754,7 +754,9 @@
                             },
                             "propertyPath": null
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -1310,7 +1312,9 @@
                             },
                             "propertyPath": null
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -1915,7 +1919,9 @@
                                 "docs": null
                             }
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,

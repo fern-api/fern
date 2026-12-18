@@ -499,6 +499,8 @@ types:
       results: string
       step: optional<string>
       hasNextPage: optional<string>
+      total: optional<string>
+      start: optional<string>
 
   UriPagination:
     docs: |
