@@ -1,4 +1,14 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.253.0
+  changelogEntry:
+    - summary: |
+        Add a `duplicate-h1` docs validation rule to `fern check` that warns when a page's first heading is an H1 repeating the frontmatter title.
+      type: feat
+    - summary: |
+        Add `fern check` docs validation rules `foreign-syntax` (warns on other-framework syntax like `:::` admonitions, Liquid tags, Hugo shortcodes, and `[[wiki]]` links) and `void-tags` (warns when an HTML void element such as `<br>` is not self-closed).
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
 - version: 5.252.7
   changelogEntry:
     - summary: |
