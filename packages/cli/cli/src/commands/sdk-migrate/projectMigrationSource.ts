@@ -207,7 +207,11 @@ export function resolveMigrationSourceSpecs({
     generator: generatorsYml.GeneratorInvocation;
 }): ResolvedMigrationSourceSpec[] {
     if (generator.apiOverride?.specs != null) {
-        return resolveGeneratorSpecOverrides(workspace.absoluteFilePath, generator.apiOverride.specs);
+        return resolveGeneratorSpecOverrides(
+            workspace.absoluteFilePath,
+            generator.apiOverride.specs,
+            workspace.generatorsConfiguration?.api?.settings?.errorResponses
+        );
     }
     const workspaceSpecs = resolveWorkspaceSourceSpecs(workspace);
     if (workspaceSpecs != null) {
@@ -653,7 +657,8 @@ function resolveIdentifiableSource(source: IdentifiableSource): ResolvedMigratio
 
 function resolveGeneratorSpecOverrides(
     workspacePath: string,
-    specs: generatorsYml.ApiConfigurationV2SpecsSchema
+    specs: generatorsYml.ApiConfigurationV2SpecsSchema,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): ResolvedMigrationSourceSpec[] {
     if (!Array.isArray(specs)) {
         throw unsupportedSourceType("conjure");
@@ -668,8 +673,8 @@ function resolveGeneratorSpecOverrides(
             absoluteOverridePaths: normalizeRawPaths(spec.overrides).map((override) =>
                 path.resolve(workspacePath, override)
             ),
-            apiImportSettings: projectRawApiImportSettings(spec.settings, workspacePath),
-            docsImportSettings: projectRawDocsImportSettings(spec.settings, workspacePath),
+            apiImportSettings: projectRawApiImportSettings(spec.settings, workspacePath, inheritedErrorResponses),
+            docsImportSettings: projectRawDocsImportSettings(spec.settings, workspacePath, inheritedErrorResponses),
             hasLegacyOnlyDocsImportSettings: hasSettingsOutsideDocsAllowlist(
                 spec.settings,
                 RAW_DOCS_IMPORT_SETTING_KEYS
@@ -728,20 +733,21 @@ function projectFernDocsImportSettings(
 
 function projectRawDocsImportSettings(
     settings: generatorsYml.OpenApiSettingsSchema | undefined,
-    workspacePath: string
+    workspacePath: string,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): docsYml.RawSchemas.ApiSpecImportSettings | undefined {
-    if (settings == null) {
+    if (settings == null && inheritedErrorResponses == null) {
         return undefined;
     }
-    const errorResponses = settings["error-responses"];
+    const errorResponses = settings?.["error-responses"] ?? inheritedErrorResponses;
     return omitUndefinedDocsImportSettings({
-        typeDatesAsStrings: settings["type-dates-as-strings"],
-        useBytesForBinaryResponse: settings["use-bytes-for-binary-response"],
-        respectParameterContent: settings["respect-parameter-content"],
-        respectOperationIdWordBoundaries: settings["respect-operation-id-word-boundaries"],
-        inferForwardCompatible: settings["infer-forward-compatible"],
-        preserveOneOfInAllOf: settings["preserve-one-of-in-all-of"],
-        anyOfSiblingPropertiesAsObject: settings["any-of-sibling-properties-as-object"],
+        typeDatesAsStrings: settings?.["type-dates-as-strings"],
+        useBytesForBinaryResponse: settings?.["use-bytes-for-binary-response"],
+        respectParameterContent: settings?.["respect-parameter-content"],
+        respectOperationIdWordBoundaries: settings?.["respect-operation-id-word-boundaries"],
+        inferForwardCompatible: settings?.["infer-forward-compatible"],
+        preserveOneOfInAllOf: settings?.["preserve-one-of-in-all-of"],
+        anyOfSiblingPropertiesAsObject: settings?.["any-of-sibling-properties-as-object"],
         errorResponses: projectErrorResponses(errorResponses, workspacePath)
     });
 }
@@ -831,10 +837,14 @@ function projectFernApiImportSettings(
 
 function projectRawApiImportSettings(
     settings: generatorsYml.OpenApiSettingsSchema | undefined,
-    workspacePath: string
+    workspacePath: string,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): SdkConfigV1SourceSpec["apiImportSettings"] | undefined {
-    if (settings == null) {
+    if (settings == null && inheritedErrorResponses == null) {
         return undefined;
+    }
+    if (settings == null) {
+        return { errorResponses: projectErrorResponses(inheritedErrorResponses, workspacePath) };
     }
     // Keep this raw projection aligned with getAPIDefinitionSettings, which intentionally maps
     // prefer-undiscriminated-unions-with-literals to both importer flags.
@@ -900,9 +910,14 @@ function projectRawApiImportSettings(
         ...(settings["default-integer-format"] == null
             ? {}
             : { defaultIntegerFormat: settings["default-integer-format"] }),
-        ...(settings["error-responses"] == null
+        ...(settings["error-responses"] == null && inheritedErrorResponses == null
             ? {}
-            : { errorResponses: projectErrorResponses(settings["error-responses"], workspacePath) })
+            : {
+                  errorResponses: projectErrorResponses(
+                      settings["error-responses"] ?? inheritedErrorResponses,
+                      workspacePath
+                  )
+              })
     };
 }
 

@@ -5,7 +5,7 @@ import {
     getOpenAPISettings,
     type Spec
 } from "@fern-api/api-workspace-commons";
-import type { generatorsYml } from "@fern-api/configuration-loader";
+import { type generatorsYml, parseOpenApiDefinitionSettingsSchema } from "@fern-api/configuration-loader";
 import { AbsoluteFilePath } from "@fern-api/fs-utils";
 import type { Project } from "@fern-api/project-loader";
 import { CliError } from "@fern-api/task-context";
@@ -879,6 +879,65 @@ describe("SDK Config migration", () => {
             }
         });
         expect(spec?.hasLegacyOnlyDocsImportSettings).toBe(true);
+    });
+
+    it("inherits API-wide error responses for generator spec overrides unless the spec replaces them", () => {
+        const inheritedErrorResponses = {
+            schema: "./shared-problem.yml",
+            name: "SharedProblem",
+            "apply-to": "all",
+            ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
+        } satisfies generatorsYml.OpenApiErrorResponsesSchema;
+        const replacementErrorResponses = {
+            schema: "./private-problem.yml",
+            name: "PrivateProblem",
+            "apply-to": "untyped"
+        } satisfies generatorsYml.OpenApiErrorResponsesSchema;
+        const generator = createGenerator("fernapi/fern-python-sdk", "python", "4.3.10");
+        generator.apiOverride = {
+            specs: [
+                { openapi: "./public.yml", namespace: "Public" },
+                {
+                    openapi: "./private.yml",
+                    namespace: "Private",
+                    settings: { "error-responses": replacementErrorResponses }
+                }
+            ]
+        };
+        const workspace = createWorkspace("sample", [createGroup([generator])]);
+        workspace.absoluteFilePath = AbsoluteFilePath.of("/tmp/fern");
+        const generatorsConfiguration = workspace.generatorsConfiguration;
+        if (generatorsConfiguration == null) {
+            throw new Error("Expected generators configuration");
+        }
+        generatorsConfiguration.api = {
+            type: "singleNamespace",
+            definitions: [],
+            settings: parseOpenApiDefinitionSettingsSchema({ "error-responses": inheritedErrorResponses })
+        };
+
+        const specs = resolveMigrationSourceSpecs({
+            workspace,
+            fernWorkspace: {} as FernWorkspace,
+            generator
+        }).filter(isResolvedMigrationFileSpec);
+
+        expect(specs.map((spec) => spec.apiImportSettings?.errorResponses)).toEqual([
+            {
+                schema: "/tmp/fern/shared-problem.yml",
+                name: "SharedProblem",
+                applyTo: "all",
+                ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+            },
+            {
+                schema: "/tmp/fern/private-problem.yml",
+                name: "PrivateProblem",
+                applyTo: "untyped"
+            }
+        ]);
+        expect(specs.map((spec) => spec.docsImportSettings?.errorResponses)).toEqual(
+            specs.map((spec) => spec.apiImportSettings?.errorResponses)
+        );
     });
 
     it("resolves the API's own specs for docs, ignoring a generator's spec override", () => {

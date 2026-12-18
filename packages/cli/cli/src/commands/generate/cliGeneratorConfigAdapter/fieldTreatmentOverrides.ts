@@ -230,8 +230,8 @@ const ERROR_RESPONSE_FIELDS: Record<string, FieldTreatment> = Object.fromEntries
         ["schema", "schema.*", "name", "applyTo", "ensure[].statusCode", "ensure[].methods"].map((field) => [
             `${prefix}.errorResponses.${field}`,
             {
-                treatment: "Reject",
-                note: "Not written yet: the cli target translation does not write `error-responses`, so the API definition would differ."
+                treatment: "Map",
+                note: "Written to the equivalent `error-responses` import setting."
             }
         ])
     )

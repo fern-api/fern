@@ -81,7 +81,7 @@ describe("local overrides", () => {
         ["output.distribution.winget.identifier", "Reject"],
         ["output.distribution.rpm.gpgKeySecretName", "Reject"],
         ["output.distribution.apt.repository", "Reject"],
-        ["source.apiImportSettings.errorResponses.name", "Reject"],
+        ["source.apiImportSettings.errorResponses.name", "Map"],
         ["client.preferExplicitAuth", "Reject"],
         ["generation.language.cli.bodyFlags", "Reject"],
         ["generation.language.cli.profiles.listStyle", "Reject"],
@@ -189,38 +189,33 @@ describe("walker", () => {
 
     it.each([
         [
-            "an empty error body schema at the root",
-            {
-                source: {
-                    specs: [{ specType: "openapi", specUrl: "./openapi.yml", id: "main" }],
-                    apiImportSettings: { errorResponses: { schema: {} } }
-                }
-            },
-            "error CLI_TARGET_UNSUPPORTED_FIELD source.apiImportSettings.errorResponses.schema"
-        ],
-        [
-            "an empty error body schema on a spec",
-            {
-                source: {
-                    specs: [
-                        {
-                            specType: "openapi",
-                            specUrl: "./openapi.yml",
-                            id: "main",
-                            apiImportSettings: { errorResponses: { schema: {} } }
-                        }
-                    ]
-                }
-            },
-            "error CLI_TARGET_UNSUPPORTED_FIELD source.specs[0].apiImportSettings.errorResponses.schema"
-        ],
-        [
             "an empty credentialHints block",
             { generation: { language: { cli: { errors: { credentialHints: {} } } } } },
             "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.errors.credentialHints"
         ]
     ])("rejects %s, although it has no field of its own", (_name, overrides, expected) => {
         expect(codes(classifyFields(cliIr(overrides), RULE_PATHS))).toEqual([expected]);
+    });
+
+    it("maps empty inline error response schemas at root and spec scope", () => {
+        expect(
+            classifyFields(
+                cliIr({
+                    source: {
+                        specs: [
+                            {
+                                specType: "openapi",
+                                specUrl: "./openapi.yml",
+                                id: "main",
+                                apiImportSettings: { errorResponses: { schema: {} } }
+                            }
+                        ],
+                        apiImportSettings: { errorResponses: { schema: {} } }
+                    }
+                }),
+                RULE_PATHS
+            )
+        ).toEqual([]);
     });
 
     it("returns an error for an unknown non-default field", () => {

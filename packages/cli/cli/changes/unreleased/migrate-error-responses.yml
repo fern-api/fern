@@ -2,6 +2,6 @@
 
 - summary: |
     `fern sdk migrate` preserves legacy `error-responses` import settings in SDK Config, including the shared
-    schema, name, application mode, and ensured status codes and methods. SDK Config generation also preserves the
-    root setting through raw-spec materialization.
+    schema, name, application mode, and ensured status codes and methods. SDK Config generation preserves the root
+    setting through raw-spec materialization and local CLI target translation.
   type: fix
