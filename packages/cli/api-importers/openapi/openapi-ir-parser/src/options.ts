@@ -87,6 +87,10 @@ export interface ParseOpenAPIOptions {
      * If false, convert strings with format date to dates.
      */
     typeDatesAsStrings: boolean;
+    /**
+     * If true, promote UUID-formatted strings to UUID where their metadata can be preserved.
+     * If false, keep them as strings with UUID format validation.
+     */
     typeUuidAsUuid: boolean;
 
     /**

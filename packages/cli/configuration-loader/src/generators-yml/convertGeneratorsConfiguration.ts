@@ -192,7 +192,6 @@ export function parseOpenApiDefinitionSettingsSchema(
         respectOptionalRequestBody: settings?.["respect-optional-request-body"],
         additionalPropertiesDefaultsTo: settings?.["additional-properties-defaults-to"],
         typeDatesAsStrings: settings?.["type-dates-as-strings"],
-        typeUuidAsUuid: settings?.["type-uuid-as-uuid"],
         preserveSingleSchemaOneOf: settings?.["preserve-single-schema-oneof"],
         preserveOneOfInAllOf: settings?.["preserve-one-of-in-all-of"],
         anyOfSiblingPropertiesAsObject: settings?.["any-of-sibling-properties-as-object"],
@@ -250,6 +249,7 @@ export function parseBaseApiDefinitionSettingsSchema(
         resolveSchemaCollisions: settings?.["resolve-schema-collisions"],
         inferForwardCompatible: settings?.["infer-forward-compatible"],
         coerceConstsTo: settings?.["coerce-consts-to"],
+        typeUuidAsUuid: settings != null && "type-uuid-as-uuid" in settings ? settings["type-uuid-as-uuid"] : undefined,
         errorResponses: hasErrorResponsesSetting(settings) ? settings["error-responses"] : undefined
     };
 }

@@ -10,6 +10,7 @@ import {
 import { OpenAPIV3_1 } from "openapi-types";
 
 import { AbstractConverter, AbstractConverterContext } from "../../index.js";
+import { isUuidFormattedStringWithoutMetadata } from "./isUuidFormattedStringWithoutMetadata.js";
 
 export declare namespace PrimitiveSchemaConverter {
     export interface Args extends AbstractConverter.AbstractArgs {
@@ -55,7 +56,7 @@ export class PrimitiveSchemaConverter extends AbstractConverter<AbstractConverte
                     }
                 }
 
-                if (this.schema.format === "uuid" && this.context.settings.typeUuidAsUuid) {
+                if (this.context.settings.typeUuidAsUuid && isUuidFormattedStringWithoutMetadata(this.schema)) {
                     return TypeReference.primitive({
                         v1: PrimitiveTypeV1.Uuid,
                         v2: PrimitiveTypeV2.uuid({})

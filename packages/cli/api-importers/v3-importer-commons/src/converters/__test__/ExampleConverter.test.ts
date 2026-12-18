@@ -11,9 +11,12 @@ const mockLogger = {
     error: vi.fn()
 };
 
+const mockSettings = { typeUuidAsUuid: false };
+
 // Mock context
 const mockContext = {
     logger: mockLogger,
+    settings: mockSettings,
     isReferenceObject: vi.fn().mockReturnValue(false),
     resolveMaybeReference: vi.fn()
 } as unknown as AbstractConverterContext<object>;
@@ -32,12 +35,39 @@ describe("ExampleConverter", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockSettings.typeUuidAsUuid = false;
         converter = new ExampleConverter({
             breadcrumbs: [],
             context: mockContext,
             schema: { type: "number" },
             example: 42
         });
+    });
+
+    it.each([
+        { enabled: false, example: undefined, expected: "string" },
+        { enabled: true, example: undefined, expected: "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32" },
+        {
+            enabled: true,
+            example: "6bd20427-80c8-48f4-bfae-91747224a4a3",
+            expected: "6bd20427-80c8-48f4-bfae-91747224a4a3"
+        }
+    ])("converts a UUID example with the flag set to $enabled and example $example", ({
+        enabled,
+        example,
+        expected
+    }) => {
+        mockSettings.typeUuidAsUuid = enabled;
+        const schema: OpenAPIV3_1.SchemaObject = { type: "string", format: "uuid" };
+        vi.mocked(mockContext.resolveMaybeReference).mockReturnValueOnce(schema);
+        const result = new ExampleConverter({
+            breadcrumbs: [],
+            context: mockContext,
+            schema,
+            example
+        }).convert();
+
+        expect(result.validExample).toEqual(expected);
     });
 
     describe("adjustNumberToConstraints", () => {

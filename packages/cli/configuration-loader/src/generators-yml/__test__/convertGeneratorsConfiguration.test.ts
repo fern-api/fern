@@ -805,6 +805,27 @@ describe("convertGeneratorsConfiguration", () => {
             expect(converted.api.definitions[1]?.settings?.errorResponses).toEqual(errorResponses);
         });
 
+        it("inherits API-wide UUID typing unless a spec explicitly opts out", async () => {
+            const context = createMockTaskContext();
+            const converted = await convertGeneratorsConfiguration({
+                absolutePathToGeneratorsConfiguration: AbsoluteFilePath.of("/path/to/repo/fern/api/generators.yml"),
+                rawGeneratorsConfiguration: {
+                    api: {
+                        settings: { "type-uuid-as-uuid": true },
+                        specs: [
+                            { openapi: "path/to/spec1.yml" },
+                            { openapi: "path/to/spec2.yml", settings: { "type-uuid-as-uuid": false } }
+                        ]
+                    }
+                },
+                context
+            });
+
+            expect.assert(converted.api?.type === "singleNamespace");
+            expect(converted.api.definitions[0]?.settings?.typeUuidAsUuid).toBe(true);
+            expect(converted.api.definitions[1]?.settings?.typeUuidAsUuid).toBe(false);
+        });
+
         it("spec settings override api-level settings", async () => {
             const context = createMockTaskContext();
             const converted = await convertGeneratorsConfiguration({

@@ -24,7 +24,7 @@
             "type": "primitive"
           },
           "source": {
-            "file": "../openapi.yml",
+            "file": "../with-metadata.yml",
             "type": "openapi"
           }
         }
@@ -46,7 +46,7 @@
             "type": "optional"
           },
           "source": {
-            "file": "../openapi.yml",
+            "file": "../with-metadata.yml",
             "type": "openapi"
           }
         }
@@ -59,14 +59,14 @@
           "generatedName": "GetRecordResponse",
           "schema": "Record",
           "source": {
-            "file": "../openapi.yml",
+            "file": "../with-metadata.yml",
             "type": "openapi"
           },
           "type": "reference"
         },
         "fullExamples": [],
         "source": {
-          "file": "../openapi.yml",
+          "file": "../with-metadata.yml",
           "type": "openapi"
         },
         "statusCode": 200,
@@ -116,6 +116,34 @@
                     "type": "string"
                   },
                   "type": "primitive"
+                },
+                "defaultedId": {
+                  "value": {
+                    "value": "defaultedId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "patternedId": {
+                  "value": {
+                    "value": "patternedId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "minLengthId": {
+                  "value": {
+                    "value": "minLengthId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "maxLengthId": {
+                  "value": {
+                    "value": "maxLengthId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
                 }
               },
               "type": "object"
@@ -127,7 +155,7 @@
         }
       ],
       "source": {
-        "file": "../openapi.yml",
+        "file": "../with-metadata.yml",
         "type": "openapi"
       }
     }
@@ -185,6 +213,90 @@
               "type": "primitive"
             },
             "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordDefaultedId",
+            "key": "defaultedId",
+            "schema": {
+              "generatedName": "RecordDefaultedId",
+              "value": {
+                "schema": {
+                  "default": "109156be-c4fb-41ea-b1b4-efe1671c5836",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "generatedName": "RecordDefaultedId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordPatternedId",
+            "key": "patternedId",
+            "schema": {
+              "generatedName": "RecordPatternedId",
+              "value": {
+                "schema": {
+                  "pattern": "^a",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "generatedName": "RecordPatternedId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordMinLengthId",
+            "key": "minLengthId",
+            "schema": {
+              "generatedName": "RecordMinLengthId",
+              "value": {
+                "schema": {
+                  "format": "uuid",
+                  "minLength": 36,
+                  "type": "string"
+                },
+                "generatedName": "RecordMinLengthId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordMaxLengthId",
+            "key": "maxLengthId",
+            "schema": {
+              "generatedName": "RecordMaxLengthId",
+              "value": {
+                "schema": {
+                  "format": "uuid",
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                "generatedName": "RecordMaxLengthId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
           }
         ],
         "allOfPropertyConflicts": [],
@@ -192,7 +304,7 @@
         "groupName": [],
         "additionalProperties": false,
         "source": {
-          "file": "../openapi.yml",
+          "file": "../with-metadata.yml",
           "type": "openapi"
         },
         "type": "object"

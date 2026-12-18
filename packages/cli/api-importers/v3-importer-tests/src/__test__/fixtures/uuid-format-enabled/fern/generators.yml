@@ -1,5 +1,5 @@
 api:
+  settings:
+    type-uuid-as-uuid: true
   specs:
-    - openapi: ../openapi.yml
-      settings:
-        type-uuid-as-uuid: true
+    - openapi: ../with-metadata.yml
