@@ -94,6 +94,59 @@ describe("specs rule", () => {
         expect(api(result).specs).toEqual([{ openapi: "./openapi.yml", settings: { "title-as-schema-name": false } }]);
     });
 
+    it("maps root error responses and lets a spec replace them", () => {
+        const result = map(
+            {
+                specs: [
+                    spec({ specUrl: "./public.yml" }),
+                    spec({
+                        specUrl: "./private.yml",
+                        apiImportSettings: {
+                            errorResponses: {
+                                schema: { type: "object" },
+                                name: "PrivateProblem",
+                                applyTo: "untyped"
+                            }
+                        }
+                    })
+                ],
+                apiImportSettings: {
+                    errorResponses: {
+                        schema: "./errors/problem.yml",
+                        name: "SharedProblem",
+                        applyTo: "all",
+                        ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+                    }
+                }
+            },
+            "/work/fern/generated"
+        );
+        const shared = {
+            schema: "../errors/problem.yml",
+            name: "SharedProblem",
+            "apply-to": "all",
+            ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
+        };
+        expect(api(result).settings).toEqual({ "error-responses": shared });
+        expect(api(result).specs).toEqual([
+            {
+                openapi: "../public.yml",
+                settings: { "error-responses": shared }
+            },
+            {
+                openapi: "../private.yml",
+                settings: {
+                    "error-responses": {
+                        schema: { type: "object" },
+                        name: "PrivateProblem",
+                        "apply-to": "untyped"
+                    }
+                }
+            }
+        ]);
+        expect(result.diagnostics).toEqual([]);
+    });
+
     it("preserves root and per-spec endpoint filters", () => {
         const result = map({
             specs: [
