@@ -2,6 +2,7 @@ import { Rule } from "./Rule.js";
 import { AccentColorContrastRule } from "./rules/accent-color-contrast/index.js";
 import { AllRolesMustBeDeclaredRule } from "./rules/all-roles-must-be-declared/index.js";
 import { ApiSectionHasDefinitionRule } from "./rules/api-section-has-definition/index.js";
+import { DuplicateH1Rule } from "./rules/duplicate-h1/index.js";
 import { FilepathsExistRule } from "./rules/filepaths-exist/index.js";
 import { LibraryFoldersInNavigationRule } from "./rules/library-folders-in-navigation/index.js";
 import { MissingRedirectsRule } from "./rules/missing-redirects/index.js";
@@ -42,6 +43,7 @@ const allRules = [
     NoNonComponentRefsRule, // Check non-component references (will skip v2 files)
     ValidLocalReferencesRule, // Validate that local references actually exist
     ValidMarkdownRule, // Compile each page's MDX and surface syntax errors (e.g. unclosed components)
+    DuplicateH1Rule, // Warn when a page's first heading is an H1 that repeats the frontmatter title
     NavigationConflicts,
     ValidateVersionFileRule,
     ValidVersionRefRule, // Reject a version entry that declares both 'ref' and 'path'
