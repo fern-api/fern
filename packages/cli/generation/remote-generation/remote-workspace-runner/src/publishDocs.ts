@@ -2496,7 +2496,7 @@ async function uploadDynamicIRs({
     }
 }
 
-async function updateAiChatFromDocsDefinition({
+export async function updateAiChatFromDocsDefinition({
     docsDefinition,
     isPreview,
     context
@@ -2505,7 +2505,8 @@ async function updateAiChatFromDocsDefinition({
     isPreview: boolean;
     context: TaskContext;
 }): Promise<void> {
-    if (docsDefinition.config.aiChatConfig == null || isPreview) {
+    const location = docsDefinition.config.aiChatConfig?.location;
+    if (location == null || location.length === 0 || isPreview) {
         return;
     }
     context.logger.warn(
