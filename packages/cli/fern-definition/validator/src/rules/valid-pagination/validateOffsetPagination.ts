@@ -168,7 +168,8 @@ function isValidNumericMetadataType({ resolvedType }: { resolvedType: ResolvedTy
         primitiveType === "INTEGER" ||
         primitiveType === "LONG" ||
         primitiveType === "UINT" ||
-        primitiveType === "UINT_64"
+        primitiveType === "UINT_64" ||
+        primitiveType === "DOUBLE"
     );
 }
 
