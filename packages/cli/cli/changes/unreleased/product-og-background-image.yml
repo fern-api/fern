@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add `og-background-image` to products in `docs.yml`. Every page in the product uses it as the
+    background of its generated OG card, in place of the site-wide `og:dynamic:background-image`.
+    The card's title, description, and section still come from each page:
+
+    ```yaml
+    products:
+      - display-name: MCP Server
+        path: ./products/mcp.yml
+        og-background-image: ./images/og/mcp.png
+    ```
+  type: feat

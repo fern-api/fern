@@ -2058,6 +2058,11 @@ export class DocsDefinitionResolver {
                 authed: undefined,
                 icon: this.resolveIconFileId(product.icon),
                 image: product.image != null ? this.getFileId(product.image) : undefined,
+                // Spread (not a property) because the pinned fdr-sdk's InternalProductNode
+                // doesn't declare `ogBackgroundImage` yet; FDR stores it on the product node.
+                ...(product.ogBackgroundImage != null
+                    ? { ogBackgroundImage: this.getFileId(product.ogBackgroundImage) }
+                    : {}),
                 pointsTo: undefined,
                 viewers: product.viewers,
                 orphaned: product.orphaned,

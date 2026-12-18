@@ -8,4 +8,6 @@ export interface InternalProduct extends FernDocsConfig.ProductConfigBase {
     /** The "slug" is this version's basePath. If not set, the slug will be generated from the display-name. */
     slug?: string;
     announcement?: FernDocsConfig.AnnouncementConfig;
+    /** Background image for the generated OG card on every page in this product. Overrides `metadata.og:dynamic:background-image` for these pages; the title, description, and section on the card still come from each page. */
+    ogBackgroundImage?: string;
 }

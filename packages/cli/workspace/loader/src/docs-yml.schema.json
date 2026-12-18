@@ -1854,6 +1854,17 @@
               "type": "null"
             }
           ]
+        },
+        "og-background-image": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Background image for the generated OG card on every page in this product. Overrides `metadata.og:dynamic:background-image` for these pages; the title, description, and section on the card still come from each page."
         }
       },
       "required": [
