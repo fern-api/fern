@@ -29,6 +29,11 @@ describe("duplicate-h1", () => {
         expect(violations).toHaveLength(1);
     });
 
+    it("warns when the H1 matches the frontmatter title even if the nav title differs", async () => {
+        const violations = await run("Nav Title", "---\ntitle: Real Title\n---\n\n# Real Title\n\nBody.");
+        expect(violations).toHaveLength(1);
+    });
+
     it("matches case-insensitively and ignores surrounding whitespace", async () => {
         const violations = await run("Quickstart", "#   quickstart   \n\nBody.");
         expect(violations).toHaveLength(1);

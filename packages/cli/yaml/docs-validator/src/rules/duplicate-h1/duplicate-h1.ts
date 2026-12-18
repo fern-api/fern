@@ -10,30 +10,47 @@ export const DuplicateH1Rule: Rule = {
     create: () => {
         return {
             markdownPage: ({ title, content }) => {
-                const normalizedTitle = normalize(title);
-                if (normalizedTitle.length === 0) {
-                    return [];
-                }
                 const firstHeading = getFirstHeading(content);
                 if (firstHeading == null || firstHeading.depth !== 1) {
                     return [];
                 }
-                if (normalize(firstHeading.text) !== normalizedTitle) {
+                const headingText = normalize(firstHeading.text);
+                // The page's title can come from frontmatter or from the navigation entry (the node's
+                // `title`); a leading H1 that repeats either one renders as a duplicate heading.
+                const titles = [getFrontmatterTitle(content), title].map(normalize).filter((t) => t.length > 0);
+                if (!titles.includes(headingText)) {
                     return [];
                 }
                 return [
                     {
                         severity: "warning",
                         message:
-                            `The first heading is an H1 ("# ${firstHeading.text}") that repeats the frontmatter ` +
-                            `title "${title}". The title already renders as the page heading, so remove the H1 to ` +
-                            `avoid a duplicate.`
+                            `The first heading is an H1 ("# ${firstHeading.text}") that repeats the page title. ` +
+                            `The title already renders as the page heading, so remove the H1 to avoid a duplicate.`
                     }
                 ];
             }
         };
     }
 };
+
+/** Reads the `title` value from a leading YAML frontmatter block, if present. */
+function getFrontmatterTitle(content: string): string | undefined {
+    const frontmatter = /^\s*---\r?\n([\s\S]*?)\r?\n---/.exec(content);
+    if (frontmatter == null) {
+        return undefined;
+    }
+    const titleLine = /^title:\s*(.+?)\s*$/m.exec(frontmatter[1] ?? "");
+    if (titleLine?.[1] == null) {
+        return undefined;
+    }
+    return unquote(titleLine[1]);
+}
+
+function unquote(value: string): string {
+    const match = /^(["'])(.*)\1$/.exec(value.trim());
+    return match?.[2] ?? value.trim();
+}
 
 function normalize(value: string | undefined): string {
     return (value ?? "").trim().toLowerCase();
