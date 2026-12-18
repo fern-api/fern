@@ -151,15 +151,10 @@ export interface GithubStepConfig {
      * any commit, so the delivery never touches workflow files (no `workflows` permission needed).
      */
     workflows?: boolean;
-    /** Generator name for namespaced fern-generation-base tag */
+    /** Generator name, used for namespacing (e.g. commit status context) */
     generatorName?: string;
     /** Explicit override: whether replay already created commits (derived from replay context if omitted) */
     skipCommit?: boolean;
-    /** Explicit override: replay conflict info (derived from replay context if omitted) */
-    replayConflictInfo?: {
-        previousGenerationSha: string;
-        currentGenerationSha: string;
-    };
     /** When true: separate PRs per generation, automerge support, run_id in body */
     automationMode?: boolean;
     /** When true: skip opening a PR / pushing when the generated output has no diff from the base branch. */
@@ -297,7 +292,6 @@ export interface GithubStepResult extends StepResult {
     prUrl?: string;
     prNumber?: number;
     updatedExistingPr?: boolean;
-    generationBaseTagSha?: string;
     /** True when generation produced no changes vs base branch — PR skipped */
     skippedNoDiff?: boolean;
     /** True when automerge was enabled on the PR */
