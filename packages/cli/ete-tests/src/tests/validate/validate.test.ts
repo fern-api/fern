@@ -71,7 +71,8 @@ describe("validate", () => {
         // void-tags: unclosed <br>.
         expect(output).toContain("The HTML void element <br> is not self-closed");
         // Negative: the capitalized <Link> component on link.mdx must NOT be reported as a void element.
-        expect(output).not.toContain("The HTML void element <link>");
+        // Lowercase the output so this catches a regression whether the diagnostic echoes `<link>` or `<Link>`.
+        expect(output.toLowerCase()).not.toContain("void element <link>");
     }, 90_000);
 
     it("check with --api resolves all APIs referenced by docs", async ({ signal }) => {
