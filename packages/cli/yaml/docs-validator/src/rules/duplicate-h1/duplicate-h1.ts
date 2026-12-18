@@ -9,16 +9,16 @@ export const DuplicateH1Rule: Rule = {
     name: "duplicate-h1",
     create: () => {
         return {
-            markdownPage: ({ title, content }) => {
+            markdownPage: ({ content }) => {
                 const firstHeading = getFirstHeading(content);
                 if (firstHeading == null || firstHeading.depth !== 1) {
                     return [];
                 }
-                const headingText = normalize(firstHeading.text);
-                // The page's title can come from frontmatter or from the navigation entry (the node's
-                // `title`); a leading H1 that repeats either one renders as a duplicate heading.
-                const titles = [getFrontmatterTitle(content), title].map(normalize).filter((t) => t.length > 0);
-                if (!titles.includes(headingText)) {
+                // Compare only against the FRONTMATTER title. When a page has no frontmatter title,
+                // Fern's `remark-extract-title` extracts the lone first H1 *as* the title and removes
+                // it, so it is not a visible duplicate; only a frontmatter-titled page renders both.
+                const frontmatterTitle = normalize(getFrontmatterTitle(content));
+                if (frontmatterTitle.length === 0 || normalize(firstHeading.text) !== frontmatterTitle) {
                     return [];
                 }
                 return [

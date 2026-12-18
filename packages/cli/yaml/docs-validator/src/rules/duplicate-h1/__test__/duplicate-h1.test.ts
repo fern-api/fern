@@ -24,9 +24,10 @@ describe("duplicate-h1", () => {
         expect(violations[0]?.severity).toBe("warning");
     });
 
-    it("warns with no frontmatter block (title supplied by the node)", async () => {
+    it("does NOT warn when there is no frontmatter title, even if the H1 matches the nav title", async () => {
+        // Fern extracts the lone first H1 as the title and removes it, so there is no visible duplicate.
         const violations = await run("Overview", "# Overview\n\nBody.");
-        expect(violations).toHaveLength(1);
+        expect(violations).toEqual([]);
     });
 
     it("warns when the H1 matches the frontmatter title even if the nav title differs", async () => {
@@ -35,12 +36,12 @@ describe("duplicate-h1", () => {
     });
 
     it("matches case-insensitively and ignores surrounding whitespace", async () => {
-        const violations = await run("Quickstart", "#   quickstart   \n\nBody.");
+        const violations = await run("Nav", "---\ntitle: Quickstart\n---\n\n#   quickstart   \n\nBody.");
         expect(violations).toHaveLength(1);
     });
 
     it("ignores a trailing custom anchor when comparing", async () => {
-        const violations = await run("Install", "# Install {#install-anchor}\n\nBody.");
+        const violations = await run("Nav", "---\ntitle: Install\n---\n\n# Install {#install-anchor}\n\nBody.");
         expect(violations).toHaveLength(1);
     });
 
