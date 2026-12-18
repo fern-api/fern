@@ -46,6 +46,9 @@ describe("GithubStep pull-request mode after a replay with conflicts", () => {
     beforeEach(() => {
         repoDir = mkdtempSync(join(tmpdir(), "github-step-replay-conflicts-"));
         git(repoDir, "init", "-q", "-b", "main");
+        // Repo-local identity so git commands run by the step itself (e.g. commit-tree) can succeed.
+        git(repoDir, "config", "user.name", "test");
+        git(repoDir, "config", "user.email", "test@example.com");
     });
 
     afterEach(() => {
