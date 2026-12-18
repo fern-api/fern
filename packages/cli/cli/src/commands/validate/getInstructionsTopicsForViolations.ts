@@ -7,6 +7,9 @@ const MAX_TOPICS = 3;
 /** Unmapped docs rules fall back to {@link InstructionsTopic.Troubleshoot}. */
 export const DOCS_RULE_INSTRUCTIONS_TOPICS: ReadonlyMap<string, InstructionsTopic> = new Map([
     ["valid-markdown", InstructionsTopic.DocsWrite],
+    ["duplicate-h1", InstructionsTopic.DocsWrite],
+    ["foreign-syntax", InstructionsTopic.DocsWrite],
+    ["void-tags", InstructionsTopic.DocsWrite],
     ["valid-frontmatter", InstructionsTopic.DocsWrite],
     ["valid-file-types", InstructionsTopic.DocsWrite],
     ["valid-changelog-slug", InstructionsTopic.DocsWrite],
