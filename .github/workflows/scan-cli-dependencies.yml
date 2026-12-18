@@ -1,0 +1,66 @@
+name: Scan CLI dependencies
+
+on:
+  schedule:
+    - cron: "13 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-cli-dependencies
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.24.6"
+          cache: false
+      - name: Install OSV-Scanner
+        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.2.4
+      - name: Scan committed lockfiles
+        run: |
+          lockfile_names=(pnpm-lock.yaml package-lock.json yarn.lock bun.lock bun.lockb poetry.lock uv.lock Pipfile.lock go.mod Cargo.lock Gemfile.lock composer.lock gradle.lockfile)
+          mapfile -d '' lockfiles < <(git ls-files -z -- "${lockfile_names[@]/#/:(glob)**/}")
+          args=()
+          for file in "${lockfiles[@]}"; do args+=(--lockfile "$file"); done
+          test "${#args[@]}" -gt 0
+          status=0
+          "$(go env GOPATH)/bin/osv-scanner" scan source "${args[@]}" --format sarif --output osv.sarif || status=$?
+          if (( status > 1 )); then exit "$status"; fi
+          test -s osv.sarif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osv-lockfiles
+          path: osv.sarif
+          if-no-files-found: error
+      - name: Post High and Critical summary
+        if: always() && !cancelled()
+        env:
+          SLACK_TOKEN: ${{ secrets.DEVIN_AI_PR_BOT_SLACK_TOKEN }}
+          SLACK_CHANNEL_ID: C0A23CZEFNF
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ -s osv.sarif ]] && summary=$(jq -r -f scripts/summarize-cli-vulnerabilities.jq osv.sarif); then
+            status=0
+          else
+            summary="Scan incomplete: no usable OSV-Scanner report"
+            status=1
+          fi
+          message=$(printf '%s daily vulnerability scan: %s\n%s' "$GITHUB_REPOSITORY" "$summary" "$run_url")
+          printf '%s\n' "$message"
+          : "${SLACK_TOKEN:?SLACK_TOKEN is required to post the vulnerability summary}"
+          jq -n --arg text "$message" --arg channel "$SLACK_CHANNEL_ID" \
+            '{channel: $channel, text: $text, mrkdwn: false, unfurl_links: false, unfurl_media: false}' |
+            curl --silent --show-error --fail-with-body --max-time 25 \
+              -H "Authorization: Bearer $SLACK_TOKEN" -H 'Content-Type: application/json' \
+              --data-binary @- https://slack.com/api/chat.postMessage |
+            jq -e 'if .ok then true else error(.error // "Slack rejected the summary") end'
+          exit "$status"
