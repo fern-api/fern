@@ -1,0 +1,4 @@
+- summary: Show a live Packagist version badge for PHP and support live Swift Package Index and pkg.go.dev badges when explicit repository or module metadata is provided.
+  type: fix
+- summary: Respect disabled Installation sections in generated READMEs without hiding the registry badge.
+  type: fix

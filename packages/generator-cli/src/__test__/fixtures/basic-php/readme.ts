@@ -3,7 +3,7 @@ import { FernGeneratorCli } from "../../../configuration/sdk/index.js";
 const CONFIG: FernGeneratorCli.ReadmeConfig = {
     language: FernGeneratorCli.LanguageInfo.php({
         publishInfo: {
-            packageName: "square/square-php-sdk"
+            packageName: "example/basic-php-sdk"
         }
     }),
     organization: "basic"

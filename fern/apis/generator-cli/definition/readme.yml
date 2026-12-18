@@ -178,6 +178,9 @@ types:
       owner: string
       repo: string
       version: string
+      modulePath:
+        type: optional<string>
+        docs: Go module path for the pkg.go.dev badge link, including any major-version suffix.
 
   MavenPublishInfo:
     properties:
@@ -202,6 +205,12 @@ types:
     properties:
       gitUrl: string
       minVersion: string
+      githubOwner:
+        type: optional<string>
+        docs: GitHub repository owner for the Swift Package Index badge.
+      githubRepo:
+        type: optional<string>
+        docs: GitHub repository name for the Swift Package Index badge.
 
   ExampleStyle:
     docs: "Controls the verbosity of usage examples in README generation"
