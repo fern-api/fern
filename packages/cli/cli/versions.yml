@@ -1,4 +1,12 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.252.6
+  changelogEntry:
+    - summary: |
+        Preserve Python, Ruby, C# and PHP explicit-auth preference settings as
+        `client.preferExplicitAuth` when migrating a generator group to SDK Config.
+      type: fix
+  createdAt: "2026-12-18"
+  irVersion: 67
 - version: 5.252.5
   changelogEntry:
     - summary: |
