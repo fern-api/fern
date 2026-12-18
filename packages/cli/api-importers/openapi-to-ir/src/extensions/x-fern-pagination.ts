@@ -32,6 +32,8 @@ export declare namespace FernPaginationExtension {
               results: string;
               step: string | undefined;
               hasNextPage: string | undefined;
+              total: string | undefined;
+              start: string | undefined;
           }
         | {
               type: "uri";
@@ -165,6 +167,14 @@ export class FernPaginationExtension extends AbstractExtension<FernPaginationExt
             hasNextPage:
                 offsetPagination["has-next-page"] != null
                     ? AbstractConverterContext.maybeTrimPrefix(offsetPagination["has-next-page"], RESPONSE_PREFIX)
+                    : undefined,
+            total:
+                offsetPagination.total != null
+                    ? AbstractConverterContext.maybeTrimPrefix(offsetPagination.total, RESPONSE_PREFIX)
+                    : undefined,
+            start:
+                offsetPagination.start != null
+                    ? AbstractConverterContext.maybeTrimPrefix(offsetPagination.start, RESPONSE_PREFIX)
                     : undefined
         };
     }

@@ -8,9 +8,10 @@ import { validatePropertyInType } from "../../utils/property-validator/validateP
 import {
     maybeFileFromResolvedType,
     maybePrimitiveType,
+    resolvedTypeHasProperty,
     resolveResponseType
 } from "../../utils/propertyValidatorUtils.js";
-import { validateRequestProperty, validateResultsProperty } from "./validateUtils.js";
+import { validateRequestProperty, validateResponseProperty, validateResultsProperty } from "./validateUtils.js";
 
 export function validateOffsetPagination({
     endpointId,
@@ -76,6 +77,25 @@ export function validateOffsetPagination({
         })
     );
 
+    for (const propertyID of ["total", "start"] as const) {
+        const responseProperty = offsetPagination[propertyID];
+        if (responseProperty != null) {
+            violations.push(
+                ...validateResponseProperty({
+                    endpointId,
+                    typeResolver,
+                    file: maybeFileFromResolvedType(resolvedResponseType) ?? file,
+                    resolvedResponseType,
+                    responseProperty,
+                    propertyValidator: {
+                        propertyID,
+                        validate: (args) => resolvedTypeHasProperty({ ...args, validate: isValidNumericMetadataType })
+                    }
+                })
+            );
+        }
+    }
+
     return violations;
 }
 
@@ -140,6 +160,19 @@ function isValidOffsetType({ resolvedType }: { resolvedType: ResolvedType | unde
         return false;
     }
     return primitiveType === "INTEGER" || primitiveType === "LONG" || primitiveType === "DOUBLE";
+}
+
+function isValidNumericMetadataType({ resolvedType }: { resolvedType: ResolvedType | undefined }): boolean {
+    const primitiveType = maybePrimitiveType(resolvedType);
+    return (
+        primitiveType === "INTEGER" ||
+        primitiveType === "LONG" ||
+        primitiveType === "UINT" ||
+        primitiveType === "UINT_64" ||
+        primitiveType === "BIG_INTEGER" ||
+        primitiveType === "FLOAT" ||
+        primitiveType === "DOUBLE"
+    );
 }
 
 function validateHasNextPageProperty({

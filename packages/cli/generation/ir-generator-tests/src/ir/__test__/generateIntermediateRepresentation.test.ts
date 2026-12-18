@@ -15,6 +15,34 @@ import { generateAndSnapshotIR, generateAndSnapshotIRFromPath, generateIRFromPat
 
 const IR_DIR = path.join(__dirname, "irs");
 
+it("resolves optional offset pagination metadata from response paths", async () => {
+    const ir = await generateIRFromPath({
+        absolutePathToWorkspace: AbsoluteFilePath.of(path.join(__dirname, "fixtures/offset-pagination-metadata/fern")),
+        workspaceName: "offsetPaginationMetadata",
+        audiences: { type: "all" }
+    });
+    const endpoints = Object.values(ir.services).flatMap((service) => service.endpoints);
+    const withMetadata = endpoints.find(
+        (endpoint) => getOriginalName(endpoint.name) === "listWithMetadata"
+    )?.pagination;
+    const withoutMetadata = endpoints.find(
+        (endpoint) => getOriginalName(endpoint.name) === "listWithoutMetadata"
+    )?.pagination;
+
+    if (withMetadata?.type !== "offset" || withMetadata.total == null || withMetadata.start == null) {
+        throw new Error("Expected offset pagination with total and start.");
+    }
+    expect(withMetadata.total.propertyPath ?? []).toEqual([]);
+    expect(getWireValue(withMetadata.total.property.name)).toBe("total");
+    expect(withMetadata.start.propertyPath?.map((part) => getOriginalName(part.name))).toEqual(["metadata"]);
+    expect(getWireValue(withMetadata.start.property.name)).toBe("start");
+    if (withoutMetadata?.type !== "offset") {
+        throw new Error("Expected offset pagination without metadata.");
+    }
+    expect(withoutMetadata.total).toBeUndefined();
+    expect(withoutMetadata.start).toBeUndefined();
+});
+
 it("audiences", async () => {
     const AUDIENCES_DIR = path.join(__dirname, "fixtures/audiences/fern");
     await generateAndSnapshotIRFromPath({

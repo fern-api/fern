@@ -23,6 +23,8 @@ declare namespace Raw {
         results: string;
         step: string | undefined;
         "has-next-page": string | undefined;
+        total?: string;
+        start?: string;
     }
 
     export interface UriPaginationExtensionSchema {
@@ -79,7 +81,9 @@ export function convertPaginationExtension(
             offset: offsetPagination.offset,
             results: offsetPagination.results,
             step: offsetPagination.step,
-            hasNextPage: offsetPagination["has-next-page"]
+            hasNextPage: offsetPagination["has-next-page"],
+            total: offsetPagination.total,
+            start: offsetPagination.start
         });
     }
     if ("type" in pagination && pagination.type === "custom") {

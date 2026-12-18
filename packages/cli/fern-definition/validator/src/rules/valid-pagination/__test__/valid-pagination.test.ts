@@ -84,6 +84,22 @@ describe("valid-pagination", () => {
             },
             {
                 message:
+                    "Pagination configuration for endpoint listWithInvalidOffsetStepPaginationType specifies 'total' $response.hasNextPage, which is not a valid 'total' type.",
+                nodePath: ["service", "endpoints", "listWithInvalidOffsetStepPaginationType"],
+                relativeFilepath: RelativeFilePath.of("simple.yml"),
+                name: "valid-pagination",
+                severity: "fatal"
+            },
+            {
+                message:
+                    "Pagination configuration for endpoint listWithInvalidOffsetStepPaginationType specifies 'start' $response.page.missing, which is not a valid 'start' type.",
+                nodePath: ["service", "endpoints", "listWithInvalidOffsetStepPaginationType"],
+                relativeFilepath: RelativeFilePath.of("simple.yml"),
+                name: "valid-pagination",
+                severity: "fatal"
+            },
+            {
+                message:
                     "Pagination configuration for endpoint listWithInvalidPaginationPrefix must define a dot-delimited 'cursor' property starting with $request (e.g. $request.cursor).",
                 nodePath: ["service", "endpoints", "listWithInvalidPaginationPrefix"],
                 relativeFilepath: RelativeFilePath.of("simple.yml"),

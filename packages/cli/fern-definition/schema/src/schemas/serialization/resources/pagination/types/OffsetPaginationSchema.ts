@@ -12,6 +12,8 @@ export const OffsetPaginationSchema: core.serialization.ObjectSchema<
     results: core.serialization.string(),
     step: core.serialization.string().optional(),
     "has-next-page": core.serialization.string().optional(),
+    total: core.serialization.string().optional(),
+    start: core.serialization.string().optional(),
 });
 
 export declare namespace OffsetPaginationSchema {
@@ -20,5 +22,7 @@ export declare namespace OffsetPaginationSchema {
         results: string;
         step?: string | null;
         "has-next-page"?: string | null;
+        total?: string | null;
+        start?: string | null;
     }
 }

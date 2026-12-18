@@ -34,6 +34,12 @@ types:
       has-next-page:
         type: optional<string>
         docs: The path to the response property indicating next page presence.
+      total:
+        type: optional<string>
+        docs: The path to the response property containing the total number of results.
+      start:
+        type: optional<string>
+        docs: The path to the response property containing the zero-based index of the first result on the page.
 
   CustomPaginationSchema:
     docs: |
