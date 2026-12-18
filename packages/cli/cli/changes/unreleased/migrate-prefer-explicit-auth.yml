@@ -1,0 +1,4 @@
+- summary: |
+    Preserve Python, Ruby, C# and PHP explicit-auth preference settings as
+    `client.preferExplicitAuth` when migrating a generator group to SDK Config.
+  type: fix
