@@ -14,7 +14,10 @@ export const VoidTagsRule: Rule = {
                 const violations: RuleViolation[] = [];
                 for (const line of getProseLines(content)) {
                     for (const match of line.matchAll(VOID_TAG_PATTERN)) {
-                        const tag = match[1]?.toLowerCase();
+                        // Match only lowercase HTML void elements. A capitalized tag like <Link> or
+                        // <Image> is a JSX component (MDX treats it as one), not the HTML <link>/<img>
+                        // void element, so it must not be flagged.
+                        const tag = match[1];
                         if (tag == null || !VOID_ELEMENTS.has(tag)) {
                             continue;
                         }

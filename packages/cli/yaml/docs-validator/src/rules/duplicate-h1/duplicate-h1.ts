@@ -1,4 +1,5 @@
 import { Rule } from "../../Rule.js";
+import { parseFence } from "../shared/scanProse.js";
 
 /**
  * Warns when a page's first heading is an H1 that repeats the frontmatter `title`. The title already
@@ -67,14 +68,13 @@ interface Heading {
  */
 function getFirstHeading(content: string): Heading | undefined {
     const body = stripFrontmatter(content);
-    let fence: string | undefined;
+    let fence: ReturnType<typeof parseFence>;
     for (const line of body.split("\n")) {
-        const fenceMatch = /^\s*(```+|~~~+)/.exec(line);
-        if (fenceMatch != null) {
-            const marker = fenceMatch[1]?.startsWith("~") === true ? "~" : "`";
+        const openFence = parseFence(line);
+        if (openFence != null) {
             if (fence == null) {
-                fence = marker;
-            } else if (marker === fence) {
+                fence = openFence;
+            } else if (openFence.char === fence.char && openFence.length >= fence.length) {
                 fence = undefined;
             }
             continue;

@@ -38,7 +38,17 @@ describe("void-tags", () => {
         expect(await run("<div>content</div>\n<span>x</span>")).toEqual([]);
     });
 
+    it("does not flag capitalized JSX components that share a void element name", async () => {
+        // <Link>/<Image> are components, not the HTML <link>/<img> void elements.
+        expect(await run('<Link href="/a">Home</Link>\n<Image src="/x.png" />')).toEqual([]);
+    });
+
     it("does not flag void tags inside a code block", async () => {
         expect(await run("```html\n<br>\n```\n")).toEqual([]);
+    });
+
+    it("does not flag a void tag inside an outer fence that contains a shorter inner fence", async () => {
+        // The inner ``` must not close the outer ````; the <br> stays inside code.
+        expect(await run("````md\n```\n<br>\n```\n````\n")).toEqual([]);
     });
 });
