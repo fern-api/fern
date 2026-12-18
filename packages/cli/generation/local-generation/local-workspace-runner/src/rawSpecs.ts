@@ -2,6 +2,8 @@ import { isDeepStrictEqual } from "node:util";
 import {
     type GraphQLSpec,
     getOpenAPISettings,
+    isOpenAPIV2,
+    isOpenAPIV3,
     type OpenAPISettings,
     type OpenAPISpec,
     type OpenRPCSpec,
@@ -14,7 +16,12 @@ import {
 import { type Audiences } from "@fern-api/configuration";
 import { assertNever, mergeWithOverrides as coreMergeWithOverrides } from "@fern-api/core-utils";
 import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
-import { loadAsyncAPI, loadOpenAPI } from "@fern-api/lazy-fern-workspace";
+import {
+    applyErrorResponsesSettings,
+    convertOpenAPIV2ToV3,
+    loadAsyncAPI,
+    loadOpenAPI
+} from "@fern-api/lazy-fern-workspace";
 import { TaskContext } from "@fern-api/task-context";
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import yaml from "js-yaml";
@@ -148,12 +155,26 @@ async function resolveOpenAPIOrAsyncAPI({
             absoluteFilePathToOverrides: spec.absoluteFilepathToOverrides
         });
     } else {
-        resolved = await loadOpenAPI({
+        let openAPI = await loadOpenAPI({
             context,
             absolutePathToOpenAPI: spec.absoluteFilepath,
             absolutePathToOpenAPIOverrides: spec.absoluteFilepathToOverrides,
             absolutePathToOpenAPIOverlays: spec.absoluteFilepathToOverlays
         });
+        if (spec.settings?.errorResponses != null) {
+            if (isOpenAPIV2(openAPI)) {
+                openAPI = await convertOpenAPIV2ToV3(openAPI, { context });
+            }
+            if (isOpenAPIV3(openAPI)) {
+                openAPI = (
+                    await applyErrorResponsesSettings({
+                        document: openAPI,
+                        settings: spec.settings
+                    })
+                ).document;
+            }
+        }
+        resolved = openAPI;
     }
 
     resolved = filterSpec(resolved as Record<string, unknown>, audiences);
@@ -822,9 +843,10 @@ function assertGeneratorSelectionOutcomes({
 }
 
 const SDK_CONFIG_IMPORT_SETTING_KEYS = new Set(Object.keys(SDK_CONFIG_IMPORT_SETTING_MAPPERS));
-// These settings stay in the SDK Config payload instead of the independently validated raw-spec
-// manifest. The downstream SDK Config importer therefore preserves them without a manifest entry.
-const SDK_CONFIG_PAYLOAD_IMPORT_SETTING_KEYS = new Set<string>(["errorResponses"]);
+// These settings either stay in the SDK Config payload or are derived from its root/per-spec placement instead of
+// the independently validated raw-spec manifest. The downstream SDK Config importer therefore preserves them
+// without a manifest entry.
+const SDK_CONFIG_PAYLOAD_IMPORT_SETTING_KEYS = new Set<string>(["errorResponses", "sharedErrorResponses"]);
 const DEFAULT_OPENAPI_SETTINGS = getOpenAPISettings();
 
 /** Rejects effective Fern import behavior that the downstream SDK Config contract cannot carry. */

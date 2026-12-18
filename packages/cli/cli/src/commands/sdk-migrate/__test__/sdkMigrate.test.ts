@@ -642,6 +642,31 @@ describe("SDK Config migration", () => {
         expect(source.specs.map((spec) => spec.apiImportSettings)).toEqual([undefined, undefined]);
     });
 
+    it("relativizes and hoists equivalent shared error response settings", () => {
+        const errorResponses = {
+            schema: "/repo/fern/errors/problem.yml",
+            name: "ProblemDetails",
+            applyTo: "all",
+            ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+        } satisfies NonNullable<ResolvedMigrationFileSpec["apiImportSettings"]>["errorResponses"];
+
+        const source = serializeMigrationSource({
+            specs: [
+                createResolvedSourceSpec("accounting", { errorResponses: structuredClone(errorResponses) }),
+                createResolvedSourceSpec("ats", { errorResponses: structuredClone(errorResponses) })
+            ],
+            workingDirectory: "/repo/fern"
+        });
+
+        expect(source.apiImportSettings).toEqual({
+            errorResponses: {
+                ...errorResponses,
+                schema: "./errors/problem.yml"
+            }
+        });
+        expect(source.specs.map((spec) => spec.apiImportSettings)).toEqual([undefined, undefined]);
+    });
+
     it("keeps differing and omitted API import settings on their source specs", () => {
         const source = serializeMigrationSource({
             specs: [
@@ -721,7 +746,9 @@ describe("SDK Config migration", () => {
             filter: { endpoints: ["Sample::GET /payments", "Sample::POST /payments"] },
             errorResponses: {
                 schema: "./problem.yml",
-                name: "ProblemDetails"
+                name: "ProblemDetails",
+                "apply-to": "all",
+                ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
             }
         } as generatorsYml.APIDefinitionSettings;
         const loadedSpec = createWorkspaceOpenApiSpec("Sample", absoluteFilepath);
@@ -732,7 +759,9 @@ describe("SDK Config migration", () => {
             overrides: {
                 errorResponses: {
                     schema: "/tmp/fern/problem.yml",
-                    name: "ProblemDetails"
+                    name: "ProblemDetails",
+                    "apply-to": "all",
+                    ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
                 }
             }
         });
@@ -764,7 +793,13 @@ describe("SDK Config migration", () => {
             resolveSchemaCollisions: true,
             asyncApiMessageNaming: "v2",
             typeDatesAsStrings: true,
-            respectPerSpecBasePath: true
+            respectPerSpecBasePath: true,
+            errorResponses: {
+                schema: "/tmp/fern/problem.yml",
+                name: "ProblemDetails",
+                applyTo: "all",
+                ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+            }
         });
         expect(spec?.docsImportSettings).toEqual({
             typeDatesAsStrings: true,
@@ -776,7 +811,9 @@ describe("SDK Config migration", () => {
             anyOfSiblingPropertiesAsObject: true,
             errorResponses: {
                 schema: "/tmp/fern/problem.yml",
-                name: "ProblemDetails"
+                name: "ProblemDetails",
+                applyTo: "all",
+                ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
             }
         });
         expect(spec?.hasLegacyOnlyDocsImportSettings).toBe(true);
@@ -798,7 +835,10 @@ describe("SDK Config migration", () => {
                         "respect-per-spec-base-path": false,
                         filter: { endpoints: ["Sample::GET /payments"] },
                         "error-responses": {
-                            schema: "./problem.yml"
+                            schema: "./problem.yml",
+                            name: "ProblemDetails",
+                            "apply-to": "all",
+                            ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
                         }
                     }
                 }
@@ -821,12 +861,21 @@ describe("SDK Config migration", () => {
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
             typeDatesAsStrings: true,
-            respectPerSpecBasePath: false
+            respectPerSpecBasePath: false,
+            errorResponses: {
+                schema: "/tmp/fern/problem.yml",
+                name: "ProblemDetails",
+                applyTo: "all",
+                ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+            }
         });
         expect(spec?.docsImportSettings).toEqual({
             typeDatesAsStrings: true,
             errorResponses: {
-                schema: "/tmp/fern/problem.yml"
+                schema: "/tmp/fern/problem.yml",
+                name: "ProblemDetails",
+                applyTo: "all",
+                ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
             }
         });
         expect(spec?.hasLegacyOnlyDocsImportSettings).toBe(true);
