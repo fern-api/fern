@@ -49,6 +49,8 @@ export declare namespace LocalTaskHandler {
         generatorLanguage: string | undefined;
         absolutePathToSpecRepo: AbsoluteFilePath | undefined;
         skipFernignore?: boolean;
+        /** Markdown body for the changelog entry of an explicit (non-AUTO) version. */
+        changelogEntry?: string;
     }
 }
 
@@ -67,6 +69,7 @@ export class LocalTaskHandler {
     private generatorLanguage: string | undefined;
     private absolutePathToSpecRepo: AbsoluteFilePath | undefined;
     private skipFernignore: boolean;
+    private changelogEntry: string | undefined;
 
     constructor({
         context,
@@ -82,7 +85,8 @@ export class LocalTaskHandler {
         autoVersioningCache,
         generatorLanguage,
         absolutePathToSpecRepo,
-        skipFernignore
+        skipFernignore,
+        changelogEntry
     }: LocalTaskHandler.Init) {
         this.context = context;
         this.absolutePathToLocalOutput = absolutePathToLocalOutput;
@@ -98,6 +102,7 @@ export class LocalTaskHandler {
         this.generatorLanguage = generatorLanguage;
         this.absolutePathToSpecRepo = absolutePathToSpecRepo;
         this.skipFernignore = skipFernignore ?? false;
+        this.changelogEntry = changelogEntry;
     }
 
     public async copyGeneratedFiles(): Promise<{
@@ -144,7 +149,7 @@ export class LocalTaskHandler {
         await this.restoreChangelogFile(priorChangelogFile);
 
         // An explicitly pinned version (e.g. `--version 0.1.0`) skips AI changelog generation,
-        // so record a version-only entry (empty description) in the changelog instead.
+        // so record the user-supplied entry (or a version-only entry) in the changelog instead.
         if (this.version != null && !isAutoVersion(this.version)) {
             await this.prependExplicitVersionChangelogEntry({
                 version: this.version,
@@ -1131,8 +1136,8 @@ export class LocalTaskHandler {
     }
 
     /**
-     * Prepends a version-only changelog entry (version header, empty description) for an
-     * explicitly pinned version. Skips when the version is already recorded. When no
+     * Prepends a changelog entry for an explicitly pinned version, using `--changelog-entry`
+     * as the body when provided (otherwise version header only). Skips when the version is already recorded. When no
      * changelog file exists, one is created only if `createIfMissing` is set (SDK repos) —
      * plain local filesystem outputs are left untouched.
      */
@@ -1153,7 +1158,11 @@ export class LocalTaskHandler {
         const filename = existing?.filename ?? "changelog.md";
         await writeFile(
             join(this.absolutePathToLocalOutput, RelativeFilePath.of(filename)),
-            prependChangelogBlock({ existingContent: existing?.content ?? "", version, entry: "" })
+            prependChangelogBlock({
+                existingContent: existing?.content ?? "",
+                version,
+                entry: this.changelogEntry ?? ""
+            })
         );
         this.context.logger.debug(`Recorded version ${version} in ${filename}.`);
     }
