@@ -4,6 +4,7 @@ import { AllRolesMustBeDeclaredRule } from "./rules/all-roles-must-be-declared/i
 import { ApiSectionHasDefinitionRule } from "./rules/api-section-has-definition/index.js";
 import { DuplicateH1Rule } from "./rules/duplicate-h1/index.js";
 import { FilepathsExistRule } from "./rules/filepaths-exist/index.js";
+import { ForeignSyntaxRule } from "./rules/foreign-syntax/index.js";
 import { LibraryFoldersInNavigationRule } from "./rules/library-folders-in-navigation/index.js";
 import { MissingRedirectsRule } from "./rules/missing-redirects/index.js";
 import { NavigationConflicts } from "./rules/navigation-conflicts/index.js";
@@ -33,6 +34,7 @@ import { ValidVersionRefRule } from "./rules/valid-version-ref/index.js";
 import { ValidWellKnownSkillsRule } from "./rules/valid-well-known-skills/index.js";
 import { ValidateProductFileRule } from "./rules/validate-product-file/index.js";
 import { ValidateVersionFileRule } from "./rules/validate-version-file/index.js";
+import { VoidTagsRule } from "./rules/void-tags/index.js";
 
 const allRules = [
     ValidRedirectsFilesRule, // Report redirects files that could not be read
@@ -44,6 +46,8 @@ const allRules = [
     ValidLocalReferencesRule, // Validate that local references actually exist
     ValidMarkdownRule, // Compile each page's MDX and surface syntax errors (e.g. unclosed components)
     DuplicateH1Rule, // Warn when a page's first heading is an H1 that repeats the frontmatter title
+    VoidTagsRule, // Warn when an HTML void element (e.g. <br>) is not self-closed
+    ForeignSyntaxRule, // Warn on other-framework syntax (::: admonitions, Liquid, Hugo, [[wiki]])
     NavigationConflicts,
     ValidateVersionFileRule,
     ValidVersionRefRule, // Reject a version entry that declares both 'ref' and 'path'
