@@ -3,7 +3,7 @@ import { FernGeneratorCli } from "../../../configuration/sdk/index.js";
 const baseConfig: FernGeneratorCli.ReadmeConfig = {
     language: FernGeneratorCli.LanguageInfo.php({
         publishInfo: {
-            packageName: "imdb/imdb-php-sdk"
+            packageName: "example/custom-php-sdk"
         }
     }),
     apiName: "IMDB Inc",

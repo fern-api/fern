@@ -11,6 +11,7 @@ export const GoPublishInfo: core.serialization.ObjectSchema<
     owner: core.serialization.string(),
     repo: core.serialization.string(),
     version: core.serialization.string(),
+    modulePath: core.serialization.string().optional(),
 });
 
 export declare namespace GoPublishInfo {
@@ -18,5 +19,6 @@ export declare namespace GoPublishInfo {
         owner: string;
         repo: string;
         version: string;
+        modulePath?: string | null;
     }
 }

@@ -10,11 +10,15 @@ export const SwiftPackageManagerPublishInfo: core.serialization.ObjectSchema<
 > = core.serialization.object({
     gitUrl: core.serialization.string(),
     minVersion: core.serialization.string(),
+    githubOwner: core.serialization.string().optional(),
+    githubRepo: core.serialization.string().optional(),
 });
 
 export declare namespace SwiftPackageManagerPublishInfo {
     export interface Raw {
         gitUrl: string;
         minVersion: string;
+        githubOwner?: string | null;
+        githubRepo?: string | null;
     }
 }

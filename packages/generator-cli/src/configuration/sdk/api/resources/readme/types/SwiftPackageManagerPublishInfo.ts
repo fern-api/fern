@@ -3,4 +3,8 @@
 export interface SwiftPackageManagerPublishInfo {
     gitUrl: string;
     minVersion: string;
+    /** GitHub repository owner for the Swift Package Index badge. */
+    githubOwner?: string;
+    /** GitHub repository name for the Swift Package Index badge. */
+    githubRepo?: string;
 }
