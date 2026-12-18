@@ -13,6 +13,7 @@ export type PrimitiveSchemaValueWithExample =
     | FernOpenapiIr.PrimitiveSchemaValueWithExample.Datetime
     | FernOpenapiIr.PrimitiveSchemaValueWithExample.DatetimeRfc2822
     | FernOpenapiIr.PrimitiveSchemaValueWithExample.Date_
+    | FernOpenapiIr.PrimitiveSchemaValueWithExample.Uuid
     | FernOpenapiIr.PrimitiveSchemaValueWithExample.Base64
     | FernOpenapiIr.PrimitiveSchemaValueWithExample.Boolean;
 
@@ -57,6 +58,10 @@ export namespace PrimitiveSchemaValueWithExample {
         type: "date";
     }
 
+    export interface Uuid extends FernOpenapiIr.UuidWithExample, _Utils {
+        type: "uuid";
+    }
+
     export interface Base64 extends FernOpenapiIr.Base64WithExample, _Utils {
         type: "base64";
     }
@@ -80,6 +85,7 @@ export namespace PrimitiveSchemaValueWithExample {
         datetime: (value: FernOpenapiIr.DatetimeWithExample) => _Result;
         datetimeRfc2822: (value: FernOpenapiIr.DatetimeWithExample) => _Result;
         date: (value: FernOpenapiIr.DateWithExample) => _Result;
+        uuid: (value: FernOpenapiIr.UuidWithExample) => _Result;
         base64: (value: FernOpenapiIr.Base64WithExample) => _Result;
         boolean: (value: FernOpenapiIr.BooleanWithExample) => _Result;
         _other: (value: { type: string }) => _Result;
@@ -219,6 +225,19 @@ export const PrimitiveSchemaValueWithExample = {
         };
     },
 
+    uuid: (value: FernOpenapiIr.UuidWithExample): FernOpenapiIr.PrimitiveSchemaValueWithExample.Uuid => {
+        return {
+            ...value,
+            type: "uuid",
+            _visit: function <_Result>(
+                this: FernOpenapiIr.PrimitiveSchemaValueWithExample.Uuid,
+                visitor: FernOpenapiIr.PrimitiveSchemaValueWithExample._Visitor<_Result>,
+            ) {
+                return FernOpenapiIr.PrimitiveSchemaValueWithExample._visit(this, visitor);
+            },
+        };
+    },
+
     base64: (value: FernOpenapiIr.Base64WithExample): FernOpenapiIr.PrimitiveSchemaValueWithExample.Base64 => {
         return {
             ...value,
@@ -270,6 +289,8 @@ export const PrimitiveSchemaValueWithExample = {
                 return visitor.datetimeRfc2822(value);
             case "date":
                 return visitor.date(value);
+            case "uuid":
+                return visitor.uuid(value);
             case "base64":
                 return visitor.base64(value);
             case "boolean":

@@ -249,6 +249,7 @@ export function parseBaseApiDefinitionSettingsSchema(
         resolveSchemaCollisions: settings?.["resolve-schema-collisions"],
         inferForwardCompatible: settings?.["infer-forward-compatible"],
         coerceConstsTo: settings?.["coerce-consts-to"],
+        typeUuidAsUuid: settings != null && "type-uuid-as-uuid" in settings ? settings["type-uuid-as-uuid"] : undefined,
         errorResponses: hasErrorResponsesSetting(settings) ? settings["error-responses"] : undefined
     };
 }

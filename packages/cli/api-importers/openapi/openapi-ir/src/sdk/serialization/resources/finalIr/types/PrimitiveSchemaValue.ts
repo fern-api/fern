@@ -24,6 +24,7 @@ export const PrimitiveSchemaValue: core.serialization.Schema<
         datetime: core.serialization.object({}),
         datetimeRfc2822: core.serialization.object({}),
         date: core.serialization.object({}),
+        uuid: core.serialization.object({}),
         base64: core.serialization.object({}),
         boolean: BooleanSchema,
     })
@@ -50,6 +51,8 @@ export const PrimitiveSchemaValue: core.serialization.Schema<
                     return FernOpenapiIr.PrimitiveSchemaValue.datetimeRfc2822();
                 case "date":
                     return FernOpenapiIr.PrimitiveSchemaValue.date();
+                case "uuid":
+                    return FernOpenapiIr.PrimitiveSchemaValue.uuid();
                 case "base64":
                     return FernOpenapiIr.PrimitiveSchemaValue.base64();
                 case "boolean":
@@ -73,6 +76,7 @@ export declare namespace PrimitiveSchemaValue {
         | PrimitiveSchemaValue.Datetime
         | PrimitiveSchemaValue.DatetimeRfc2822
         | PrimitiveSchemaValue.Date
+        | PrimitiveSchemaValue.Uuid
         | PrimitiveSchemaValue.Base64
         | PrimitiveSchemaValue.Boolean;
 
@@ -114,6 +118,10 @@ export declare namespace PrimitiveSchemaValue {
 
     export interface Date {
         type: "date";
+    }
+
+    export interface Uuid {
+        type: "uuid";
     }
 
     export interface Base64 {

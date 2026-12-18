@@ -1,0 +1,3 @@
+- summary: |
+    Add an opt-in `type-uuid-as-uuid` OpenAPI setting to generate UUID types for strings with `format: uuid`.
+  type: feat
