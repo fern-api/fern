@@ -1,4 +1,10 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.254.0
+  changelogEntry:
+    - summary: Add optional total and start response paths to offset pagination in Fern definitions and OpenAPI extensions.
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
 - version: 5.253.0
   changelogEntry:
     - summary: |
