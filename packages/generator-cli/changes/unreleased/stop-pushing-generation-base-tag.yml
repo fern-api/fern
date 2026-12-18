@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Stop pushing the moving `fern-generation-base--<generator>` git tag to SDK repos in
+    pull-request mode when replay has conflicts. The tag pointed at a synthetic off-branch
+    `[fern-generated]` commit and, in repos whose CI publishes on any tag push, triggered
+    unintended package releases. Current generator-cli never reads the tag, and older versions
+    skip their tag sync when it is missing.
+  type: fix

@@ -45,7 +45,7 @@ It just calls `service.prepareReplay()` and trusts the result. The companion `ba
 Backward compatibility:
 
 - Customer lockfiles that already have `base_branch_head` set on generation records continue to load. The engine round-trips unknown fields on existing records rather than stripping them; only new records (written by 0.16+) lack the field.
-- The `[fern-generation-base]` tag is still **written** by `GithubStep` and `createReplayBranch`. Older generator-cli versions baked into already-deployed generator Docker images still **read** the tag from customer repos to drive their own gauntlets. Once the generator-cli catalog pin rolls forward across all generators and old Docker images age out, the write side can also be removed.
+- The `[fern-generation-base]` tag is **no longer written** by `GithubStep` (the write side and `createReplayBranch` were removed). Older generator-cli versions baked into already-deployed generator Docker images may still **read** the tag, but they skip their tag sync when it is missing, so no tag is safe. Writing it was actively harmful: SDK repos whose CI publishes on any tag push treated each moving-tag force-push as a release.
 
 ## Alternatives Considered
 
@@ -65,6 +65,6 @@ Backward compatibility:
 
 **Trade-offs:**
 
-- The `[fern-generation-base]` tag is now write-only from this generator-cli's perspective. We carry the write logic for backward compat with older bundled generator-cli versions, but it is otherwise dead code from this layer's point of view. There's a follow-up to remove the write side once the catalog rolls forward across all generators.
+- The `[fern-generation-base]` tag is no longer read or written by this generator-cli. The write side was initially kept for older bundled generator-cli versions, then removed because the tag push triggered tag-based publish pipelines in SDK repos; older versions skip their tag sync when the tag is missing.
 - Diagnosing replay failures now requires reading the engine's logs and the lockfile, not the consumer's pre-check trace. The engine emits enough diagnostic information for this to be net-positive, but anyone used to the previous trace shape will need to recalibrate.
 - The engine's first-parent walk has a higher cost than a cached tag-resolve. In practice the walk is bounded (it stops at the first `[fern-generated]` commit) and runs on repos of bounded depth, so the difference is sub-second on real customer repos. We accept this for the correctness gain.

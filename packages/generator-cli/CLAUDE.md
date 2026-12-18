@@ -67,7 +67,6 @@ Consumed by `@fern-api/local-workspace-runner`'s `LocalTaskHandler`, `packages/c
 `AutoVersionStep` receives `previousGenerationSha` from replay's `PreparedReplay`, but that value is the **raw lockfile hint** (`current_generation`, read verbatim — replay does not reconcile it before returning). Per [ADR 0001](./docs/adr/0001-delegate-divergent-merge-recovery-to-replay.md) the recorded SHA is not a load-bearing invariant, so `AutoVersionStep` does **not** trust it: it re-anchors the diff base on the most recent reachable `[fern-generated]` commit (`git log --first-parent`) when the recorded SHA is unreachable, and always rewrites the magic placeholder even when no baseline is reachable. See [ADR 0002](./docs/adr/0002-autoversion-baseline-reanchoring.md).
 
 GitHub helpers (`src/pipeline/github/`):
-- `createReplayBranch.ts` — Synthetic divergent commit creation
 - `findExistingUpdatablePR.ts` — Find reusable fern-bot PRs
 - `parseCommitMessage.ts` — PR title/body extraction
 - `constants.ts` — Fern bot identity (name, email, login)
@@ -132,6 +131,6 @@ Generators pick up new generator-cli versions **lazily** — the next time a gen
 - Force push required when updating existing PR with replay commits (replay rewrites branch history)
 - Divergent-merge recovery (squash-merge of a regen PR, force-push past a generation, lost-then-found generations) is owned entirely by `@fern-api/replay`'s derived scan boundary — `replayPrepare` no longer runs a precondition gauntlet to detect or sync it. See [ADR 0001](./docs/adr/0001-delegate-divergent-merge-recovery-to-replay.md).
 - The `previousGenerationSha` on `PreparedReplay` is a hint (the raw lockfile `current_generation`), **not** a guaranteed-reachable commit. `pushSignedCommit` recreates every local commit via the GitHub API, so the `[fern-generated]` commit gets a new remote SHA and the recorded SHA can be unreachable in the next clone. Any consumer diffing against it (e.g. `AutoVersionStep`) must probe reachability and re-anchor from history rather than passing it straight to `git diff`. See [ADR 0002](./docs/adr/0002-autoversion-baseline-reanchoring.md).
-- The `[fern-generation-base]` tag is still written but no longer read by this version of generator-cli. It exists for backward compatibility with older deployed generator-cli versions whose bundled gauntlet still reads it; remove the write side once the catalog has rolled forward across all generators.
+- The `[fern-generation-base]` tag is no longer written or read by generator-cli. Do not reintroduce it: pushing a moving tag to SDK repos triggers tag-based publish CI (unwanted PyPI/npm releases). Older deployed generator-cli versions that still read it skip their tag sync when it is missing.
 - Pipeline continues on step failure — replay errors return null report to not fail generation. **Exception**: VerificationStep failure aborts the pipeline so GithubStep is skipped (broken SDK never gets a PR).
-- Generator name sanitization: `/` replaced with `--` for tag names and commit status context
+- Generator name sanitization: `/` replaced with `--` for commit status context

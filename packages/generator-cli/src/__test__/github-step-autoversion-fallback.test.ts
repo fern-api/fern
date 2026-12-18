@@ -48,7 +48,7 @@ describe("resolvePrFields", () => {
         expect(resolved.breakingChangesSummary).toBe(autoVersion.prDescription);
     });
 
-    it("explicit config fields win over autoVersion (same policy as skipCommit / replayConflictInfo)", () => {
+    it("explicit config fields win over autoVersion (same policy as skipCommit)", () => {
         const resolved = resolvePrFields(
             {
                 ...baseConfig,
