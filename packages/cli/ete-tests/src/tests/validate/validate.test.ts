@@ -50,6 +50,31 @@ describe("validate", () => {
     itFixture("no-api");
     itFixture("no-generator");
 
+    // Docs lint rules (duplicate-h1, foreign-syntax, void-tags) are warnings, which `fern check` hides
+    // by default, so this runs with `--warnings` to assert they fire end-to-end on a real project.
+    // Targeted assertions (not a snapshot) because the missing-redirects rule reaches FDR and its output
+    // is environment-dependent; `includeAuthToken: false` keeps that network path out of the run.
+    it("docs lint rules fire with --warnings", async ({ signal }) => {
+        const fixturePath = path.join(FIXTURES_DIR, "docs-lint");
+        const { stdout } = await runFernCli(["check", "--warnings"], {
+            cwd: fixturePath,
+            includeAuthToken: false,
+            reject: false,
+            signal
+        });
+        const output = stripAnsi(stdout);
+        // duplicate-h1: the first H1 repeats the frontmatter title.
+        expect(output).toContain('The first heading is an H1 ("# Getting Started") that repeats the page title');
+        // foreign-syntax: Docusaurus admonition and wiki link.
+        expect(output).toContain("`:::` admonition syntax");
+        expect(output).toContain("wiki-style links");
+        // void-tags: unclosed <br>.
+        expect(output).toContain("The HTML void element <br> is not self-closed");
+        // Negative: the capitalized <Link> component on link.mdx must NOT be reported as a void element.
+        // Lowercase the output so this catches a regression whether the diagnostic echoes `<link>` or `<Link>`.
+        expect(output.toLowerCase()).not.toContain("void element <link>");
+    }, 90_000);
+
     it("check with --api resolves all APIs referenced by docs", async ({ signal }) => {
         const fixture = await createTempFixture({
             "fern/fern.config.json": FERN_CONFIG_JSON,

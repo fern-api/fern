@@ -1,0 +1,13 @@
+instances:
+  - url: fern-527-docs-lint-fixture.docs.buildwithfern.com
+navigation:
+  - section: Rules
+    contents:
+      - page: Duplicate H1
+        path: ./pages/dup.mdx
+      - page: Foreign Syntax
+        path: ./pages/foreign.mdx
+      - page: Void Tags
+        path: ./pages/void.mdx
+      - page: Link Component
+        path: ./pages/link.mdx
