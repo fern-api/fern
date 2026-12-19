@@ -30,4 +30,11 @@ export interface SchemaParserContext {
      * This is useful when a schema is assigned (usually via overrides) a different namespace than its context.
      */
     getNamespace(schemaId: SchemaId): string | undefined;
+
+    /**
+     * Returns true if a top-level component schema is generated under the given type name.
+     * Inline schemas use this to avoid being generated under the same name as a component,
+     * which would make one type silently replace the other.
+     */
+    hasComponentSchemaWithGeneratedName(generatedName: string): boolean;
 }

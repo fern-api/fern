@@ -1,0 +1,5 @@
+- summary: |
+    Fix the OpenAPI importer declaring an inline enum, object or union property under the same name as a
+    component schema (for example `Judge.output` and a `JudgeOutput` component). One type silently replaced the
+    other, so references to the component resolved to the inline type. The inline type now gets an `Inline` suffix.
+  type: fix

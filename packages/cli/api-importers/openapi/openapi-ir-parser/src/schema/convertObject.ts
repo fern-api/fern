@@ -21,7 +21,7 @@ import { convertSchema, convertToReferencedSchema, getSchemaIdFromReference } fr
 import { getXmlPropertyEncoding } from "./convertXml.js";
 import type { SchemaParserContext } from "./SchemaParserContext.js";
 import { getBreadcrumbsFromReference } from "./utils/getBreadcrumbsFromReference.js";
-import { getGeneratedPropertyName } from "./utils/getSchemaName.js";
+import { getGeneratedPropertyName, getGeneratedTypeName } from "./utils/getSchemaName.js";
 import { isReferenceObject } from "./utils/isReferenceObject.js";
 import { isSchemaWithExampleEqual } from "./utils/isSchemaWithExampleEqual.js";
 
@@ -392,7 +392,7 @@ export function convertObject({
                 isPropertyOptional,
                 false,
                 context,
-                propertyBreadcrumbs,
+                getInlineTypeBreadcrumbs({ propertyBreadcrumbs, propertySchema, context }),
                 source,
                 namespace
             );
@@ -761,4 +761,57 @@ export function getAllProperties({
         properties[propertyName] = convertedPropertySchema;
     }
     return properties;
+}
+
+/**
+ * Returns the breadcrumbs that name the type generated for an inline property schema.
+ * Normally these are the property's breadcrumbs, but an inline enum, object or union whose
+ * generated name equals a top-level component schema (e.g. `Judge.output` and a component
+ * `JudgeOutput`) gets an "Inline" breadcrumb. Otherwise both types are declared under the
+ * same name, and one silently replaces the other.
+ */
+function getInlineTypeBreadcrumbs({
+    propertyBreadcrumbs,
+    propertySchema,
+    context
+}: {
+    propertyBreadcrumbs: string[];
+    propertySchema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject;
+    context: SchemaParserContext;
+}): string[] {
+    if (isReferenceObject(propertySchema) || !declaresNamedType(propertySchema)) {
+        return propertyBreadcrumbs;
+    }
+    let breadcrumbs = propertyBreadcrumbs;
+    while (
+        context.hasComponentSchemaWithGeneratedName(
+            getGeneratedTypeName(breadcrumbs, context.options.preserveSchemaIds)
+        )
+    ) {
+        breadcrumbs = [...breadcrumbs, "Inline"];
+    }
+    return breadcrumbs;
+}
+
+// An inline schema is declared as its own named type if it is an enum, object or union.
+// An allOf that only wraps a single $ref is an alias of that component, not a new type.
+function declaresNamedType(schema: OpenAPIV3.SchemaObject): boolean {
+    const isSingleRefWrapper =
+        schema.allOf != null &&
+        schema.allOf.length === 1 &&
+        schema.allOf.every((member) => isReferenceObject(member)) &&
+        schema.properties == null &&
+        schema.oneOf == null &&
+        schema.anyOf == null;
+    if (isSingleRefWrapper) {
+        return false;
+    }
+    return (
+        schema.enum != null ||
+        schema.properties != null ||
+        schema.type === "object" ||
+        schema.oneOf != null ||
+        schema.anyOf != null ||
+        schema.allOf != null
+    );
 }

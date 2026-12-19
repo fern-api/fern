@@ -8,6 +8,7 @@ import { getExtension } from "../../getExtension.js";
 import type { ParseOpenAPIOptions } from "../../options.js";
 import type { SchemaParserContext } from "../../schema/SchemaParserContext.js";
 import { getReferenceOccurrences } from "../../schema/utils/getReferenceOccurrences.js";
+import { getGeneratedTypeName } from "../../schema/utils/getSchemaName.js";
 import { isReferenceObject } from "../../schema/utils/isReferenceObject.js";
 import { getSharedErrorResponsesSchemaName } from "../../utils/getErrorResponsesSchemaName.js";
 import { FernOpenAPIExtension } from "./extensions/fernExtensions.js";
@@ -41,6 +42,8 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
     public readonly filter: OpenAPIFilter;
     public readonly namespace: string | undefined;
     private readonly schemaNamespaceMapping: Map<SchemaId, string | undefined> | undefined;
+    // Type names of the top-level component schemas, built on first use.
+    private componentSchemaGeneratedNames: Set<string> | undefined;
     constructor({
         document,
         taskContext,
@@ -277,6 +280,15 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
 
     public getNamespace(schemaId: SchemaId): string | undefined {
         return this.schemaNamespaceMapping?.get(schemaId);
+    }
+
+    public hasComponentSchemaWithGeneratedName(generatedName: string): boolean {
+        this.componentSchemaGeneratedNames ??= new Set(
+            Object.keys(this.document.components?.schemas ?? {}).map((schemaId) =>
+                getGeneratedTypeName([schemaId], this.options.preserveSchemaIds)
+            )
+        );
+        return this.componentSchemaGeneratedNames.has(generatedName);
     }
 
     public abstract markSchemaAsReferencedByNonRequest(schemaId: SchemaId): void;
