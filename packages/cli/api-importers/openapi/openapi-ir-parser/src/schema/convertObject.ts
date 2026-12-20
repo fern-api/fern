@@ -754,7 +754,11 @@ export function getAllProperties({
             false,
             false,
             context,
-            [...resolvedBreadCrumbs, propertyName],
+            getInlineTypeBreadcrumbs({
+                propertyBreadcrumbs: [...resolvedBreadCrumbs, propertyName],
+                propertySchema,
+                context
+            }),
             source,
             namespace
         );
@@ -794,7 +798,9 @@ function getInlineTypeBreadcrumbs({
 }
 
 // An inline schema is declared as its own named type if it is an enum, object or union.
-// An allOf that only wraps a single $ref is an alias of that component, not a new type.
+// `const` can become an enum and a list of several types becomes a union (OpenAPI 3.1).
+// An allOf that only wraps a single $ref is an alias of that component, not a new type,
+// unless additionalProperties keeps the wrapper as its own object.
 function declaresNamedType(schema: OpenAPIV3.SchemaObject): boolean {
     const isSingleRefWrapper =
         schema.allOf != null &&
@@ -802,16 +808,25 @@ function declaresNamedType(schema: OpenAPIV3.SchemaObject): boolean {
         schema.allOf.every((member) => isReferenceObject(member)) &&
         schema.properties == null &&
         schema.oneOf == null &&
-        schema.anyOf == null;
+        schema.anyOf == null &&
+        (schema.additionalProperties == null || schema.additionalProperties === false);
     if (isSingleRefWrapper) {
         return false;
     }
     return (
         schema.enum != null ||
+        "const" in schema ||
+        hasSeveralNonNullTypes(schema) ||
         schema.properties != null ||
         schema.type === "object" ||
         schema.oneOf != null ||
         schema.anyOf != null ||
         schema.allOf != null
     );
+}
+
+// `type: [string, integer]` is converted to a union; `type: [string, "null"]` is a nullable string.
+function hasSeveralNonNullTypes(schema: OpenAPIV3.SchemaObject): boolean {
+    const types: unknown = schema.type;
+    return Array.isArray(types) && types.filter((type) => type !== "null").length > 1;
 }

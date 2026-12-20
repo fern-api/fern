@@ -42,7 +42,7 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
     public readonly filter: OpenAPIFilter;
     public readonly namespace: string | undefined;
     private readonly schemaNamespaceMapping: Map<SchemaId, string | undefined> | undefined;
-    // Type names of the top-level component schemas, built on first use.
+    // Type names of the top-level component schemas (generated or set by x-fern-type-name), built on first use.
     private componentSchemaGeneratedNames: Set<string> | undefined;
     constructor({
         document,
@@ -284,9 +284,12 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
 
     public hasComponentSchemaWithGeneratedName(generatedName: string): boolean {
         this.componentSchemaGeneratedNames ??= new Set(
-            Object.keys(this.document.components?.schemas ?? {}).map((schemaId) =>
-                getGeneratedTypeName([schemaId], this.options.preserveSchemaIds)
-            )
+            Object.entries(this.document.components?.schemas ?? {}).flatMap(([schemaId, schema]) => {
+                const generatedTypeName = getGeneratedTypeName([schemaId], this.options.preserveSchemaIds);
+                // x-fern-type-name declares the component under that name instead.
+                const typeNameOverride = getExtension<string>(schema, FernOpenAPIExtension.TYPE_NAME);
+                return typeNameOverride != null ? [generatedTypeName, typeNameOverride] : [generatedTypeName];
+            })
         );
         return this.componentSchemaGeneratedNames.has(generatedName);
     }
