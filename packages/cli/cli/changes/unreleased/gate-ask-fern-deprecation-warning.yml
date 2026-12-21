@@ -1,0 +1,3 @@
+- summary: |
+    Warn only when the deprecated `ai-search.location` setting is configured in `docs.yml`, not for active settings such as `datasources`. The warning names the deprecated setting and clarifies that it is ignored and that Ask Fern is enabled from the Fern dashboard.
+  type: fix
