@@ -41,8 +41,8 @@ const THEME_KEY_TO_LEDGER_KEYS: Record<docsYml.ThemeEligibleField, ReadonlyArray
     integrations: ["integrations"],
     css: ["css"],
     js: ["js"],
-    header: [],
-    footer: [],
+    header: ["header"],
+    footer: ["footer"],
     navbarLinks: ["navbarLinks"],
     footerLinks: ["footerLinks"],
     aiSearch: ["aiChatConfig"],
@@ -51,12 +51,11 @@ const THEME_KEY_TO_LEDGER_KEYS: Record<docsYml.ThemeEligibleField, ReadonlyArray
 };
 
 /**
- * Fields whose compiled output lives outside `config` (header/footer are
- * bundled into the per-locale `jsFiles` blob) and therefore cannot be merged
- * by FDR from a compiled theme fragment. Themes using them are stitched
- * locally at publish time and left out of the compiled fragment.
+ * Fields that cannot be merged by FDR from a compiled theme fragment.
+ * Currently empty: header/footer components are compiled into `jsFiles`
+ * and merged server-side alongside `config` and `fileManifest`.
  */
-export const THEME_FIELDS_REQUIRING_LOCAL_STITCH: ReadonlyArray<docsYml.ThemeEligibleField> = ["header", "footer"];
+export const THEME_FIELDS_REQUIRING_LOCAL_STITCH: ReadonlyArray<docsYml.ThemeEligibleField> = [];
 
 export interface CompiledGlobalTheme {
     /** Ledger-shaped fragment containing only the fields the theme sets. */
@@ -65,6 +64,8 @@ export interface CompiledGlobalTheme {
     fileManifest: Record<string, FileManifestEntry>;
     /** Content hash → absolute path of every file in `fileManifest`. */
     files: Map<string, AbsoluteFilePath>;
+    /** Bundled custom React components (e.g. header/footer) keyed by `_theme/<relative path>`. */
+    jsFiles: Record<string, string>;
 }
 
 /**
@@ -213,7 +214,18 @@ export async function compileGlobalTheme({
         config.colorsV3 = colorsV3;
     }
 
-    return { config: config as LedgerConfig, fileManifest, files };
+    const jsFiles: Record<string, string> = {};
+    for (const [relativePath, bundledContents] of Object.entries(docsDefinition.jsFiles ?? {})) {
+        jsFiles[`${THEME_FILE_PATH_PREFIX}${relativePath}`] = bundledContents;
+    }
+    if (typeof config.header === "string") {
+        config.header = `${THEME_FILE_PATH_PREFIX}${config.header}`;
+    }
+    if (typeof config.footer === "string") {
+        config.footer = `${THEME_FILE_PATH_PREFIX}${config.footer}`;
+    }
+
+    return { config: config as LedgerConfig, fileManifest, files, jsFiles };
 }
 
 type UploadFiles = ConstructorParameters<typeof DocsDefinitionResolver>[0]["uploadFiles"];
