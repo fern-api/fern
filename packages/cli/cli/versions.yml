@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.257.0
+  changelogEntry:
+    - summary: |
+        Add `fern docs theme rebuild` to rebuild docs sites that were built with an older version of an org theme. Pass `--name` to limit it to one theme and `--dry-run` to list the sites without rebuilding. Requires org admin.
+      type: feat
+  createdAt: "2026-12-21"
+  irVersion: 67
 - version: 5.256.0
   changelogEntry:
     - summary: |
