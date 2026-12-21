@@ -168,6 +168,9 @@ catalogs:
     '@types/jsonwebtoken':
       specifier: ^9.0.6
       version: 9.0.10
+    '@types/katex':
+      specifier: ^0.16.8
+      version: 0.16.8
     '@types/lodash':
       specifier: ^4.17.24
       version: 4.17.24
@@ -345,6 +348,9 @@ catalogs:
     jwks-rsa:
       specifier: ^3.1.0
       version: 3.2.2
+    katex:
+      specifier: ^0.16.21
+      version: 0.16.21
     knip:
       specifier: ^5.84.1
       version: 5.88.1
@@ -4366,6 +4372,9 @@ importers:
       js-yaml:
         specifier: '>=4.2.0'
         version: 4.2.0
+      katex:
+        specifier: 'catalog:'
+        version: 0.16.21
       lodash-es:
         specifier: 'catalog:'
         version: 4.18.1
@@ -4415,6 +4424,9 @@ importers:
       '@types/js-yaml':
         specifier: 'catalog:'
         version: 4.0.9
+      '@types/katex':
+        specifier: 'catalog:'
+        version: 0.16.8
       '@types/lodash-es':
         specifier: 'catalog:'
         version: 4.17.12

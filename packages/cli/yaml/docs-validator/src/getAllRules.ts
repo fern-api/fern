@@ -5,14 +5,18 @@ import { ApiSectionHasDefinitionRule } from "./rules/api-section-has-definition/
 import { DuplicateH1Rule } from "./rules/duplicate-h1/index.js";
 import { FilepathsExistRule } from "./rules/filepaths-exist/index.js";
 import { ForeignSyntaxRule } from "./rules/foreign-syntax/index.js";
+import { KatexRule } from "./rules/katex/index.js";
 import { LibraryFoldersInNavigationRule } from "./rules/library-folders-in-navigation/index.js";
 import { MissingRedirectsRule } from "./rules/missing-redirects/index.js";
 import { NavigationConflicts } from "./rules/navigation-conflicts/index.js";
 import { NoCircularRedirectsRule } from "./rules/no-circular-redirects/index.js";
 import { NoNonComponentRefsRule } from "./rules/no-non-component-refs/index.js";
 import { NoOpenApiV2InDocsRule } from "./rules/no-openapi-v2-in-docs/index.js";
+import { PackageImportRule } from "./rules/package-import/index.js";
 import { RobotsTxtOnInstanceUrlRequiresRobotsTxtRule } from "./rules/robots-txt-on-instance-url-requires-robots-txt/index.js";
 import { TranslationDirectoriesExistRule } from "./rules/translation-directories-exist/index.js";
+import { UndefinedVariableRule } from "./rules/undefined-variable/index.js";
+import { UnknownComponentRule } from "./rules/unknown-component/index.js";
 import { ValidChangelogSlugRule } from "./rules/valid-changelog-slug/index.js";
 import { ValidDocsEndpoints } from "./rules/valid-docs-endpoints/index.js";
 import { ValidEmbeddingOriginsRule } from "./rules/valid-embedding-origins/index.js";
@@ -48,6 +52,10 @@ const allRules = [
     DuplicateH1Rule, // Warn when a page's first heading is an H1 that repeats the frontmatter title
     VoidTagsRule, // Warn when an HTML void element (e.g. <br>) is not self-closed
     ForeignSyntaxRule, // Warn on other-framework syntax (::: admonitions, Liquid, Hugo, [[wiki]])
+    UnknownComponentRule, // Warn on a capitalized JSX component that is not known or imported
+    KatexRule, // Warn on inline/block math KaTeX cannot render
+    UndefinedVariableRule, // Warn on `{{ ... }}` interpolation Fern does not substitute
+    PackageImportRule, // Warn on a bare npm import (beta, does not resolve in published docs)
     NavigationConflicts,
     ValidateVersionFileRule,
     ValidVersionRefRule, // Reject a version entry that declares both 'ref' and 'path'

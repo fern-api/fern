@@ -1,0 +1,41 @@
+import { AbsoluteFilePath } from "@fern-api/fs-utils";
+
+import { describe, expect, it } from "vitest";
+
+import type { RuleContext } from "../../../Rule.js";
+import { KatexRule } from "../katex.js";
+
+// Warns on inline/block math KaTeX cannot render; ignores currency ($5) and math inside code.
+
+async function run(content: string) {
+    const visitor = await KatexRule.create({} as RuleContext);
+    const markdownPage = visitor.markdownPage;
+    if (markdownPage == null) {
+        throw new Error("Expected the rule to define a `markdownPage` visitor");
+    }
+    return markdownPage({ title: "Page", content, absoluteFilepath: AbsoluteFilePath.of("/docs/page.mdx") });
+}
+
+describe("katex (desired outcome)", () => {
+    it("warns on broken block math", async () => {
+        const violations = await run("Here is math:\n\n$$\n\\frac{1}{\n$$\n");
+        expect(violations).toHaveLength(1);
+        expect(violations[0]?.severity).toBe("warning");
+    });
+
+    it("warns on broken inline math", async () => {
+        expect(await run("Inline $\\frac{1}{$ here.")).toHaveLength(1);
+    });
+
+    it("does not warn on valid math", async () => {
+        expect(await run("$$x^2 + y^2 = z^2$$\n\nand inline $a_i$ too.")).toEqual([]);
+    });
+
+    it("does not warn on currency amounts", async () => {
+        expect(await run("It costs $5, or $5 to $10 on sale.")).toEqual([]);
+    });
+
+    it("does not warn on math inside a code block", async () => {
+        expect(await run("```\n$$ \\frac{1}{ $$\n```\n")).toEqual([]);
+    });
+});
