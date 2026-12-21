@@ -1,4 +1,17 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.256.0
+  changelogEntry:
+    - summary: |
+        Add `fern beta docs add-domain <domain>`, which adds a custom domain to an instance in your docs config (docs.yml or fern.yml), preserving comments and formatting. Use `--instance <url>` to pick the instance when there is more than one.
+      type: feat
+    - summary: |
+        Add `fern beta feedback`, which opens Fern's contact page so you can share feedback with the team. Pass `--no-open` to just print the URL (useful in CI or over SSH).
+      type: feat
+    - summary: |
+        Warn only when the deprecated `ai-search.location` setting is configured in `docs.yml`, not for active settings such as `datasources`. The warning names the deprecated setting and clarifies that it is ignored and that Ask Fern is enabled from the Fern dashboard.
+      type: fix
+  createdAt: "2026-12-21"
+  irVersion: 67
 - version: 5.255.0
   changelogEntry:
     - summary: |
