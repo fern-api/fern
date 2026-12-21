@@ -2510,7 +2510,9 @@ export async function updateAiChatFromDocsDefinition({
         return;
     }
     context.logger.warn(
-        chalk.yellow("Enabling Ask Fern from docs.yml is deprecated. Please enable it from the Fern dashboard instead.")
+        chalk.yellow(
+            "`ai-search.location` in docs.yml is deprecated and ignored. Enable Ask Fern from the Fern dashboard instead, and remove `location` from docs.yml."
+        )
     );
 }
 

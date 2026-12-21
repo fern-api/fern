@@ -59,7 +59,9 @@ describe("updateAiChatFromDocsDefinition", () => {
             context
         });
         expect(warn).toHaveBeenCalledTimes(1);
-        expect(String(warn.mock.calls[0]?.[0])).toContain("Enabling Ask Fern from docs.yml is deprecated");
+        expect(String(warn.mock.calls[0]?.[0])).toContain(
+            "`ai-search.location` in docs.yml is deprecated and ignored. Enable Ask Fern from the Fern dashboard instead, and remove `location` from docs.yml."
+        );
     });
 
     it("does not warn on preview publish even when location is configured", async () => {
