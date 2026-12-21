@@ -152,6 +152,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Create an event",
           "docs": "Creates an event that can be of different types",
           "errors": [
@@ -414,7 +415,7 @@
     },
   },
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "1.0.0",
   "subpackages": {},
   "types": {
     "Error": {

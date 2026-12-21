@@ -1,4 +1,785 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.256.0
+  changelogEntry:
+    - summary: |
+        Add `fern beta docs add-domain <domain>`, which adds a custom domain to an instance in your docs config (docs.yml or fern.yml), preserving comments and formatting. Use `--instance <url>` to pick the instance when there is more than one.
+      type: feat
+    - summary: |
+        Add `fern beta feedback`, which opens Fern's contact page so you can share feedback with the team. Pass `--no-open` to just print the URL (useful in CI or over SSH).
+      type: feat
+    - summary: |
+        Warn only when the deprecated `ai-search.location` setting is configured in `docs.yml`, not for active settings such as `datasources`. The warning names the deprecated setting and clarifies that it is ignored and that Ask Fern is enabled from the Fern dashboard.
+      type: fix
+  createdAt: "2026-12-21"
+  irVersion: 67
+- version: 5.255.0
+  changelogEntry:
+    - summary: |
+        Add `fern check` docs validation rules: `unknown-component` (warns on a capitalized JSX component that is not a known Fern component or imported), `katex` (warns on inline/block math KaTeX cannot render), `undefined-variable` (warns on `{{ ... }}` interpolation Fern does not substitute), and `package-import` (warns on a bare npm import, a beta feature that does not resolve in published docs).
+      type: feat
+  createdAt: "2026-12-21"
+  irVersion: 67
+- version: 5.254.0
+  changelogEntry:
+    - summary: Add optional total and start response paths to offset pagination in Fern definitions and OpenAPI extensions.
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.253.0
+  changelogEntry:
+    - summary: |
+        Add a `duplicate-h1` docs validation rule to `fern check` that warns when a page's first heading is an H1 repeating the frontmatter title.
+      type: feat
+    - summary: |
+        Add `fern check` docs validation rules `foreign-syntax` (warns on other-framework syntax like `:::` admonitions, Liquid tags, Hugo shortcodes, and `[[wiki]]` links) and `void-tags` (warns when an HTML void element such as `<br>` is not self-closed).
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.252.7
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` preserves legacy `error-responses` import settings in SDK Config, including the shared
+        schema, name, application mode, and ensured status codes and methods. SDK Config generation preserves the root
+        setting through raw-spec materialization and local CLI target translation.
+      type: fix
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.252.6
+  changelogEntry:
+    - summary: |
+        Preserve Python, Ruby, C# and PHP explicit-auth preference settings as
+        `client.preferExplicitAuth` when migrating a generator group to SDK Config.
+      type: fix
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.252.5
+  changelogEntry:
+    - summary: |
+        SDK Config accepts `trustedPublishing: true` on an npm `output.publish` for every target with GitHub delivery,
+        not only the cli target. A TypeScript target previously failed with "Direct npm publication does not support
+        option trustedPublishing", although its generated release workflow publishes to npm through OIDC. Direct npm
+        publication (files or zip delivery) still rejects the option.
+      type: fix
+  createdAt: "2026-12-17"
+  irVersion: 67
+- version: 5.252.4
+  changelogEntry:
+    - summary: |
+        Preserve OAuth client-credentials schemes during `fern sdk migrate` when their token endpoint uses a URL that varies by environment.
+      type: fix
+  createdAt: "2026-12-17"
+  irVersion: 67
+- version: 5.252.3
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` now carries `api.settings.webhook-signature` over to `api.webhookSignature` in
+        the SDK Config instead of silently dropping it, so migrated SDKs keep their webhook
+        signature verification helper. Sub-fields SDK Config cannot represent are reported as warnings.
+      type: fix
+  createdAt: "2026-12-17"
+  irVersion: 67
+- version: 5.252.2
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` now keeps a global header's wire name (`X-Twilio-Version`) and `client-default` instead of writing the SDK alias as the header name and dropping the default. It warns that the `name` alias cannot be represented in SDK Config. When appending a language to an SDK Config that an earlier CLI version wrote, the old alias-named headers are upgraded in place and a notice is shown.
+      type: fix
+  createdAt: "2026-12-16"
+  irVersion: 67
+- version: 5.252.1
+  changelogEntry:
+    - summary: |
+        Preserve Poetry packaging when migrating a Fern Python v5 generator from generators.yml to sdk-config.yml.
+      type: fix
+  createdAt: "2026-12-16"
+  irVersion: 67
+- version: 5.252.0
+  changelogEntry:
+    - summary: |
+        Add `settings.wrap-api-reference-code` to docs.yml. When enabled, code snippets and
+        examples in the API Reference and API Explorer wrap long lines at spaces instead of
+        scrolling horizontally, with wrapped lines indented under the start of their line.
+      type: feat
+  createdAt: "2026-12-15"
+  irVersion: 67
+- version: 5.251.0
+  changelogEntry:
+    - summary: |
+        The SDK Config `cli` target accepts the fields added in `@postman/sdk-config` 0.32.0 to 0.35.0 instead of
+        failing with `CLI_TARGET_UNKNOWN_FIELD`. The Docker, WinGet, rpm and apt channels of `output.distribution`,
+        the sdk-gen-only CLI settings, `errorResponses` and `client.preferExplicitAuth` are rejected for the `cli` target,
+        because its translation cannot honor them; webhook algorithm headers and the new SDK type names are ignored with a warning.
+      type: fix
+    - summary: |
+        SDK generation from an SDK Config honors the `errorResponses` import setting (root and per spec): it is written
+        as the `error-responses` setting of generators.yml, with a schema file path resolved against the SDK Config folder.
+      type: feat
+  createdAt: "2026-12-15"
+  irVersion: 67
+- version: 5.250.0
+  changelogEntry:
+    - summary: |
+        `fern docs preview list` now supports `--limit none` to paginate through and stream every
+        preview deployment, and `--limit <n>` to fetch more than 1,000 previews across multiple
+        pages (default remains 100). When more previews exist past the ones shown, the command
+        reports how many remain.
+      type: feat
+  createdAt: "2026-12-14"
+  irVersion: 67
+- version: 5.249.0
+  changelogEntry:
+    - summary: |
+        Enable API Playground by default for Kafka AsyncAPI channels now that the client-side Kafka Playground is supported.
+      type: feat
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.248.0
+  changelogEntry:
+    - summary: |
+        Support read-only (`viewer`) API keys in `fern org token`:
+        - Add `--role <admin|viewer>` to `fern org token create`.
+        - Allow `fern org token list` to authenticate with `FERN_TOKEN` (including `viewer` keys) and include a `Role` column in table, CSV, and JSON output.
+        - Validate `fern_scoped_` keys via Venus `/api-keys/metadata` so `FERN_TOKEN` verification works with scoped keys.
+      type: feat
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.247.3
+  changelogEntry:
+    - summary: |
+        Fall back to legacy Fiddle generation instead of failing when `whitelabel` is configured on a `generators.yml` target routed through `sdk-gen-api`.
+      type: fix
+  createdAt: "2026-12-11"
+  irVersion: 67
+- version: 5.247.2
+  changelogEntry:
+    - summary: |
+        Propagate `protocol` from WebSocket/AsyncAPI channels onto `WebSocketNode` in `ApiReferenceNodeConverter` so Kafka topics render a `KAFKA` badge in the docs sidebar instead of `WSS`.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.247.1
+  changelogEntry:
+    - summary: |
+        Fix AsyncAPI type reference resolution when a spec uses a namespace (e.g., `namespace: events` alongside OpenAPI) and bump `@fern-api/fdr-sdk` so Kafka sidebar nodes propagate `protocol: "kafka"`.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.247.0
+  changelogEntry:
+    - summary: |
+        Add Kafka AsyncAPI 2.x and 3.0 protocol detection in asyncapi-to-ir and ir-to-fdr-converter: preserve kafka:// and kafka-secure:// broker URLs, preserve raw topic names, emit protocol="kafka" in FDR definitions, default API playground to false for Kafka channels, and fix multi-message AsyncAPI 3.0 operation naming.
+      type: feat
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.246.1
+  changelogEntry:
+    - summary: |
+        Only set `contentType` on OpenAPI v3 multipart body properties when `encoding.<property>.contentType` is explicitly declared, instead of falling back to the parent `multipart/form-data` media type.
+      type: fix
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.246.0
+  changelogEntry:
+    - summary: |
+        Add the opt-in `explode-multipart-arrays-with-brackets` OpenAPI setting. When enabled,
+        explicitly exploded multipart/form-data array properties (`encoding.<property>.explode: true`)
+        use `<property>[]` as the wire key while keeping `<property>` as the SDK and Docs display name.
+      type: feat
+  createdAt: "2026-12-10"
+  irVersion: 67
+- version: 5.245.1
+  changelogEntry:
+    - summary: |
+        Fix `fern check` broken-links validation to accept `.md`/`.mdx` page twin URLs and section-scoped `llms.txt` URLs for valid docs slugs.
+      type: fix
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.245.0
+  changelogEntry:
+    - summary: |
+        Support the `x-fern-deprecation` OpenAPI extension on operations and webhooks. Its `announced` and
+        `sunset` dates and `successor` (`method`, `path`, `docsUrl`) are sent to the docs, so the endpoint's
+        Markdown page shows when it was deprecated, when it stops working, and what replaces it.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.244.1
+  changelogEntry:
+    - summary: |
+        `fern docs dev` now shows a header tab whose `tab-menu` has only external links, or a single variant, instead of dropping it from the header.
+      type: fix
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.244.0
+  changelogEntry:
+    - summary: |
+        Add the docs.yml `settings.explorer-proxy-hosts` list: extra hosts the API Explorer proxy may forward to, on top
+        of the hosts your API environments declare. Use it when readers type their own base URL, e.g. when an API
+        declares no servers.
+      type: feat
+    - summary: |
+        `fern docs dev` now serves the API Explorer proxy (`/__proxy/`, HTTP and WebSocket) itself, so "Try it" works in
+        local previews now that proxy.ferndocs.com only serves published docs sites. It only accepts requests from the
+        preview page.
+      type: feat
+  createdAt: "2026-12-09"
+  irVersion: 67
+- version: 5.243.0
+  changelogEntry:
+    - summary: |
+        Add `settings.feedback.require-email` to `docs.yml`. When set to true, the "Was this page
+        helpful?" feedback form always shows an email field, and readers must enter a valid email
+        address before they can submit feedback. Defaults to false.
+      type: feat
+  createdAt: "2026-12-08"
+  irVersion: 67
+- version: 5.242.0
+  changelogEntry:
+    - summary: |
+        Add a `subscribe` option to changelogs in `docs.yml` (on a `changelog` navigation item, the
+        top-level `changelog`, or a changelog tab). When set, the changelog's "Subscribe via RSS"
+        button links to the given `href` instead, with an optional `label` (defaults to "Subscribe"):
+
+        ```yaml
+        - changelog: ./changelog
+          subscribe:
+            label: Get release notes by email
+            href: /docs/subscribe-to-release-notes
+        ```
+      type: feat
+  createdAt: "2026-12-07"
+  irVersion: 67
+- version: 5.241.0
+  changelogEntry:
+    - summary: |
+        Add `ai-search.index-graphql` to `docs.yml`. When set to `true`, Ask Fern also
+        indexes GraphQL API reference pages (operations and types). Defaults to `false`.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.240.2
+  changelogEntry:
+    - summary: |
+        `fern generate --local` now pulls the on-prem SDK adapter at the exact version it resolves to,
+        from `fernenterprise/fern-<language>-sdk:<version>`, for any generator at or above its SDK Config
+        cutover. This removes the `USE_FERN_RC` switch and its moving `rc` tag, so migrated `sdk-config.yml`
+        targets no longer 404 against `fernapi/*`. An explicit `image` or digest pin still takes precedence.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.240.1
+  changelogEntry:
+    - summary: |
+        SDK Gen API generator version discovery now gives up after 15 seconds instead of waiting for the OS connect
+        timeout when the SDK Gen API origin is unreachable.
+      type: fix
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.240.0
+  changelogEntry:
+    - summary: |
+        A generator group with `untagged-endpoints-in-all-audiences: true` keeps endpoints that have no
+        `audiences` (or `x-fern-audiences`) for every audience in its `audiences` list, so a public build
+        only needs the internal endpoints tagged. Off by default.
+      type: feat
+  createdAt: "2026-12-04"
+  irVersion: 67
+- version: 5.239.1
+  changelogEntry:
+    - summary: |
+        Docs profiles: a page now gets the profile values that its `{% if %}` / `{% elif %}` tags read, even when the page never writes `${NAME}`, so those conditionals resolve on the published site.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
+- version: 5.239.0
+  changelogEntry:
+    - summary: |
+        Add a per-spec `base-url-name` setting for `group-multi-api-environments`. It sets the name of
+        the spec's base URL in each grouped environment and in its endpoints' `url`. Without it, the
+        name is still derived from the hostname of the spec's first server, so changing the hostname
+        (for example `api.acme.com` to `api.us1.acme.com`) renamed the URL from `acme` to `us1`.
+      type: feat
+    - summary: |
+        With `group-multi-api-environments: true`, `x-fern-audiences` on OpenAPI servers now applies to the
+        grouped environment, so an audience-filtered build (for example `audiences: [public]`) drops the
+        environments that aren't in that audience. Before, the audiences were lost when the environments were
+        grouped and every build kept every environment. If the APIs' servers for one environment declare
+        different audiences, the environment keeps only the audiences they share, with a warning.
+      type: fix
+    - summary: |
+        The CLI now warns when audience filtering removes the `default-environment`, instead of silently
+        generating an SDK with no default environment.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
+- version: 5.238.2
+  changelogEntry:
+    - summary: |
+        Apply settings on a generator's own `api.specs` block the same way as top-level spec settings.
+        Settings such as `prefer-undiscriminated-unions-with-literals`, `optional-additional-properties`,
+        `title-as-schema-name` and `message-naming` were previously dropped or only partially applied,
+        so per-generator specs produced different union shapes than the same spec declared at the top level.
+      type: fix
+  createdAt: "2026-12-03"
+  irVersion: 67
+- version: 5.238.1
+  changelogEntry:
+    - summary: |
+        `fern generate --docs` refuses to publish a docs site that has no pages and whose API definitions have no
+        endpoints, webhooks or channels, and says why, instead of publishing a site that only serves its 404 page
+        (usually a spec Fern could not turn into endpoints).
+      type: fix
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.238.0
+  changelogEntry:
+    - summary: |
+        Add support for a custom `security.txt` file in `docs.yml`. Set `agents.security-txt` to a relative
+        filepath and Fern serves it at `/.well-known/security.txt` in place of Fern's default security contact.
+        `fern check` reports an error when the file has no valid `Contact` or `Expires` field or has expired, and warns
+        when it expires within 30 days.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.237.0
+  changelogEntry:
+    - summary: |
+        Add `header-tabs` to `layout.switcher-placement` in docs.yml. It places the product and version switchers on the header tabs row instead of beside the logo, and falls back to the header when no tabs row renders.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.236.0
+  changelogEntry:
+    - summary: |
+        Bumps `@postman/sdk-config` to 0.28.0. The SDK Config `cli` config now accepts
+        `specUrls`, a map from a spec label to the HTTP(S) address where that spec is
+        published, which a generated CLI uses for its `spec` command. Previously the key was
+        rejected during SDK Config validation. For the local `cli` target, `specUrls` is
+        rejected with a clear error, since the Fern CLI generator has no `spec` command.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.235.1
+  changelogEntry:
+    - summary: |
+        The generated example for a `date-time-rfc-2822` field is now `Mon, 15 Jan 2024 09:30:00 +0000`.
+        It was `Tue, 15 Jan 2024 09:30:00 +0000`, but 15 January 2024 was a Monday, so strict parsers
+        such as .NET's `DateTime.Parse` rejected it and generated C# wire tests failed.
+      type: fix
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.235.0
+  changelogEntry:
+    - summary: |
+        A `--guest` run's telemetry carries the config it was built from — docs.yml for `fern generate --docs`,
+        generators.yml for an SDK — with secret values, paths and emails taken out and the text bounded, so the
+        guest session's record shows what it was built from.
+      type: feat
+  createdAt: "2026-12-02"
+  irVersion: 67
+- version: 5.234.0
+  changelogEntry:
+    - summary: |
+        Add `layout.dev-portal-placement` (`header`, `sidebar`, `tabs` or `hidden`) and
+        `layout.dev-portal-path` to docs.yml, to choose where the link to the developer
+        portal is shown and the path the portal is served at.
+      type: feat
+  createdAt: "2026-12-01"
+  irVersion: 67
+- version: 5.233.1
+  changelogEntry:
+    - summary: |
+        Preserve `respect-per-spec-base-path` when migrating or generating SDK Config projects so each OpenAPI document can retain its legacy Fern base-path behavior.
+      type: fix
+  createdAt: "2026-12-01"
+  irVersion: 67
+- version: 5.233.0
+  changelogEntry:
+    - summary: |
+        A failed run's telemetry says what failed, not only the error code: the first lines of the error
+        message (file paths, emails, tokens and URL query strings taken out), and for `fern generate` the
+        generators it was about to run, how they were routed (Fiddle, sdk-gen-api or local Docker) and
+        their output mode.
+      type: feat
+  createdAt: "2026-12-01"
+  irVersion: 67
+- version: 5.232.0
+  changelogEntry:
+    - summary: |
+        A `--guest` run's telemetry (its failure report included) names the guest session it works under
+        and how far it got, so a run that stops before building can be tied to its session.
+      type: internal
+  createdAt: "2026-12-01"
+  irVersion: 67
+- version: 5.231.1
+  changelogEntry:
+    - summary: |
+        `fern generate --docs` no longer fails with "fetch failed" when the static docs build
+        takes longer than about 5.5 minutes. The CLI now reconnects to the publish every 280
+        seconds and keeps waiting for the same build, instead of holding one connection open
+        until a proxy closes it.
+      type: fix
+  createdAt: "2026-11-30"
+  irVersion: 67
+- version: 5.231.0
+  changelogEntry:
+    - summary: |
+        Add `layout.steps.show-trailing-line` to `docs.yml`. When set to true, the vertical line
+        connecting `<Steps>` continues down the full height of the final step instead of stopping
+        at its number. Defaults to false.
+      type: feat
+  createdAt: "2026-11-30"
+  irVersion: 67
+- version: 5.230.4
+  changelogEntry:
+    - summary: |
+        `fern check` no longer reports broken links inside `<If versions>` or `<If products>` blocks
+        (including `not` and nested `<If>`) for versions and products where the block is not rendered.
+      type: fix
+  createdAt: "2026-11-25"
+  irVersion: 67
+- version: 5.230.3
+  changelogEntry:
+    - summary: |
+        The docs starter that `fern init` creates now links its "Open Fern Editor" button with `<Button href>`, so it renders as one link button without a stray external-link icon next to it.
+      type: fix
+  createdAt: "2026-11-25"
+  irVersion: 67
+- version: 5.230.2
+  changelogEntry:
+    - summary: |
+        Fix OpenAPI imports where a header with an inline enum is on most endpoints and is promoted to a
+        global header. The enum is now declared in the root package, so the IR no longer references a
+        type that does not exist and SDK generation no longer fails with "type not found".
+      type: fix
+  createdAt: "2026-11-24"
+  irVersion: 67
+- version: 5.230.1
+  changelogEntry:
+    - summary: |
+        A spec loaded from a URL in `sdk-config.yml` (for example from `fern init --openapi <url>`) now has relative
+        `servers` URLs resolved against the spec URL, so a hosted MCP server deploys without extra config. For a local
+        spec file, an MCP target with a relative `servers` URL and no `api.baseUrl` now fails with a message that names
+        `servers` and `api.baseUrl`.
+      type: fix
+  createdAt: "2026-11-24"
+  irVersion: 67
+- version: 5.230.0
+  changelogEntry:
+    - summary: |
+        `fern generate --docs` can publish from GitHub Actions without a stored `FERN_TOKEN`. When neither `FERN_TOKEN`
+        nor a saved login is present and the job has `permissions: id-token: write`, the CLI exchanges the run's GitHub
+        OIDC token for a 1-hour organization token, provided an organization admin has trusted the repository.
+        `FERN_TOKEN` and a saved login keep precedence, and other commands are unchanged.
+      type: feat
+  createdAt: "2026-11-24"
+  irVersion: 67
+- version: 5.229.0
+  changelogEntry:
+    - summary: |
+        Add a repeatable `--ignore <pattern>` option to `fern docs link check`. Links whose URL
+        matches a pattern (`*` matches any characters) are left out of the results and no longer
+        fail the run, e.g. `fern docs link check --ignore 'https://mcp.example.com/*'`.
+      type: feat
+  createdAt: "2026-11-23"
+  irVersion: 67
+- version: 5.228.2
+  changelogEntry:
+    - summary: |
+        SDK Config targets delivered to GitHub now forward Maven and crates.io publish credential
+        `${NAME}` expressions to sdk-gen-api as repository secret names (`usernameEnvironmentVariable`,
+        `passwordEnvironmentVariable`, `signatureEnvironmentVariables`, `tokenEnvironmentVariable`), so the
+        generated release workflow publishes with the configured secrets. Literal credentials are not forwarded.
+      type: fix
+  createdAt: "2026-11-23"
+  irVersion: 67
+- version: 5.228.1
+  changelogEntry:
+    - summary: |
+        `fern generate --docs` now registers the OpenAPI or AsyncAPI `info.version` with the API definition, so the
+        `/openapi.json`, `/openapi/<api>.json` and AsyncAPI downloads on a docs site show the source spec's version
+        instead of `1.0.0`.
+      type: fix
+  createdAt: "2026-11-23"
+  irVersion: 67
+- version: 5.228.0
+  changelogEntry:
+    - summary: |
+        MCP targets now accept an `egress` block in the SDK Config `generation` config
+        (`@postman/sdk-config` 0.26.0): `egress.policy` (`open` | `allowlist`) and
+        `egress.allowedUpstreams`. This is an opt-in outbound allow-list that restricts which
+        hosts a generated MCP server's tools may call. Previously these keys were rejected
+        during SDK Config validation.
+      type: feat
+  createdAt: "2026-11-23"
+  irVersion: 67
+- version: 5.227.0
+  changelogEntry:
+    - summary: |
+        Read the CLI's code snippets from sdk-gen for the docs, the way the SDK snippets are read, behind the
+        `ALLOW_CLI_SNIPPETS=true` environment variable (off by default). With it set, the `cli` entry of the docs.yml `snippets:`
+        section looks up the snippets of the CLI built from the sdk-config.yml.
+      type: feat
+  createdAt: "2026-11-20"
+  irVersion: 67
+- version: 5.226.2
+  changelogEntry:
+    - summary: |
+        Keep OpenAPI error responses whose only content type is non-JSON (e.g. `text/plain`) in the
+        IR instead of dropping them. They now appear in API reference docs and `.md` exports like
+        error responses that declare no body.
+      type: fix
+  createdAt: "2026-11-20"
+  irVersion: 67
+- version: 5.226.1
+  changelogEntry:
+    - summary: |
+        Direct Maven publishing with an empty or missing password (for example a custom registry that accepts
+        anonymous or token-less uploads) now goes through sdk-gen-api instead of falling back to legacy Fiddle
+        generation. The CLI sends the password as an empty string; the username is still required.
+      type: fix
+  createdAt: "2026-11-20"
+  irVersion: 67
+- version: 5.226.0
+  changelogEntry:
+    - summary: |
+        `fern generate` now writes every file of a generated SDK on Node 24. Before, unpacking the download could stop partway through a large file without an error, so the files after it were missing (for example, a generated CLI missing `src/output.rs` and failed to compile) while the command still reported success.
+      type: fix
+    - summary: |
+        `fern init` on its own in a terminal now starts the setup wizard: it finds your API spec and coding agents, checks your organization name, and sets up the project, a docs site with your company's branding, coding-agent instructions, docs publishing, and SDKs, asking before each step. `fern init` with flags, or outside a terminal, works as before.
+      type: feat
+    - summary: |
+        Add standalone commands for the wizard's steps: `fern docs brand <company>` (your company's logo, favicon, and accent color in docs.yml), `fern docs url check <name>`, `fern org check <name>`, `fern org create <name>`, `fern agent setup`, and `fern detect`. `fern init --docs --template stacked|side-by-side|minimal` starts from Fern's docs starter, downloaded on first use.
+      type: feat
+    - summary: |
+        The `fern init` setup wizard now asks what to set up with a checklist of SDKs, Docs, and CLI. Picking CLI adds a `cli` target to `fern/sdk-config.yml` and generates it into `cli/` in the same step as SDKs.
+      type: feat
+    - summary: |
+        The `fern init` setup wizard's docs site now keeps the docs starter and your company's logo, favicon, and accent color. Before, the API step also created a basic docs.yml first, which the starter left in place, and new projects with `fern/sdk-config.yml` also got the starter's sample Plant Store API.
+      type: fix
+    - summary: |
+        When your Fern login has expired, the `fern init` setup wizard now signs you in again and repeats the brand search, instead of skipping your company's branding.
+      type: fix
+    - summary: |
+        The `fern init` setup wizard now shows the logo, favicon, and accent color it found for your company and asks before using them, so you can choose a different company or keep the starter branding.
+      type: feat
+    - summary: |
+        The `fern init` setup wizard now generates only the `fern/sdk-config.yml` targets it set up (SDKs and the CLI), so another target in the file, such as an MCP server, can't stop them from generating.
+      type: fix
+    - summary: |
+        When a `fern` command fails during the `fern init` setup wizard, the wizard now shows the reason Fern printed after the error and saves the command's full output to `~/.fern/logs/`.
+      type: fix
+    - summary: |
+        In a new project, the `fern init` setup wizard now lets you uncheck TypeScript when picking SDK languages. Before, it showed the TypeScript target that `fern init` adds to every new `fern/sdk-config.yml` as "already set up" and always generated it.
+      type: fix
+    - summary: |
+        The `fern init` setup wizard now pins new projects to the newest released Fern CLI, even when run from an unreleased build. SDKs are now generated on Fern's servers from `sdk-config.yml` targets, and `fern agent setup` writes the Fern skill next to the fern-docs skill.
+      type: fix
+    - summary: |
+        `fern init --docs --template` falls back to Fern's basic docs site when the docs starter can't be downloaded, and `--no-docs --template` is rejected like `--template` without `--docs`.
+      type: fix
+    - summary: |
+        The `fern init` setup wizard works without a Fern account. When you aren't signed in, its first step asks whether to sign in, continue without an account, or skip; `fern init --guest` picks the second from the start. Without an account the wizard publishes your docs to a temporary site and generates your SDKs with `fern generate --guest`, and ends with the link that claims both into your Fern organization (where you pick its name and your docs URL), plus the session's expiry.
+      type: feat
+    - summary: |
+        Show the Fern logo above the heading on the page `fern login` opens after you sign in.
+      type: chore
+  createdAt: "2026-11-20"
+  irVersion: 67
+- version: 5.225.0
+  changelogEntry:
+    - summary: |
+        MCP targets now accept `instructions` and `appendInstructions` in the SDK Config `generation`
+        block (`@postman/sdk-config` 0.25.0). `instructions` replaces the server instructions returned
+        on `initialize`; `appendInstructions` appends to the generated ones. Previously these keys were
+        rejected during SDK Config validation.
+      type: feat
+  createdAt: "2026-11-20"
+  irVersion: 67
+- version: 5.224.0
+  changelogEntry:
+    - summary: |
+        Add a `show-scopes` option to API Reference sections in `docs.yml`. When set to `true`, the CLI publishes the
+        scopes from each endpoint's `security` requirements, and the endpoint's Authentication section lists them under
+        the scheme that requires them (for example `Required scopes: audiences:read`). Off by default.
+      type: feat
+  createdAt: "2026-11-19"
+  irVersion: 67
+- version: 5.223.2
+  changelogEntry:
+    - summary: |
+        Raise the sdk-gen-api upload limits so large APIs can generate remotely: runtime bundles may now be
+        64 MiB compressed each (128 MiB across a build) and 512 MiB decoded each (2 GiB across a build), uploads
+        may total 160 MiB in a 170 MiB request, and the request timeout is 180 seconds. When sdk-gen-api
+        rejects a build as too large (HTTP 413), the CLI now reports the upload sizes it computed and suggests
+        upgrading the Fern CLI or retrying later.
+      type: fix
+  createdAt: "2026-11-19"
+  irVersion: 67
+- version: 5.223.1
+  changelogEntry:
+    - summary: |
+        C/C++ library docs keep existing URLs stable when a symbol with a colliding name is added.
+        The plain URL goes to the name it represents most closely (`foo_bar` over `foo__bar`, public
+        names over `_`-prefixed ones); every other colliding symbol, header, or group gets a short
+        suffix derived from its own name instead of `-2`, `-3`, so adding or removing a symbol never
+        moves another page. One-time change on upgrade: pages that ended in `-2`, `-3` move to the
+        new suffix, and in a few existing collisions the plain URL changes owner (e.g. `sa_b` now
+        takes `sab` from `s_a_b`).
+      type: fix
+    - summary: |
+        C/C++ library docs render typedefs the way they were declared: `typedef uint8_t SeverityLevel;`
+        and `typedef enum doca_error doca_error_t;` stay C typedefs even in libraries that also contain
+        C++ symbols, and untagged structs show `typedef struct { ... } AnonymousPacket;`. Header pages
+        list the enumerators of unnamed enums. Requires the matching C/C++ parser update.
+      type: fix
+  createdAt: "2026-11-18"
+  irVersion: 67
+- version: 5.223.0
+  changelogEntry:
+    - summary: |
+        Add `fern sdk add-tool <name>` and `fern sdk add-hook` to scaffold MCP custom-tool and hook modules
+        into `fern/custom/` and register them under the MCP target's `generation` block in `sdk-config.yml`.
+        The scaffolded modules import the authoring contract from the new `@fern-api/mcp-tooling` package
+        (so they type-check before `fern generate` runs) and call `context.fetch`.
+      type: feat
+  createdAt: "2026-11-18"
+  irVersion: 67
+- version: 5.222.1
+  changelogEntry:
+    - summary: |
+        On Node 26, `fern generate` could stop partway through unpacking the output of a remote
+        generation and still exit with code 0. The rest of the output was never written, and the
+        steps after it never ran, such as deploying a hosted MCP server. The CLI now uses yauzl
+        3.4.0, whose read streams work on Node 26.
+      type: fix
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.222.0
+  changelogEntry:
+    - summary: |
+        `fern generate` now uploads an MCP target's customer-authored custom-tool and hook modules
+        (the files referenced by `customTools`/`hooks` in the SDK Config) so they reach the generator
+        and are emitted into the generated MCP server.
+      type: feat
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.221.0
+  changelogEntry:
+    - summary: |
+        Add `page-actions.options.mcp-auth` to `docs.yml`. When `true`, MCP clients can sign in to the
+        docs site's MCP server through the site's own password, JWT or OAuth2 login and get results
+        scoped to that user. Defaults to `false`; sites without it are unchanged.
+      type: feat
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.220.0
+  changelogEntry:
+    - summary: |
+        Send where `fern generate` ran with each sdk-gen-api build: the Fern project's Git repository, branch and
+        commit, the paths of its `fern/` folder and `generators.yml`, and the CI run with its actor. The Fern dashboard
+        shows it as each version's author and source, and keeps the SDK's Fern repository current. Nothing of it goes
+        into generated files, and it is not part of the build's idempotency key.
+      type: feat
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.219.0
+  changelogEntry:
+    - summary: |
+        Add the `layout.breadcrumbs.disable-non-page-ancestors` docs.yml setting. When set to
+        true, breadcrumb ancestors that aren't pages (sections, API references and API packages
+        without an overview page) are shown as disabled, non-clickable items. Defaults to false.
+      type: feat
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.218.4
+  changelogEntry:
+    - summary: |
+        Generators with GitHub auto-merge (`github.auto-merge: true` or `--auto-merge`) no longer fall back to
+        legacy Fiddle generation when sdk-gen-api is enabled. The CLI now sends `autoMerge` to sdk-gen-api with
+        GitHub pull-request output, so auto-merge is enabled on the pull request it opens. Other output modes
+        never open a pull request, so they do not send it.
+      type: fix
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.218.3
+  changelogEntry:
+    - summary: |
+        `fern generate` now retries Fiddle job creation refused with 429 Too Many Requests by default
+        (previously only with `--retry-rate-limited`), and retries up to 10 times (about 10 minutes of
+        backoff) instead of 5 (about 1 minute), so large groups wait for the organization's rate limit
+        instead of failing. Opt out with `--no-retry-rate-limited`.
+      type: fix
+    - summary: |
+        `fern generate` now retries an sdk-gen-api build submission that is refused with 429 Too Many Requests
+        (organization rate limit, organization lock or concurrent build cap), waiting as long as the server's
+        `Retry-After` header asks, for up to 10 minutes in total. Previously the first 429 failed the generation.
+      type: fix
+  createdAt: "2026-11-17"
+  irVersion: 67
+- version: 5.218.2
+  changelogEntry:
+    - summary: |
+        Show FDR's custom-domain routing rejection in the red bordered box the CLI's own Vercel check used to print,
+        instead of a generic "Failed to publish docs" error, and box FDR's custom-domain routing warnings in yellow.
+      type: fix
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.218.1
+  changelogEntry:
+    - summary: |
+        `fern generate --docs` now prints the warnings Fern returns when it registers your docs, such as a custom domain that is not routed through Fern yet. The custom-domain DNS check now runs on Fern's side for every root custom domain, not just domains on Vercel, so the CLI no longer runs its own copy.
+      type: fix
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.218.0
+  changelogEntry:
+    - summary: |
+        Add `settings.search.popular-searches` to `docs.yml`. When set to `true`, the
+        empty search box lists the site's most popular searches before the reader
+        types. Defaults to `false`.
+      type: feat
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.217.2
+  changelogEntry:
+    - summary: |
+        Running a version in `fern.config.json` older than 5.215.0 no longer fails in CI or asks for
+        confirmation. The CLI prints a prominent warning and runs the pinned version. Run `fern upgrade` to
+        update the pin; `--allow-old-cli-version` or `FERN_ALLOW_OLD_CLI_VERSION=true` shortens the warning.
+      type: fix
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.217.1
+  changelogEntry:
+    - summary: |
+        Keep the Maven `signature` block when GitHub SDK generation runs through sdk-gen-api. The runtime
+        bundle omits publish credentials on that route and dropped the signature with them, so Java SDKs
+        configured for Maven Central got a release workflow that ran `./gradlew publish` without the
+        `MAVEN_SIGNATURE_*` secrets. The signature is now sent with empty values, so the generator writes
+        the signed `./gradlew sonatypeCentralUpload` workflow without receiving any credentials.
+      type: fix
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.217.0
+  changelogEntry:
+    - summary: |
+        `fern claim` now moves the guest session's work, like the dashboard's claim page: after the claim it
+        moves the docs sites and SDK builds into the organization (also with `--org`), which drops the guest
+        expiry and the drop banner. New `--docs-url` renames the docs site and `--sdk-name` names the SDK. When docs.yml has a
+        single instance, its URL is pointed at the claimed site so the next `fern generate --docs` updates it. If a
+        move fails, the session is kept and rerunning `fern claim` retries the move.
+      type: feat
+  createdAt: "2026-11-16"
+  irVersion: 67
+- version: 5.216.0
+  changelogEntry:
+    - summary: |
+        After deploying a Fern-hosted MCP server, `fern generate` now says whether callers sign in with OAuth.
+        When the API definition declares OAuth or OpenID Connect and sign-in is not on yet, it names the flows
+        and links to the server's settings in the dashboard, where OAuth sign-in can be turned on.
+      type: feat
+  createdAt: "2026-11-13"
+  irVersion: 67
 - version: 5.215.2
   changelogEntry:
     - summary: |

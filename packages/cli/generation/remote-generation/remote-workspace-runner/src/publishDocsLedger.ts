@@ -27,6 +27,8 @@ import type { TaskContext } from "@fern-api/task-context";
 import { createHash } from "crypto";
 import { readFile } from "fs/promises";
 import * as mime from "mime-types";
+import { logFdrWarnings } from "./fdrWarnings.js";
+import { finishLedgerWithReattach } from "./finishLedgerWithReattach.js";
 import { mapDocsConfigToLedgerConfig } from "./mapDocsConfigToLedgerConfig.js";
 
 const UPLOAD_CONCURRENCY = 10;
@@ -113,7 +115,8 @@ function jsonBlobRef(value: unknown): { ref: BlobRef; hash: string; buf: Buffer 
 const WELL_KNOWN_AGENT_FILE_PATHS = {
     robotsTxt: "robots.txt",
     llmsTxt: "llms.txt",
-    llmsFullTxt: "llms-full.txt"
+    llmsFullTxt: "llms-full.txt",
+    securityTxt: ".well-known/security.txt"
 } as const;
 
 export function aliasWellKnownAgentFiles({
@@ -130,7 +133,10 @@ export function aliasWellKnownAgentFiles({
     }
     let aliased: Record<string, FileManifestEntry> | undefined;
     for (const [key, wellKnownPath] of Object.entries(WELL_KNOWN_AGENT_FILE_PATHS)) {
-        const fileId = agents[key as keyof typeof WELL_KNOWN_AGENT_FILE_PATHS];
+        // `securityTxt` is not in the published fdr-sdk `AgentsConfig` type yet.
+        const fileId = (agents as Partial<Record<keyof typeof WELL_KNOWN_AGENT_FILE_PATHS, string>>)[
+            key as keyof typeof WELL_KNOWN_AGENT_FILE_PATHS
+        ];
         if (fileId == null) {
             continue;
         }
@@ -141,7 +147,7 @@ export function aliasWellKnownAgentFiles({
         }
         // The explicitly configured file wins over any unrelated asset already at the well-known path.
         aliased ??= { ...fileManifest };
-        aliased[wellKnownPath] = { ...entry, filename: wellKnownPath };
+        aliased[wellKnownPath] = { ...entry, filename: wellKnownPath.slice(wellKnownPath.lastIndexOf("/") + 1) };
     }
     return aliased ?? fileManifest;
 }
@@ -427,6 +433,7 @@ export async function publishDocsViaLedger({
     context.logger.debug(
         `[ledger] Registered in ${registerTime.toFixed(0)}ms — hash=${registerResult.deploymentHash}, missing=${registerResult.missingContent.length} blobs`
     );
+    logFdrWarnings(registerResult, context);
 
     // Upload all blobs the server doesn't have yet (all locales combined).
     await uploadMissingBlobs(registerResult.missingContent, blobs, context, filePaths);
@@ -435,7 +442,10 @@ export async function publishDocsViaLedger({
     // a single atomic transaction. Same input shape as register.
     context.logger.debug("[ledger] Finishing deployment...");
     const finishStart = performance.now();
-    const finishResult = await client.finish(publishInput);
+    const finishResult = await finishLedgerWithReattach({
+        finish: (signal) => client.finish(publishInput, { signal }),
+        logger: context.logger
+    });
     const finishTime = performance.now() - finishStart;
     context.logger.debug(
         `[ledger] Finished in ${finishTime.toFixed(0)}ms — deploymentId=${finishResult.deploymentId}, reused=${finishResult.reusedDeployment}`
@@ -636,7 +646,8 @@ export function buildLocaleApiDefinitions({
                 graphqlOperations: spec.graphqlOperations,
                 graphqlTypes: spec.graphqlTypes,
                 context,
-                apiNameOverride: spec.apiName
+                apiNameOverride: spec.apiName,
+                showScopes: spec.showScopes
             });
             localeApiDefs.set(baseApiId, translatedApiDef);
         } catch (error) {

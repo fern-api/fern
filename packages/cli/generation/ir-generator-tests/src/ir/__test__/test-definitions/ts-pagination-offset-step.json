@@ -347,6 +347,7 @@
                     "name": "list",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1616,7 +1617,9 @@
                             },
                             "propertyPath": null
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -1634,6 +1637,7 @@
                     "name": "listWithHasNextPage",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -2655,7 +2659,9 @@
                                 "availability": null,
                                 "docs": null
                             }
-                        }
+                        },
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,

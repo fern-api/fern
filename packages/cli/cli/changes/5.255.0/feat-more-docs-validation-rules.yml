@@ -1,0 +1,3 @@
+- summary: |
+    Add `fern check` docs validation rules: `unknown-component` (warns on a capitalized JSX component that is not a known Fern component or imported), `katex` (warns on inline/block math KaTeX cannot render), `undefined-variable` (warns on `{{ ... }}` interpolation Fern does not substitute), and `package-import` (warns on a bare npm import, a beta feature that does not resolve in published docs).
+  type: feat

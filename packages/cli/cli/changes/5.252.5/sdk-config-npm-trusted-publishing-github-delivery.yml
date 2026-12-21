@@ -1,0 +1,6 @@
+- summary: |
+    SDK Config accepts `trustedPublishing: true` on an npm `output.publish` for every target with GitHub delivery,
+    not only the cli target. A TypeScript target previously failed with "Direct npm publication does not support
+    option trustedPublishing", although its generated release workflow publishes to npm through OIDC. Direct npm
+    publication (files or zip delivery) still rejects the option.
+  type: fix

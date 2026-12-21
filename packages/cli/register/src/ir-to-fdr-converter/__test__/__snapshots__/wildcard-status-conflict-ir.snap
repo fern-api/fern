@@ -243,6 +243,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Test operation with conflicting status codes",
           "docs": undefined,
           "errors": [
@@ -560,7 +561,7 @@
     },
   },
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "1.0.0",
   "subpackages": {},
   "types": {
     "TestOperationRequestBadRequestError": {

@@ -363,6 +363,7 @@
                     "name": "uploadJsonDocument",
                     "displayName": "Upload document metadata (JSON) or document file",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1226,6 +1227,7 @@
                     "name": "uploadPdfDocument",
                     "displayName": "Upload document metadata (JSON) or document file",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {

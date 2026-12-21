@@ -9,4 +9,8 @@ export interface OffsetPaginationSchema {
     step?: string;
     /** The path to the response property indicating next page presence. */
     "has-next-page"?: string;
+    /** The path to the response property containing the total number of results. */
+    total?: string;
+    /** The path to the response property containing the zero-based index of the first result on the page. */
+    start?: string;
 }

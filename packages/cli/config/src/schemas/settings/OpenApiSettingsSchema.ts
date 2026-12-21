@@ -42,6 +42,13 @@ export const OpenApiSettingsSchema = BaseApiSettingsSchema.extend({
     /** The default encoding of form parameters. Defaults to JSON. */
     defaultFormParameterEncoding: FormParameterEncodingSchema.optional(),
 
+    /**
+     * When true, appends `[]` to the wire key of multipart/form-data array properties
+     * that are explicitly exploded (`encoding.<property>.explode: true`), while keeping
+     * the unbracketed property name in generated SDKs and Docs. Defaults to false.
+     */
+    explodeMultipartArraysWithBrackets: z.boolean().optional(),
+
     /** Filter to apply to the OpenAPI specification. */
     filter: OpenApiFilterSchema.optional(),
 
@@ -100,6 +107,12 @@ export const OpenApiSettingsSchema = BaseApiSettingsSchema.extend({
      * This is useful for organizations with multiple APIs deployed to the same set of environments.
      */
     groupMultiApiEnvironments: z.boolean().optional(),
+
+    /**
+     * With `groupMultiApiEnvironments`, the name of this spec's base URL in each grouped environment.
+     * Defaults to a name derived from the hostname of the spec's first server.
+     */
+    baseUrlName: z.string().optional(),
 
     /**
      * The default format to use for integer types when no format is specified in the OpenAPI schema.

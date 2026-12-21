@@ -7,6 +7,13 @@ const MAX_TOPICS = 3;
 /** Unmapped docs rules fall back to {@link InstructionsTopic.Troubleshoot}. */
 export const DOCS_RULE_INSTRUCTIONS_TOPICS: ReadonlyMap<string, InstructionsTopic> = new Map([
     ["valid-markdown", InstructionsTopic.DocsWrite],
+    ["duplicate-h1", InstructionsTopic.DocsWrite],
+    ["foreign-syntax", InstructionsTopic.DocsWrite],
+    ["void-tags", InstructionsTopic.DocsWrite],
+    ["unknown-component", InstructionsTopic.DocsWrite],
+    ["katex", InstructionsTopic.DocsWrite],
+    ["undefined-variable", InstructionsTopic.DocsWrite],
+    ["package-import", InstructionsTopic.DocsWrite],
     ["valid-frontmatter", InstructionsTopic.DocsWrite],
     ["valid-file-types", InstructionsTopic.DocsWrite],
     ["valid-changelog-slug", InstructionsTopic.DocsWrite],
@@ -22,6 +29,7 @@ export const DOCS_RULE_INSTRUCTIONS_TOPICS: ReadonlyMap<string, InstructionsTopi
     ["missing-redirects", InstructionsTopic.DocsConfigureSeo],
     ["no-circular-redirects", InstructionsTopic.DocsConfigureSeo],
     ["valid-redirects-files", InstructionsTopic.DocsConfigureSeo],
+    ["valid-security-txt", InstructionsTopic.DocsConfigureSeo],
     ["robots-txt-on-instance-url-requires-robots-txt", InstructionsTopic.DocsConfigureSeo],
     ["valid-translations-config", InstructionsTopic.DocsConfigureLocalization],
     ["translation-directories-exist", InstructionsTopic.DocsConfigureLocalization],

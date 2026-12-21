@@ -4,7 +4,6 @@ import { Octokit } from "@octokit/rest";
 import { access, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { changelogContainsVersion, prependChangelogBlock } from "../../autoversion/index";
-import { createReplayBranch } from "../github/createReplayBranch";
 import { findExistingUpdatablePR } from "../github/findExistingUpdatablePR";
 import { parseCommitMessageForPR } from "../github/parseCommitMessage";
 import { pushSignedCommit, resolveCommitAuthor } from "../github/pushSignedCommit";
@@ -34,8 +33,12 @@ export class GithubStep extends BaseStep {
         const replayResult = context.previousStepResults.replay;
         const autoVersionResult = context.previousStepResults.autoVersion;
         const skipCommit = this.config.skipCommit ?? this.deriveSkipCommit(replayResult);
-        const replayConflictInfo = this.config.replayConflictInfo ?? this.deriveReplayConflictInfo(replayResult);
         const resolvedPrFields = this.resolvePrFields(autoVersionResult);
+
+        if (shouldSkipForNoChange(this.config, autoVersionResult, replayResult)) {
+            this.logger.info("AutoVersion found no semantic changes (NO_CHANGE) — skipping GitHub delivery.");
+            return { executed: true, success: true, skippedNoDiff: true };
+        }
 
         try {
             this.logger.debug("Starting GitHub self-hosted flow in directory: " + this.outputDir);
@@ -67,7 +70,6 @@ export class GithubStep extends BaseStep {
                         repository,
                         newPrBranch,
                         skipCommit,
-                        replayConflictInfo,
                         replayResult,
                         resolvedPrFields
                     );
@@ -95,12 +97,6 @@ export class GithubStep extends BaseStep {
         repository: ClonedRepository,
         newPrBranch: string,
         skipCommit: boolean,
-        replayConflictInfo:
-            | {
-                  previousGenerationSha: string;
-                  currentGenerationSha: string;
-              }
-            | undefined,
         replayResult: ReplayStepResult | undefined,
         resolved: ResolvedPrFields
     ): Promise<GithubStepResult> {
@@ -110,7 +106,6 @@ export class GithubStep extends BaseStep {
 
         let prBranch: string;
         let isUpdatingExistingPR = false;
-        let generationBaseSha: string | undefined;
         let existingPR: Awaited<ReturnType<typeof findExistingUpdatablePR>> | undefined;
 
         if (this.config.previewMode && this.config.token === "") {
@@ -141,17 +136,7 @@ export class GithubStep extends BaseStep {
         });
         switch (branchAction) {
             case "replay-branch":
-                if (shouldPushGenerationBaseTag(replayResult)) {
-                    generationBaseSha = await createReplayBranch(
-                        repository,
-                        prBranch,
-                        resolved.commitMessage,
-                        replayConflictInfo,
-                        this.logger
-                    );
-                } else {
-                    await repository.createBranchFromHead(prBranch);
-                }
+                await repository.createBranchFromHead(prBranch);
                 break;
             case "create-from-head":
                 await repository.createBranchFromHead(prBranch);
@@ -183,10 +168,9 @@ export class GithubStep extends BaseStep {
             await repository.commit(resolved.commitMessage);
         }
 
-        // When skipIfNoDiff is enabled, detect no-diff before pushing.
-        // --version AUTO already returns shouldCommit=false for NO_CHANGE, which prevents the
-        // pipeline from running at all. This tree-hash check is a safety net for edge cases
-        // where the version changes but the generated output doesn't.
+        // When skipIfNoDiff is enabled, detect no-diff before pushing. A NO_CHANGE autoversion
+        // result never gets here (see shouldSkipForNoChange); this tree-hash check is a safety
+        // net for edge cases where the version changes but the generated output doesn't.
         if (shouldCheckNoDiff(this.config)) {
             const noDiff = await repository.treeHashEquals(`origin/${baseBranch}`);
             if (noDiff) {
@@ -223,19 +207,6 @@ export class GithubStep extends BaseStep {
         const pushedBranch = await repository.getCurrentBranch();
         result.branchUrl = `https://${remote}/${owner}/${repo}/tree/${pushedBranch}`;
         this.logger.info(`Pushed branch: ${result.branchUrl}`);
-
-        if (generationBaseSha != null) {
-            try {
-                const sanitizedName = this.config.generatorName?.replace(/\//g, "--");
-                const tagName =
-                    sanitizedName != null ? `fern-generation-base--${sanitizedName}` : "fern-generation-base";
-                await repository.createAndPushTag(tagName, generationBaseSha);
-                this.logger.debug(`Pushed ${tagName} tag for generation tracking`);
-                result.generationBaseTagSha = generationBaseSha;
-            } catch (error) {
-                this.logger.debug(`Could not push generation tag: ${extractErrorMessage(error)}`);
-            }
-        }
 
         const headSha = await repository.getHeadSha();
         // Only emit the "See full changelog" link when changelog.md is actually tracked in the
@@ -557,26 +528,6 @@ export class GithubStep extends BaseStep {
         return replayResult.executed && replayResult.flow != null && replayResult.flow !== "first-generation";
     }
 
-    private deriveReplayConflictInfo(replayResult: ReplayStepResult | undefined):
-        | {
-              previousGenerationSha: string;
-              currentGenerationSha: string;
-          }
-        | undefined {
-        if (replayResult == null) {
-            return undefined;
-        }
-        const previousGenerationSha = replayResult.previousGenerationSha;
-        const currentGenerationSha = replayResult.currentGenerationSha;
-        if (previousGenerationSha != null && currentGenerationSha != null) {
-            return {
-                previousGenerationSha,
-                currentGenerationSha
-            };
-        }
-        return undefined;
-    }
-
     private resolvePrFields(autoVersion: AutoVersionStepResult | undefined): ResolvedPrFields {
         return resolvePrFields(this.config, autoVersion);
     }
@@ -600,7 +551,7 @@ export interface ResolvedPrFields {
 /**
  * Merges PR-body fields from explicit `GithubStepConfig` with `AutoVersionStep`
  * results in `previousStepResults.autoVersion`. Explicit config values always
- * win — same policy as `skipCommit` / `replayConflictInfo`.
+ * win — same policy as `skipCommit`.
  *
  * Consumers that delegate autoversion to the pipeline (e.g. fiddle post-FER-9982)
  * cannot populate these fields at config-emission time because they're pipeline
@@ -710,6 +661,28 @@ export function shouldEnableAutomerge(
 }
 
 /**
+ * A NO_CHANGE autoversion result means the generation has no semantic changes, so there is
+ * nothing to deliver: no commit, push or PR (same as local `--version AUTO` generation).
+ * Delivery still happens when the analysis was incomplete (`analysisWarning`), since the
+ * NO_CHANGE verdict is then unverified, when replay hit conflicts that need review, and in
+ * preview mode.
+ */
+export function shouldSkipForNoChange(
+    config: Pick<GithubStepConfig, "previewMode">,
+    autoVersionResult: AutoVersionStepResult | undefined,
+    replayResult?: ReplayStepResult
+): boolean {
+    const analysisIncomplete = (autoVersionResult?.analysisWarning ?? "").trim().length > 0;
+    const replayHasConflicts = (replayResult?.patchesWithConflicts ?? 0) > 0;
+    return (
+        autoVersionResult?.versionBump === "NO_CHANGE" &&
+        !analysisIncomplete &&
+        !replayHasConflicts &&
+        config.previewMode !== true
+    );
+}
+
+/**
  * Determines whether the no-diff tree-hash check should run before push/PR creation.
  * Independent of automationMode: callers opt into this behavior explicitly via skipIfNoDiff.
  * Exported for testing.
@@ -719,27 +692,9 @@ export function shouldCheckNoDiff(config: { skipIfNoDiff?: boolean }): boolean {
 }
 
 /**
- * Push the fern-generation-base tag only when the current replay produced conflicts
- * that a human will resolve during merge. On clean replays, pushing the tag creates a
- * stale pointer: if the PR is closed without merging, the forward-projected tree ends
- * up diffed against the still-unmerged main HEAD, producing a "customer patch" that
- * encodes a version downgrade as a customization.
- *
- * The tag is written for older deployed generator-cli versions whose bundled
- * divergent-merge gauntlet still reads it. The current generator-cli no longer needs
- * the tag — replay's derived scan boundary recovers from squash-merges via the
- * first-parent walk in `findPreviousGenerationFromHistory`. Once the generator-cli
- * catalog rolls forward across all generators, the write side can also be removed.
- * Exported for testing.
- */
-export function shouldPushGenerationBaseTag(replayResult: ReplayStepResult | undefined): boolean {
-    return (replayResult?.patchesWithConflicts ?? 0) > 0;
-}
-
-/**
  * Determines which git branch operation to perform for pull-request mode.
  * New branches must use "create" (git checkout -b), existing remote branches use "checkout-remote".
- * When replay already committed (skipCommit), branch creation is handled by createReplayBranch instead.
+ * When replay already committed (skipCommit), branch creation is replay's own commit is already on HEAD, so the branch is created from HEAD.
  * Exported for testing.
  */
 export function resolveBranchAction({

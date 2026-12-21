@@ -1,0 +1,3 @@
+- summary: |
+    Propagate `protocol` from WebSocket/AsyncAPI channels onto `WebSocketNode` in `ApiReferenceNodeConverter` so Kafka topics render a `KAFKA` badge in the docs sidebar instead of `WSS`.
+  type: fix

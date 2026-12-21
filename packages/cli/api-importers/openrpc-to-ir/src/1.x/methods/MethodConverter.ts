@@ -182,6 +182,7 @@ export class MethodConverter extends AbstractConverter<OpenRPCConverterContext3_
             headers: this.headers,
             displayName: this.method.name,
             subtitle: undefined,
+            deprecation: undefined,
             pathParameters: this.pathParameters,
             queryParameters: this.queryParameters,
             allPathParameters: this.pathParameters,

@@ -78,15 +78,19 @@ import {
     attachSdkGenSnippets,
     describeSdkSnippetsReadFailures,
     describeSnippetSources,
+    isCliSnippetsAllowed,
     omitSdkLanguages,
     readSdkGenSnippets,
     type SdkGenSnippets
 } from "./attachSdkGenSnippets.js";
 import { shouldMergeThemeServerSide } from "./compileGlobalTheme.js";
+import { countNavigationPages, emptyDocsSiteMessage } from "./countNavigationPages.js";
+import { findCustomDomainBlockedMessage, formatCustomDomainRoutingNotice } from "./customDomainRoutingNotice.js";
 import { getDocsDeployMode } from "./docsDeployMode.js";
 import { buildDocsSourceArchive, findFernRoot } from "./docsSourceArchive.js";
 import { computeDynamicIRs, type DynamicIrGeneratorJob } from "./dynamicIr/computeDynamicIRs.js";
 import { DynamicIrWorkerPool, parseDynamicIrResult } from "./dynamicIr/DynamicIrWorkerPool.js";
+import { logFdrWarnings } from "./fdrWarnings.js";
 import { getDynamicGeneratorConfig } from "./getDynamicGeneratorConfig.js";
 import { getFdrOrigin, readGuestPublishOutcome } from "./guestDocsSite.js";
 import { measureImageSizes } from "./measureImageSizes.js";
@@ -429,14 +433,16 @@ export async function publishDocs({
                 return existing;
             }
             // A snippet problem must never fail the docs publish, so the cached promise always resolves.
+            const allowCli = isCliSnippetsAllowed();
             const snippets = readSdkGenSnippets({
                 token: token.value,
                 organization,
                 snippetsConfig,
                 sdkNames,
+                allowCli,
                 logger: context.logger
             }).catch((error: unknown): SdkGenSnippets => {
-                for (const line of describeSdkSnippetsReadFailures({ snippetsConfig, sdkNames, error })) {
+                for (const line of describeSdkSnippetsReadFailures({ snippetsConfig, sdkNames, allowCli, error })) {
                     context.logger.warn(line);
                 }
                 return new Map();
@@ -551,7 +557,8 @@ export async function publishDocs({
             apiName,
             workspace,
             graphqlOperations,
-            graphqlTypes
+            graphqlTypes,
+            showScopes
         }) => {
             // apiName (docs.yml folder name) becomes the FDR API identifier, so users can
             // reference APIs by their folder name in docs components.
@@ -566,7 +573,8 @@ export async function publishDocs({
                     graphqlOperations,
                     graphqlTypes,
                     context,
-                    apiNameOverride: apiName
+                    apiNameOverride: apiName,
+                    showScopes
                 }),
                 sdkGenSnippets
             );
@@ -883,6 +891,7 @@ export async function publishDocs({
                     }
                     docsRegistrationId = startDocsRegisterResponse.docsRegistrationId;
                     deployLocked = true;
+                    logFdrWarnings(startDocsRegisterResponse, context);
                     context.logger.debug(`Received production registration ID: ${docsRegistrationId}`);
 
                     const skippedCount = startDocsRegisterResponse.skippedFiles?.length || 0;
@@ -972,6 +981,17 @@ export async function publishDocs({
         context.logger.debug(
             `Memory after resolve: RSS=${(resolveMemory.rss / 1024 / 1024).toFixed(2)}MB, Heap=${(resolveMemory.heapUsed / 1024 / 1024).toFixed(2)}MB`
         );
+
+        // A site whose navigation renders no page — no markdown, and APIs with no endpoints, webhooks,
+        // channels or type pages (a spec Fern could not turn into endpoints is the usual cause) — would
+        // serve only its 404 page, so it is refused here rather than published.
+        if (pageCount === 0 && countNavigationPages(docsDefinition.config.root) === 0) {
+            await dynamicIrWorkerPool?.terminate();
+            await Promise.allSettled(startedDynamicIRs);
+            return context.failAndThrow(emptyDocsSiteMessage({ apiWorkspaceCount }), undefined, {
+                code: apiWorkspaceCount > 0 ? CliError.Code.ValidationError : CliError.Code.ConfigError
+            });
+        }
 
         // A guest token cannot read the drop site's published pages from FDR (it only gets
         // the publish routes), so the comparison would always be skipped with a confusing
@@ -1107,6 +1127,7 @@ export async function publishDocs({
             try {
                 await runLedgerPublish();
             } catch (error) {
+                throwIfCustomDomainBlocked(error, context);
                 const detail = formatLedgerError(error);
                 return context.failAndThrow("Failed to publish docs via ledger to " + domain + ": " + detail, error, {
                     code: CliError.Code.NetworkError
@@ -1579,6 +1600,8 @@ async function startDocsRegisterFailed(
     if (errorContent?.reason === "status-code" && errorContent?.statusCode === 409) {
         throw new DocsPublishConflictError();
     }
+
+    throwIfCustomDomainBlocked(error, context);
 
     if (tokenType === "guest") {
         const rejection = readGuestRejection(error);
@@ -2473,7 +2496,7 @@ async function uploadDynamicIRs({
     }
 }
 
-async function updateAiChatFromDocsDefinition({
+export async function updateAiChatFromDocsDefinition({
     docsDefinition,
     isPreview,
     context
@@ -2482,11 +2505,14 @@ async function updateAiChatFromDocsDefinition({
     isPreview: boolean;
     context: TaskContext;
 }): Promise<void> {
-    if (docsDefinition.config.aiChatConfig == null || isPreview) {
+    const location = docsDefinition.config.aiChatConfig?.location;
+    if (location == null || location.length === 0 || isPreview) {
         return;
     }
     context.logger.warn(
-        chalk.yellow("Enabling Ask Fern from docs.yml is deprecated. Please enable it from the Fern dashboard instead.")
+        chalk.yellow(
+            "`ai-search.location` in docs.yml is deprecated and ignored. Enable Ask Fern from the Fern dashboard instead, and remove `location` from docs.yml."
+        )
     );
 }
 
@@ -2504,6 +2530,15 @@ function isTransientError(error: unknown): boolean {
         return true;
     }
     return status === 429 || status >= 500;
+}
+
+function throwIfCustomDomainBlocked(error: unknown, context: TaskContext): void {
+    const blocked = findCustomDomainBlockedMessage(error);
+    if (blocked != null) {
+        context.failAndThrow(formatCustomDomainRoutingNotice(blocked, "blocked"), undefined, {
+            code: CliError.Code.ConfigError
+        });
+    }
 }
 
 /**

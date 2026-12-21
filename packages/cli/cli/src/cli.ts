@@ -11,6 +11,7 @@ import {
     LinkCheckClient,
     LinkCheckError,
     LinkCheckFormatter,
+    LinkIgnoreFilter,
     ProgressRenderer,
     runCliV2,
     SourceResolver
@@ -54,6 +55,7 @@ import {
     runDynamicIrWorkerThread
 } from "@fern-api/remote-workspace-runner";
 import { CliError, InstructionsTopic } from "@fern-api/task-context";
+import { LAYOUTS } from "@fern-api/wizard";
 import chalk from "chalk";
 import getPort from "get-port";
 import { Argv } from "yargs";
@@ -64,11 +66,14 @@ import { getLatestVersionOfCli } from "./cli-context/upgrade-utils/getLatestVers
 import { GlobalCliOptions, loadProjectAndRegisterWorkspacesWithContext } from "./cliCommons.js";
 import { addGeneratorCommands, addGetOrganizationCommand } from "./cliV2.js";
 import { addGeneratorToWorkspaces } from "./commands/add-generator/addGeneratorToWorkspaces.js";
+import { setupAgent } from "./commands/agent/setupAgent.js";
 import { executeAutomationsGenerate } from "./commands/automations/generate/executeAutomationsGenerate.js";
 import { listPreviewGroups } from "./commands/automations/listPreviewGroups.js";
 import { executeAutomationsUpgrade } from "./commands/automations/upgrade/executeAutomationsUpgrade.js";
 import { claimGuestSession } from "./commands/claim/claimGuestSession.js";
+import { detect } from "./commands/detect/detect.js";
 import { diff } from "./commands/diff/diff.js";
+import { applyDocsBrand } from "./commands/docs-brand/applyDocsBrand.js";
 import { previewDocsWorkspace } from "./commands/docs-dev/devDocsWorkspace.js";
 import { parseDocsDevDuration } from "./commands/docs-dev/parseDocsDevDuration.js";
 import { DEFAULT_DOCS_DEV_PORT, runDocsDevStop } from "./commands/docs-dev/stopDocsDevServer.js";
@@ -76,13 +81,14 @@ import { docsDiff } from "./commands/docs-diff/docsDiff.js";
 import { exportDocs } from "./commands/docs-export/exportDocs.js";
 import { generateLibraryDocs } from "./commands/docs-md-generate/generateLibraryDocs.js";
 import { deleteDocsPreview } from "./commands/docs-preview/deleteDocsPreview.js";
-import { listDocsPreview } from "./commands/docs-preview/listDocsPreview.js";
+import { listDocsPreview, parsePreviewListLimit } from "./commands/docs-preview/listDocsPreview.js";
 import { deleteDocsTheme } from "./commands/docs-theme/deleteDocsTheme.js";
 import { downloadDocsTheme } from "./commands/docs-theme/downloadDocsTheme.js";
 import { exportDocsTheme } from "./commands/docs-theme/exportDocsTheme.js";
 import { listDocsThemes } from "./commands/docs-theme/listDocsThemes.js";
 import { rebuildDocsThemeSites } from "./commands/docs-theme/rebuildDocsThemeSites.js";
 import { uploadDocsTheme } from "./commands/docs-theme/uploadDocsTheme.js";
+import { checkDocsUrl } from "./commands/docs-url/checkDocsUrl.js";
 import { downgrade } from "./commands/downgrade/downgrade.js";
 import { generateOpenAPIForWorkspaces } from "./commands/export/generateOpenAPIForWorkspaces.js";
 import { formatWorkspaces } from "./commands/format/formatWorkspaces.js";
@@ -96,6 +102,8 @@ import { generateOpenApiToFdrApiDefinitionForWorkspaces } from "./commands/gener
 import { generateOpenAPIIrForWorkspaces } from "./commands/generate-openapi-ir/generateOpenAPIIrForWorkspaces.js";
 import { compareOpenAPISpecs } from "./commands/generate-overrides/compareOpenAPISpecs.js";
 import { writeOverridesForWorkspaces } from "./commands/generate-overrides/writeOverridesForWorkspaces.js";
+import { initDocsFromStarter } from "./commands/init/initDocsFromStarter.js";
+import { runInitWizard } from "./commands/init/runInitWizard.js";
 import { installDependencies } from "./commands/install-dependencies/installDependencies.js";
 import { instructions } from "./commands/instructions/instructions.js";
 import { generateJsonschemaForWorkspaces } from "./commands/jsonschema/generateJsonschemaForWorkspace.js";
@@ -103,6 +111,7 @@ import { installMcpServer } from "./commands/mcp/installMcpServer.js";
 import { MCP_CLIENTS, McpClient } from "./commands/mcp/mcpConfig.js";
 import { mergeOpenAPIWithOverrides } from "./commands/merge/mergeOpenAPIWithOverrides.js";
 import { mockServer } from "./commands/mock/mockServer.js";
+import { checkOrganization, createOrganization } from "./commands/org/orgAvailability.js";
 import {
     applyOrgBoundsToVersion,
     getOrgConfig,
@@ -114,6 +123,7 @@ import { createOrgToken, listOrgTokens, revokeOrgToken } from "./commands/org/or
 import { registerWorkspacesV1 } from "./commands/register/registerWorkspacesV1.js";
 import { registerWorkspacesV2 } from "./commands/register/registerWorkspacesV2.js";
 import { resolveSpecsForWorkspaces } from "./commands/resolve-specs/resolveSpecsForWorkspaces.js";
+import { addCustomTool, addHook } from "./commands/sdk-add-custom/addMcpCustomCode.js";
 import { sdkDiffCommand } from "./commands/sdk-diff/sdkDiffCommand.js";
 import { sdkMigrate } from "./commands/sdk-migrate/sdkMigrate.js";
 import type { SdkPreviewResult, SdkPreviewSuccess } from "./commands/sdk-preview/sdkPreview.js";
@@ -141,7 +151,12 @@ import { resolveGroupGithubConfig } from "./resolveGroupGithubConfig.js";
 import { RUNTIME } from "./runtime.js";
 import { installProcessHandlers } from "./telemetry/processHandlers.js";
 import { isSdkConfigInitEnabled } from "./utils/isSdkConfigInitEnabled.js";
-import { getInvokedCommandName, isVersionQuery, isVersionRedirectionExempt } from "./utils/versionRedirection.js";
+import {
+    getInvokedCommandName,
+    isBareInit,
+    isVersionQuery,
+    isVersionRedirectionExempt
+} from "./utils/versionRedirection.js";
 
 // Node 26+ on Linux enables io_uring in libuv, which has a busy-loop bug that
 // hangs the process. UV_USE_IO_URING must be set before Node starts (libuv
@@ -373,6 +388,9 @@ async function tryRunCli(cliContext: CliContext) {
     addGeneratorCommands(cli, cliContext);
     addOrgCommand(cli, cliContext);
 
+    addAgentCommand(cli, cliContext);
+    addDetectCommand(cli, cliContext);
+
     addProtocGenFernCommand(cli, cliContext);
     addInstallDependenciesCommand(cli, cliContext);
 
@@ -450,7 +468,7 @@ async function getOrganization(cliContext: CliContext): Promise<string | undefin
 function addInitCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
     cli.command(
         "init",
-        "Initialize a Fern API",
+        "Initialize a Fern API (on its own in a terminal, starts the setup wizard)",
         (yargs) =>
             yargs
                 .option("api", {
@@ -491,8 +509,42 @@ function addInitCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                 .option("readme", {
                     type: "string",
                     description: "Migrate docs from Readme provided a URL to a Readme generated docs site"
+                })
+                .option("template", {
+                    type: "string",
+                    choices: LAYOUTS.map((layout) => layout.flag),
+                    description: "With --docs, start from Fern's docs starter in this layout"
+                })
+                .option("guest", {
+                    boolean: true,
+                    default: false,
+                    description:
+                        "Run the setup wizard without a Fern account: docs and SDKs are published and generated under a temporary guest session, and the wizard ends with the link that claims them into your organization. On its own, in a terminal."
                 }),
         async (argv) => {
+            if (isBareInit(process.argv) && cliContext.isInteractive) {
+                cliContext.instrumentPostHogEvent({
+                    command: argv.guest ? "fern init --guest (wizard)" : "fern init (wizard)"
+                });
+                await runInitWizard({ cliContext, guest: argv.guest });
+                return;
+            }
+            if (argv.guest) {
+                // `fern init --guest` is a bare init, so it only gets here without a terminal (the wizard ran
+                // above otherwise); any other flag next to --guest is the second case.
+                return cliContext.failWithoutThrowing(
+                    isBareInit(process.argv)
+                        ? "--guest starts the setup wizard, which needs a terminal. In a script or an agent, run `fern init --organization <name>` and then `fern generate --guest`."
+                        : "--guest only works on its own (`fern init --guest`), where it runs the setup wizard without a Fern account. To generate without an account in a project, run `fern generate --guest`.",
+                    undefined,
+                    { code: CliError.Code.ConfigError }
+                );
+            }
+            if (argv.template != null && argv.docs !== true) {
+                return cliContext.failWithoutThrowing("--template only works with --docs.", undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
             if (argv.organization == null) {
                 const projectConfig = await getOrganization(cliContext);
                 if (projectConfig != null) {
@@ -559,6 +611,12 @@ function addInitCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                         taskContext: context,
                         versionOfCli: await getLatestVersionOfCli({ cliEnvironment: cliContext.environment })
                     });
+                });
+            } else if (argv.docs === true && argv.template != null) {
+                await initDocsFromStarter({
+                    cliContext,
+                    organization: argv.organization ?? "fern",
+                    template: argv.template
                 });
             } else if (argv.docs != null) {
                 await cliContext.runTask(async (context) => {
@@ -1007,9 +1065,9 @@ function addGenerateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext)
                 })
                 .option("retry-rate-limited", {
                     boolean: true,
-                    default: false,
+                    default: true,
                     description:
-                        "Automatically retry with exponential backoff when receiving 429 Too Many Requests responses"
+                        "Automatically retry with exponential backoff when receiving 429 Too Many Requests responses. Disable with --no-retry-rate-limited"
                 })
                 .option("require-env-vars", {
                     boolean: true,
@@ -1953,15 +2011,31 @@ function addClaimCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
         "claim",
         "Claim this repo's guest session (from `fern generate --guest`) into your Fern organization",
         (yargs) =>
-            yargs.option("org", {
-                alias: "organization",
-                string: true,
-                description:
-                    "Move the guest session's work into an organization you administer. Defaults to turning the guest organization into your own."
-            }),
+            yargs
+                .option("org", {
+                    alias: "organization",
+                    string: true,
+                    description:
+                        "Move the guest session's docs sites and SDK builds into an organization you administer. Defaults to turning the guest organization into your own."
+                })
+                .option("docs-url", {
+                    string: true,
+                    description:
+                        "Give the claimed docs site this address (<name>.docs.buildwithfern.com, or just <name>) instead of its drop-<id> address."
+                })
+                .option("sdk-name", {
+                    string: true,
+                    description:
+                        "Name the claimed SDK builds' SDK in the organization. Defaults to the name they were built with."
+                }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({ command: "fern claim" });
-            await claimGuestSession({ cliContext, organization: argv.org });
+            await claimGuestSession({
+                cliContext,
+                organization: argv.org,
+                docsUrl: argv.docsUrl,
+                sdkName: argv.sdkName
+            });
         }
     );
 }
@@ -2279,8 +2353,61 @@ function addDocsCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
         addDocsMdCommand(yargs, cliContext);
         addDocsExportCommand(yargs, cliContext);
         addDocsThemeCommand(yargs, cliContext);
+        addDocsBrandCommand(yargs, cliContext);
+        addDocsUrlCommand(yargs, cliContext);
         return yargs;
     });
+}
+
+function addDocsBrandCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
+    cli.command(
+        "brand <company>",
+        "Use a company's logo, favicon, and accent color in your docs",
+        (yargs) =>
+            yargs
+                .positional("company", {
+                    type: "string",
+                    demandOption: true,
+                    description: "The company's name or website, like stripe.com"
+                })
+                .option("yes", {
+                    boolean: true,
+                    default: false,
+                    description: "Use the exact match without asking"
+                })
+                .option("json", {
+                    boolean: true,
+                    default: false,
+                    description: "Print the brand as JSON instead of applying it"
+                }),
+        async (argv) => {
+            cliContext.instrumentPostHogEvent({ command: "fern docs brand" });
+            await applyDocsBrand({ cliContext, query: argv.company, yes: argv.yes, json: argv.json });
+        }
+    );
+}
+
+function addDocsUrlCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
+    cli.command("url", "Check docs URLs on docs.buildwithfern.com", (yargs) =>
+        yargs
+            .command(
+                "check <name>",
+                "Check whether <name>.docs.buildwithfern.com is free to publish to",
+                (checkYargs) =>
+                    checkYargs
+                        .positional("name", {
+                            type: "string",
+                            demandOption: true,
+                            description: "A name like acme, or a full URL like acme.docs.buildwithfern.com"
+                        })
+                        .option("json", { boolean: true, default: false, description: "Print the result as JSON" }),
+                async (argv) => {
+                    cliContext.instrumentPostHogEvent({ command: "fern docs url check" });
+                    await checkDocsUrl({ cliContext, name: argv.name, json: argv.json });
+                }
+            )
+            .demandCommand(1, "Specify a url command, e.g. `fern docs url check acme`.")
+    );
 }
 
 function addDocsThemeCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
@@ -2627,24 +2754,44 @@ function addDocsPreviewCommand(cli: Argv<GlobalCliOptions>, cliContext: CliConte
 function addDocsPreviewListCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
     cli.command(
         "list",
-        "List all preview deployments",
+        "List preview deployments",
         (yargs) =>
             yargs
                 .option("limit", {
-                    type: "number",
-                    description: "Maximum number of preview deployments to display"
+                    type: "string",
+                    requiresArg: true,
+                    description:
+                        'Maximum number of preview deployments to show (default: 100). Pass "none" to list all.'
                 })
                 .option("page", {
                     type: "number",
-                    description: "Page number for pagination (starts at 1)"
+                    requiresArg: true,
+                    description:
+                        "Show a single page of preview deployments (starts at 1). Use --limit to set the page size."
                 }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({
                 command: "fern docs preview list"
             });
+            const parsedLimit = parsePreviewListLimit(argv.limit);
+            if (!parsedLimit.ok) {
+                return cliContext.failAndThrow(parsedLimit.error, undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
+            if (argv.page != null && (!Number.isInteger(argv.page) || argv.page < 1)) {
+                return cliContext.failAndThrow("--page must be a positive integer.", undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
+            if (argv.page != null && parsedLimit.value == null) {
+                return cliContext.failAndThrow("Cannot use --limit none with --page.", undefined, {
+                    code: CliError.Code.ConfigError
+                });
+            }
             await listDocsPreview({
                 cliContext,
-                limit: argv.limit,
+                limit: parsedLimit.value,
                 page: argv.page
             });
         }
@@ -2922,6 +3069,12 @@ function addDocsLinkCheckCommand(cli: Argv<GlobalCliOptions>, cliContext: CliCon
                     description: "Output format: text, json, or csv",
                     choices: ["text", "json", "csv"] as const,
                     default: "text" as const
+                })
+                .option("ignore", {
+                    type: "string",
+                    array: true,
+                    description:
+                        "URL pattern to leave out of the results (repeatable). `*` matches any characters, e.g. --ignore 'https://mcp.example.com/*'"
                 }),
         async (argv) => {
             cliContext.instrumentPostHogEvent({ command: "fern docs link check" });
@@ -2966,7 +3119,7 @@ function addDocsLinkCheckCommand(cli: Argv<GlobalCliOptions>, cliContext: CliCon
                 });
 
                 const resolver = new SourceResolver(docsConfigDir);
-                const resolved = resolver.resolve(result);
+                const resolved = new LinkIgnoreFilter(argv.ignore ?? []).apply(resolver.resolve(result));
 
                 progress.finish();
 
@@ -3323,8 +3476,59 @@ function addSdkCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
     cli.command("sdk", "Configure and generate SDKs", (yargs) => {
         addSdkMigrateCommand(yargs, cliContext);
         addSdkPreviewCommand(yargs, cliContext);
+        addSdkAddToolCommand(yargs, cliContext);
+        addSdkAddHookCommand(yargs, cliContext);
         return yargs.demandCommand();
     });
+}
+
+function addSdkAddToolCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext): void {
+    cli.command(
+        "add-tool <name>",
+        "Scaffold an MCP custom tool module and register it in sdk-config.yml",
+        (yargs) =>
+            yargs
+                .positional("name", {
+                    type: "string",
+                    demandOption: true,
+                    description: "Tool name (letters, digits, and underscores; starts with a letter)"
+                })
+                .option("api", {
+                    type: "string",
+                    description: "API workspace to target when the project has more than one sdk-config.yml"
+                })
+                .option("force", {
+                    type: "boolean",
+                    default: false,
+                    description: "Overwrite the tool file and config entry if they already exist"
+                }),
+        async (argv) => {
+            cliContext.instrumentPostHogEvent({ command: "fern sdk add-tool" });
+            await addCustomTool({ name: argv.name, api: argv.api, force: argv.force, cliContext });
+        }
+    );
+}
+
+function addSdkAddHookCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext): void {
+    cli.command(
+        "add-hook",
+        "Scaffold the MCP hooks module and register it in sdk-config.yml",
+        (yargs) =>
+            yargs
+                .option("api", {
+                    type: "string",
+                    description: "API workspace to target when the project has more than one sdk-config.yml"
+                })
+                .option("force", {
+                    type: "boolean",
+                    default: false,
+                    description: "Overwrite the hooks file and config entry if they already exist"
+                }),
+        async (argv) => {
+            cliContext.instrumentPostHogEvent({ command: "fern sdk add-hook" });
+            await addHook({ api: argv.api, force: argv.force, cliContext });
+        }
+    );
 }
 
 function addSdkMigrateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext): void {
@@ -4611,6 +4815,11 @@ function addOrgCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                                     type: "string",
                                     description: "Name/description for the key"
                                 })
+                                .option("role", {
+                                    type: "string",
+                                    choices: ["admin", "viewer"] as const,
+                                    description: "Role for the key (admin or viewer; defaults to admin)"
+                                })
                                 .option("json", { type: "boolean", description: "Output as JSON" }),
                         async (argv) => {
                             cliContext.instrumentPostHogEvent({ command: "fern org token create" });
@@ -4618,6 +4827,7 @@ function addOrgCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
                                 cliContext,
                                 org: argv.org,
                                 description: argv.description,
+                                role: argv.role,
                                 json: argv.json
                             });
                         }
@@ -4644,8 +4854,78 @@ function addOrgCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
             }
         );
 
+        yargs.command(
+            "check <name>",
+            "Check whether a Fern organization name is yours, free, or another team's",
+            (checkYargs) =>
+                checkYargs
+                    .positional("name", { type: "string", demandOption: true, description: "The organization name" })
+                    .option("json", { boolean: true, default: false, description: "Print the result as JSON" }),
+            async (argv) => {
+                cliContext.instrumentPostHogEvent({ command: "fern org check" });
+                await checkOrganization({ cliContext, name: argv.name, json: argv.json });
+            }
+        );
+
+        yargs.command(
+            "create <name>",
+            "Create a Fern organization, with you as its first member",
+            (createYargs) =>
+                createYargs
+                    .positional("name", { type: "string", demandOption: true, description: "The organization name" })
+                    .option("json", { boolean: true, default: false, description: "Print the result as JSON" }),
+            async (argv) => {
+                cliContext.instrumentPostHogEvent({ command: "fern org create" });
+                await createOrganization({ cliContext, name: argv.name, json: argv.json });
+            }
+        );
+
         return yargs;
     });
+}
+
+function addAgentCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
+    cli.command("agent", "Set up coding agents to work with Fern", (yargs) =>
+        yargs
+            .command(
+                "setup",
+                "Add the Fern and fern-docs skills for your coding agents",
+                (setupYargs) =>
+                    setupYargs
+                        .option("mcp", {
+                            boolean: true,
+                            default: false,
+                            description: "Also connect Fern's MCP server (signs you in to Fern)"
+                        })
+                        .option("skip-skill", {
+                            boolean: true,
+                            default: false,
+                            description: "Don't add the fern-docs skill"
+                        }),
+                async (argv) => {
+                    cliContext.instrumentPostHogEvent({ command: "fern agent setup" });
+                    await setupAgent({
+                        cliContext,
+                        organization: await getOrganization(cliContext),
+                        mcp: argv.mcp,
+                        skipSkill: argv["skip-skill"]
+                    });
+                }
+            )
+            .demandCommand(1, "Specify an agent command, e.g. `fern agent setup`.")
+    );
+}
+
+function addDetectCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext) {
+    cli.command(
+        "detect",
+        "Show the API specs, frameworks, docs tools, and coding agents Fern finds here",
+        (yargs) => yargs.option("json", { boolean: true, default: false, description: "Print the result as JSON" }),
+        async (argv) => {
+            cliContext.instrumentPostHogEvent({ command: "fern detect" });
+            await detect({ cliContext, json: argv.json });
+        }
+    );
 }
 
 function parseOwnerRepo(githubRepo: string): { owner: string; repo: string } {

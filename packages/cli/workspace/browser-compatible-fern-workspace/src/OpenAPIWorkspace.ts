@@ -55,6 +55,7 @@ export class OpenAPIWorkspace extends BaseOpenAPIWorkspaceSync {
             objectQueryParameters: spec.settings?.objectQueryParameters,
             exampleGeneration: spec.settings?.exampleGeneration,
             useBytesForBinaryResponse: spec.settings?.useBytesForBinaryResponse,
+            explodeMultipartArraysWithBrackets: spec.settings?.explodeMultipartArraysWithBrackets,
             respectForwardCompatibleEnums: spec.settings?.respectForwardCompatibleEnums,
             respectOptionalRequestBody: spec.settings?.respectOptionalRequestBody,
             inlineAllOfSchemas: spec.settings?.inlineAllOfSchemas,

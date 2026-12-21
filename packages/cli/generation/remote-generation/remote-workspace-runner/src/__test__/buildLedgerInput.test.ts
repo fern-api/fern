@@ -645,6 +645,12 @@ describe("aliasWellKnownAgentFiles", () => {
         expect(manifest?.["llms-full.txt"]?.filename).toBe("llms-full.txt");
     });
 
+    it("publishes a custom security.txt at .well-known/security.txt", () => {
+        const manifest = buildWithAgents({ securityTxt: "security.txt" }, { "security.txt": entry });
+        expect(manifest?.[".well-known/security.txt"]).toEqual({ ...entry, filename: "security.txt" });
+        expect(manifest?.["security.txt"]).toEqual(entry);
+    });
+
     it("leaves the manifest unchanged when the file is already at its well-known path", () => {
         const fileManifest = { "robots.txt": { ...entry, filename: "robots.txt" } };
         expect(buildWithAgents({ robotsTxt: "robots.txt" }, fileManifest)).toBe(fileManifest);

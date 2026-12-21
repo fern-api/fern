@@ -183,6 +183,7 @@
                     "name": "list",
                     "displayName": "List messages for an account",
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

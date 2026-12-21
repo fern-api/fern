@@ -10,7 +10,9 @@ export const OffsetPaginationExtensionSchema = z.object({
     offset: z.string(),
     results: z.string(),
     step: z.string().optional(),
-    "has-next-page": z.string().optional()
+    "has-next-page": z.string().optional(),
+    total: z.string().optional(),
+    start: z.string().optional()
 });
 
 export const UriPaginationExtensionSchema = z.object({

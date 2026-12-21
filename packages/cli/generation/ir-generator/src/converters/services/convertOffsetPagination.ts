@@ -44,6 +44,22 @@ export function convertOffsetPagination({
                       endpoint: endpointName,
                       propertyComponents: paginationPropertyComponents.hasNextPage
                   })
+                : undefined,
+        total:
+            paginationPropertyComponents.total != null
+                ? propertyResolver.resolveResponsePropertyOrThrow({
+                      file,
+                      endpoint: endpointName,
+                      propertyComponents: paginationPropertyComponents.total
+                  })
+                : undefined,
+        start:
+            paginationPropertyComponents.start != null
+                ? propertyResolver.resolveResponsePropertyOrThrow({
+                      file,
+                      endpoint: endpointName,
+                      propertyComponents: paginationPropertyComponents.start
+                  })
                 : undefined
     });
 }

@@ -219,7 +219,9 @@ export function buildEndpoint({
                     offset: endpoint.pagination.offset,
                     step: endpoint.pagination.step,
                     results: endpoint.pagination.results,
-                    "has-next-page": endpoint.pagination.hasNextPage
+                    "has-next-page": endpoint.pagination.hasNextPage,
+                    total: endpoint.pagination.total,
+                    start: endpoint.pagination.start
                 };
                 break;
             case "custom":
@@ -288,6 +290,7 @@ export function buildEndpoint({
         names.add(typeof headerSchema === "string" ? header.name : (headerSchema.name ?? header.name));
     }
 
+    let requestPropertyRenames: Record<string, string> | undefined;
     if (endpoint.request != null) {
         context.setInState(State.Request);
         const convertedRequest = getRequest({
@@ -307,6 +310,7 @@ export function buildEndpoint({
             namespace: maybeEndpointNamespace
         });
         convertedEndpoint.request = convertedRequest.value;
+        requestPropertyRenames = convertedRequest.requestPropertyRenames;
         schemaIdsToExclude = [...schemaIdsToExclude, ...(convertedRequest.schemaIdsToExclude ?? [])];
         context.unsetInState(State.Request);
     } else {
@@ -537,7 +541,8 @@ export function buildEndpoint({
         convertedEndpoint.examples = convertEndpointExamples({
             endpointExamples: endpoint.examples,
             context,
-            pathParameterRenames
+            pathParameterRenames,
+            requestPropertyRenames
         });
     }
 
@@ -606,15 +611,17 @@ function convertEndpointAuth({
 function convertEndpointExamples({
     endpointExamples,
     context,
-    pathParameterRenames
+    pathParameterRenames,
+    requestPropertyRenames
 }: {
     endpointExamples: EndpointExample[];
     context: OpenApiIrConverterContext;
     pathParameterRenames: Record<string, string>;
+    requestPropertyRenames?: Record<string, string>;
 }): RawSchemas.ExampleEndpointCallSchema[] {
     return endpointExamples.map((endpointExample) => {
         try {
-            return buildEndpointExample({ endpointExample, context, pathParameterRenames });
+            return buildEndpointExample({ endpointExample, context, pathParameterRenames, requestPropertyRenames });
         } catch (e) {
             // biome-ignore lint/suspicious/noConsole: allow console
             console.error(`Error building endpoint example: ${e}`);
@@ -644,6 +651,7 @@ function convertEndpointRetries({
 interface ConvertedRequest {
     value: RawSchemas.HttpRequestSchema | string;
     schemaIdsToExclude?: string[];
+    requestPropertyRenames?: Record<string, string>;
 }
 
 function getRequest({
@@ -1002,6 +1010,7 @@ function getRequest({
         };
     } else if (request.type === "multipart") {
         // multipart
+        const requestPropertyRenames: Record<string, string> = {};
         const properties = Object.fromEntries(
             request.properties.map((property) => {
                 if (property.schema.type === "file") {
@@ -1048,6 +1057,18 @@ function getRequest({
                             propertySchema.style = "exploded";
                         }
 
+                        if (
+                            context.options.explodeMultipartArraysWithBrackets &&
+                            propertySchema.style === "exploded" &&
+                            !property.key.endsWith("[]") &&
+                            isMultipartArraySchema(property.schema.value, context)
+                        ) {
+                            propertySchema.name ??= property.key;
+                            const bracketedKey = `${property.key}[]`;
+                            requestPropertyRenames[property.key] = bracketedKey;
+                            return [bracketedKey, propertySchema];
+                        }
+
                         propertyTypeReference = propertySchema;
                     }
                     return [property.key, propertyTypeReference];
@@ -1056,6 +1077,7 @@ function getRequest({
         );
         return {
             schemaIdsToExclude: request.name == null ? [] : [request.name],
+            requestPropertyRenames: Object.keys(requestPropertyRenames).length > 0 ? requestPropertyRenames : undefined,
             value: {
                 name: requestNameOverride ?? request.name ?? generatedRequestName,
                 "path-parameters": pathParameters,
@@ -1109,5 +1131,34 @@ function endpointRequestSupportsInlinedPathParameters({
             return true;
         default:
             assertNever(request);
+    }
+}
+
+function isMultipartArraySchema(
+    schema: Schema,
+    context: OpenApiIrConverterContext,
+    visited: Set<string> = new Set()
+): boolean {
+    switch (schema.type) {
+        case "array":
+            return true;
+        case "optional":
+            return isMultipartArraySchema(schema.value, context, visited);
+        case "nullable":
+            return isMultipartArraySchema(schema.value, context, visited);
+        case "reference": {
+            const visitedKey = `${schema.namespace ?? ""}::${schema.schema}`;
+            if (visited.has(visitedKey)) {
+                return false;
+            }
+            visited.add(visitedKey);
+            const resolved = context.getSchema(schema.schema, schema.namespace);
+            if (resolved == null) {
+                return false;
+            }
+            return isMultipartArraySchema(resolved, context, visited);
+        }
+        default:
+            return false;
     }
 }

@@ -12,6 +12,7 @@ import { addCacheCommand } from "./commands/cache/index.js";
 import { addCheckCommand } from "./commands/check/index.js";
 import { addConfigCommand } from "./commands/config/index.js";
 import { addDocsCommand } from "./commands/docs/index.js";
+import { addFeedbackCommand } from "./commands/feedback/index.js";
 import { addInitCommand } from "./commands/init/index.js";
 import { addOrgCommand } from "./commands/org/index.js";
 import { addReplayCommand } from "./commands/replay/index.js";
@@ -141,6 +142,7 @@ function createCliV2(argv?: string[]): Argv<GlobalArgs> {
     addCheckCommand(cli);
     addConfigCommand(cli);
     addDocsCommand(cli);
+    addFeedbackCommand(cli);
     addInitCommand(cli);
     addOrgCommand(cli);
     addReplayCommand(cli);

@@ -148,6 +148,7 @@
             {
                 "id": "webhooks_.paymentProcessed",
                 "displayName": "Payment Processed",
+                "deprecation": null,
                 "method": "POST",
                 "name": "paymentProcessed",
                 "headers": [],

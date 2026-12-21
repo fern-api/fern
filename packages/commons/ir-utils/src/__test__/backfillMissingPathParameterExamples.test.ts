@@ -133,6 +133,7 @@ function makeIr({
         name: casingsGenerator.generateName("upload"),
         displayName: undefined,
         subtitle: undefined,
+        deprecation: undefined,
         method: FernIr.HttpMethod.Post,
         headers: [],
         responseHeaders: undefined,

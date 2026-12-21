@@ -4,6 +4,7 @@ import type * as FernIr from "../../../../api/index.js";
 import * as core from "../../../../core/index.js";
 import type * as serializers from "../../../index.js";
 import { Declaration } from "../../commons/types/Declaration.js";
+import { Deprecation } from "../../commons/types/Deprecation.js";
 import { WebhookId } from "../../commons/types/WebhookId.js";
 import { V2WebhookExamples } from "../../examples/types/V2WebhookExamples.js";
 import { FileUploadRequest } from "../../http/types/FileUploadRequest.js";
@@ -20,6 +21,7 @@ export const Webhook: core.serialization.ObjectSchema<serializers.Webhook.Raw, F
         id: WebhookId,
         name: WebhookName,
         displayName: core.serialization.string().optional(),
+        deprecation: Deprecation.optional(),
         method: WebhookHttpMethod,
         headers: core.serialization.list(HttpHeader),
         payload: WebhookPayload,
@@ -36,6 +38,7 @@ export declare namespace Webhook {
         id: WebhookId.Raw;
         name: WebhookName.Raw;
         displayName?: string | null;
+        deprecation?: Deprecation.Raw | null;
         method: WebhookHttpMethod.Raw;
         headers: HttpHeader.Raw[];
         payload: WebhookPayload.Raw;

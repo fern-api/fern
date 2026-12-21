@@ -159,13 +159,30 @@ export function isCliTargetPath(path: string): boolean {
     return language == null || language === "cli";
 }
 
+/**
+ * Settings whose presence alone changes the result, so an empty object counts as set: an empty error body schema,
+ * and an empty `credentialHints` block, which turns the hints on.
+ */
+export const EMPTY_OBJECT_SETTING_PATHS: ReadonlySet<string> = new Set([
+    "source.apiImportSettings.errorResponses.schema",
+    "source.specs[].apiImportSettings.errorResponses.schema",
+    "generation.language.cli.errors.credentialHints"
+]);
+
 /** The schema leaf paths a cli target's IR can carry: shared fields and the `cli` language settings. */
 export function cliTargetLeafPaths(): Set<string> {
-    return new Set([...schemaLeafPaths()].filter(isCliTargetPath));
+    return new Set([...[...schemaLeafPaths()].filter(isCliTargetPath), ...EMPTY_OBJECT_SETTING_PATHS]);
 }
 
-/** Lists the leaves of an IR value, guided by the schema. Empty objects carry no setting. */
-export function irLeaves(value: unknown, schema: ZodLike = rootSchema()): IrLeaf[] {
+/**
+ * Lists the leaves of an IR value, guided by the schema. Empty objects carry no setting, except at the paths in
+ * `emptyObjectPaths`, which count as one leaf.
+ */
+export function irLeaves(
+    value: unknown,
+    schema: ZodLike = rootSchema(),
+    emptyObjectPaths: ReadonlySet<string> = new Set()
+): IrLeaf[] {
     const leaves: IrLeaf[] = [];
     const visit = (current: unknown, schemas: ZodLike[], schemaPath: string, displayPath: string): void => {
         const members = schemas.flatMap((candidate) => resolve(candidate));
@@ -179,6 +196,10 @@ export function irLeaves(value: unknown, schema: ZodLike = rootSchema()): IrLeaf
                 return;
             }
         } else if (isRecord(current) && (objects.length > 0 || records.length > 0)) {
+            if (Object.keys(current).length === 0 && emptyObjectPaths.has(schemaPath)) {
+                leaves.push({ schemaPath, displayPath, value: current });
+                return;
+            }
             for (const [key, child] of Object.entries(current)) {
                 const shaped = objects.flatMap((object) => zodSchemas(object._zod.def.shape?.[key]));
                 if (shaped.length > 0) {
@@ -205,5 +226,5 @@ export function irLeaves(value: unknown, schema: ZodLike = rootSchema()): IrLeaf
 /** Serializes the IR with versioned defaults omitted, so only fields the user set remain. */
 export function nonDefaultLeaves(ir: SdkConfigIrV1): IrLeaf[] {
     const wire: unknown = JSON.parse(new TextDecoder().decode(serializeSdkConfigIrV1(ir).body));
-    return irLeaves(wire);
+    return irLeaves(wire, rootSchema(), EMPTY_OBJECT_SETTING_PATHS);
 }

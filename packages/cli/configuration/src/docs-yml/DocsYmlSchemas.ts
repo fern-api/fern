@@ -102,7 +102,9 @@ export const SearchbarPlacement = z.enum(["header", "header-tabs", "sidebar"]);
 
 export const TabsPlacement = z.enum(["header", "sidebar"]);
 
-export const SwitcherPlacement = z.enum(["header", "sidebar"]);
+export const SwitcherPlacement = z.enum(["header", "header-tabs", "sidebar"]);
+
+export const DevPortalPlacement = z.enum(["header", "sidebar", "tabs", "hidden"]);
 
 export const ContentAlignment = z.enum(["center", "left"]);
 
@@ -297,7 +299,8 @@ export const AIChatConfig = z.object({
     datasources: z.array(AIChatDatasource).optional(),
     "mask-pii": z.boolean().optional(),
     disclaimer: z.string().optional(),
-    "button-text": z.string().optional()
+    "button-text": z.string().optional(),
+    "index-graphql": z.boolean().optional()
 });
 
 // ===== Font schemas =====
@@ -347,7 +350,12 @@ export const ThemeConfig = z.object({
 
 export const BreadcrumbsConfig = z.object({
     "current-page": z.boolean().optional(),
-    sticky: z.boolean().optional()
+    sticky: z.boolean().optional(),
+    "disable-non-page-ancestors": z.boolean().optional()
+});
+
+export const StepsLayoutConfig = z.object({
+    "show-trailing-line": z.boolean().optional()
 });
 
 export const VariantsColumnHeight = z.union([z.number().int().positive(), z.literal("no-limit")]);
@@ -366,6 +374,8 @@ export const LayoutConfig = z.object({
     "tab-menu": TabMenuLayoutConfig.optional(),
     "tabs-placement": TabsPlacement.optional(),
     "switcher-placement": SwitcherPlacement.optional(),
+    "dev-portal-placement": DevPortalPlacement.optional(),
+    "dev-portal-path": z.string().optional(),
     "content-alignment": ContentAlignment.optional(),
     "header-position": HeaderPosition.optional(),
     "disable-header": z.boolean().optional(),
@@ -377,14 +387,20 @@ export const LayoutConfig = z.object({
     "api-reference-expand-properties": z.boolean().optional(),
     "show-nav-availability-badges": z.boolean().optional(),
     "hide-webhook-method-badges": z.boolean().optional(),
-    breadcrumbs: BreadcrumbsConfig.optional()
+    breadcrumbs: BreadcrumbsConfig.optional(),
+    steps: StepsLayoutConfig.optional()
 });
 
 // ===== Settings =====
 
 export const SearchSettingsConfig = z.object({
     "prioritize-current-product": z.boolean().optional(),
-    "default-filter-by-current-product": z.boolean().optional()
+    "default-filter-by-current-product": z.boolean().optional(),
+    "popular-searches": z.boolean().optional()
+});
+
+export const FeedbackSettingsConfig = z.object({
+    "require-email": z.boolean().optional()
 });
 
 export const DocsSettingsConfig = z.object({
@@ -397,8 +413,11 @@ export const DocsSettingsConfig = z.object({
     "hide-404-page": z.boolean().optional(),
     "use-javascript-as-typescript": z.boolean().optional(),
     "disable-explorer-proxy": z.boolean().optional(),
+    "explorer-proxy-hosts": z.array(z.string()).optional(),
     "disable-analytics": z.boolean().optional(),
+    "wrap-api-reference-code": z.boolean().optional(),
     "require-analytics-consent": z.boolean().optional(),
+    feedback: FeedbackSettingsConfig.optional(),
     language: Language.optional(),
     "folder-title-source": TitleSource.optional(),
     "substitute-env-vars": z.boolean().optional(),
@@ -448,6 +467,7 @@ export const PageActionOptions = z.object({
     claude: z.boolean().optional(),
     cursor: z.boolean().optional(),
     mcp: z.boolean().optional(),
+    "mcp-auth": z.boolean().optional(),
     vscode: z.boolean().optional(),
     custom: z.array(CustomPageAction).optional()
 });
@@ -775,13 +795,19 @@ export const PageConfiguration = WithPermissions.merge(WithFeatureFlags).merge(
 
 // ===== Changelog Configuration =====
 
+export const ChangelogSubscribeConfig = z.object({
+    label: z.string().optional(),
+    href: z.string()
+});
+
 export const ChangelogConfiguration = WithPermissions.merge(WithFeatureFlags).merge(
     z.object({
         changelog: ChangelogFolderRelativePath,
         title: z.string().optional(),
         slug: z.string().optional(),
         icon: z.string().optional(),
-        hidden: z.boolean().optional()
+        hidden: z.boolean().optional(),
+        subscribe: ChangelogSubscribeConfig.optional()
     })
 );
 
@@ -931,6 +957,7 @@ export const ApiSpecImportSettings = z.object({
     "infer-forward-compatible": z.boolean().optional(),
     "preserve-one-of-in-all-of": z.boolean().optional(),
     "any-of-sibling-properties-as-object": z.boolean().optional(),
+    "explode-multipart-arrays-with-brackets": z.boolean().optional(),
     "error-responses": ApiSpecErrorResponses.optional()
 });
 
@@ -966,6 +993,7 @@ export const ApiReferenceConfiguration = WithPermissions.merge(WithFeatureFlags)
         "sort-by-availability": z.array(SortByAvailabilityValue).optional(),
         flattened: z.boolean().optional(),
         paginated: z.boolean().optional(),
+        "show-scopes": z.boolean().optional(),
         types: z.boolean().optional(),
         playground: PlaygroundSettings.optional()
     })
@@ -1102,6 +1130,7 @@ export const TabConfig = WithPermissions.merge(WithFeatureFlags).merge(
         href: z.string().optional(),
         target: Target.optional(),
         changelog: ChangelogFolderRelativePath.optional(),
+        subscribe: ChangelogSubscribeConfig.optional(),
         blog: ChangelogFolderRelativePath.optional(),
         "tab-menu": z.array(TabMenuEntry).optional(),
         "tab-menu-column-height": VariantsColumnHeight.nullable().optional()
@@ -1214,6 +1243,7 @@ export const DocsConfiguration = z.object({
     tabs: z.record(TabId, TabConfig).optional(),
     versions: z.array(VersionConfig).optional(),
     products: z.array(ProductConfig).optional(),
+    changelog: ChangelogConfiguration.optional(),
     "landing-page": PageConfiguration.optional(),
     navigation: NavigationConfig.optional(),
     "navbar-links": z.array(NavbarLink).optional(),

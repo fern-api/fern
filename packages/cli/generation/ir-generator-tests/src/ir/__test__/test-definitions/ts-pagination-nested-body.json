@@ -555,6 +555,7 @@
                     "name": "listWithNestedOffset",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1452,7 +1453,9 @@
                             }
                         },
                         "step": null,
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -1470,6 +1473,7 @@
                     "name": "listWithNestedOffsetAndStep",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -2578,7 +2582,9 @@
                                 "docs": null
                             }
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -2596,6 +2602,7 @@
                     "name": "listWithNestedCursor",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -3496,6 +3503,7 @@
                     "name": "listWithDeeplyNestedCursor",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,

@@ -28,6 +28,7 @@
     "swiftSdk": undefined,
     "typescriptSdk": undefined,
   },
+  "specVersion": "1.0.0",
   "subpackages": {
     "subpackage_documentManagement": {
       "description": undefined,
@@ -69,7 +70,7 @@
               "properties": [
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Unique event identifier",
                   "exploded": false,
                   "key": "eventId",
@@ -89,7 +90,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Type of the event",
                   "exploded": false,
                   "key": "eventType",
@@ -125,7 +126,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "JSON-encoded metadata about the document",
                   "exploded": false,
                   "key": "metadata",
@@ -149,7 +150,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "User ID who uploaded the document",
                   "exploded": false,
                   "key": "uploadedBy",
@@ -169,7 +170,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Tags associated with the document",
                   "exploded": false,
                   "key": "tags",
@@ -198,7 +199,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "When the upload occurred",
                   "exploded": false,
                   "key": "timestamp",
@@ -214,7 +215,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Whether the document is private",
                   "exploded": false,
                   "key": "isPrivate",

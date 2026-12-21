@@ -268,7 +268,11 @@ targets:
         const built = build(await loadFixture(), {
             rawSpecsManifest: {
                 specs: [
-                    { type: "openapi", specPath: "/fern/specs/movies.yml" },
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/movies.yml",
+                        apiImportSettings: { filter: { endpoints: ["GET /movies"] } }
+                    },
                     {
                         type: "asyncapi",
                         specPath: "/fern/specs/events.yml",
@@ -282,13 +286,116 @@ targets:
         expect(built.success).toBe(true);
         if (built.success) {
             expect(built.sdkConfigIr.source.specs).toEqual([
-                { specUrl: "/fern/specs/movies.yml", specType: "openapi" },
+                {
+                    specUrl: "/fern/specs/movies.yml",
+                    specType: "openapi",
+                    apiImportSettings: { filter: { endpoints: ["GET /movies"] } }
+                },
                 {
                     specUrl: "/fern/specs/events.yml",
                     specType: "asyncapi",
                     namespace: "events",
                     apiImportSettings: { titleAsSchemaName: true }
                 }
+            ]);
+        }
+    });
+
+    it("carries per-spec error-response settings into the local SDK Config IR", async () => {
+        const sdkConfig = await loadFixture(`
+schemaVersion: sdk-config/v1
+sdkName: Sample SDK
+source:
+  specs:
+    - id: movies
+      type: openapi
+      path: ./movies.yml
+      apiImportSettings:
+        errorResponses:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+            required: [message]
+          name: MovieError
+          applyTo: untyped
+          ensure:
+            - statusCode: 422
+              methods: [post]
+targets:
+  - language: typescript
+    output:
+      delivery: files
+`);
+        const built = build(sdkConfig, {
+            rawSpecsManifest: {
+                specs: [{ type: "openapi", specPath: "/fern/specs/movies.yml" }]
+            }
+        });
+
+        expect(built.success).toBe(true);
+        if (built.success) {
+            expect(built.sdkConfigIr.source.specs[0]?.apiImportSettings?.errorResponses).toMatchObject({
+                schema: {
+                    type: "object",
+                    properties: { message: { type: "string" } },
+                    required: ["message"]
+                },
+                name: "MovieError",
+                applyTo: "untyped",
+                ensure: [{ statusCode: 422, methods: ["post"] }]
+            });
+        }
+    });
+
+    it("lets an omitted per-spec base-path setting inherit the SDK Config source default", async () => {
+        const sdkConfig = await loadFixture(`
+schemaVersion: sdk-config/v1
+sdkName: Sample SDK
+source:
+  apiImportSettings:
+    respectPerSpecBasePath: true
+  specs:
+    - id: movies
+      type: openapi
+      path: ./movies.yml
+      apiImportSettings:
+        respectPerSpecBasePath: false
+    - id: actors
+      type: openapi
+      path: ./actors.yml
+targets:
+  - language: typescript
+    output:
+      delivery: files
+`);
+        const built = build(sdkConfig, {
+            rawSpecsManifest: {
+                specs: [
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/movies.yml",
+                        apiImportSettings: { respectPerSpecBasePath: false }
+                    },
+                    {
+                        type: "openapi",
+                        specPath: "/fern/specs/actors.yml"
+                    }
+                ]
+            }
+        });
+
+        expect(built.success).toBe(true);
+        if (built.success) {
+            expect(built.sdkConfigIr.source.apiImportSettings).toEqual({ respectPerSpecBasePath: true });
+            expect(built.sdkConfigIr.source.specs).toEqual([
+                {
+                    specUrl: "/fern/specs/movies.yml",
+                    specType: "openapi",
+                    apiImportSettings: { respectPerSpecBasePath: false }
+                },
+                { specUrl: "/fern/specs/actors.yml", specType: "openapi" }
             ]);
         }
     });

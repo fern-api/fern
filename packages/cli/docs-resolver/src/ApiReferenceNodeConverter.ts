@@ -750,7 +750,8 @@ export class ApiReferenceNodeConverter {
                     authed: undefined,
                     viewers: endpointItem.viewers,
                     orphaned: endpointItem.orphaned,
-                    featureFlags: endpointItem.featureFlags
+                    featureFlags: endpointItem.featureFlags,
+                    ...(webSocket.protocol != null ? { protocol: webSocket.protocol } : {})
                 };
             }
         }
@@ -1111,7 +1112,8 @@ export class ApiReferenceNodeConverter {
                 authed: undefined,
                 viewers: undefined,
                 orphaned: undefined,
-                featureFlags: undefined
+                featureFlags: undefined,
+                ...(webSocket.protocol != null ? { protocol: webSocket.protocol } : {})
             });
         });
 

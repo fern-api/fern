@@ -122,6 +122,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Add a Comment",
           "docs": "buf:lint:ignore RPC_REQUEST_STANDARD_NAME
  Create a comment on a resource",
@@ -363,7 +364,7 @@
     },
   },
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "0.0.1",
   "subpackages": {
     "subpackage_commentsService": {
       "displayName": undefined,

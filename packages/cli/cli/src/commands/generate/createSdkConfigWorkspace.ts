@@ -18,6 +18,7 @@ import { loadSingleNamespaceAPIWorkspace, resolveRemoteSpecs } from "@fern-api/w
 import { FernFiddle } from "@fern-fern/fiddle-sdk";
 import type { SdkConfigV1, SdkConfigV1McpOutputConfig, SdkConfigV1SourceSpec } from "@postman/sdk-config/sdk-config/v1";
 
+import { failOnRelativeMcpServerUrl } from "./failOnRelativeMcpServerUrl.js";
 import { getDuplicateTargetLanguageIndexes } from "./getDuplicateTargetLanguageIndexes.js";
 import { getSdkConfigGeneratorName } from "./sdkConfigGeneratorName.js";
 import { isProtobufSource, type SdkConfigV1ProtobufSourceSpec } from "./sdkConfigProtobufSources.js";
@@ -61,8 +62,15 @@ export async function createSdkConfigWorkspace({
         for (const spec of sdkConfig.source.specs) {
             specs.push(
                 isProtobufSource(spec)
-                    ? await createProtobufSpec({ spec, sdkConfig, sourceDirectory, context })
-                    : await createSpec({ spec, sdkConfig, sourceDirectory, context, temporaryDirectories })
+                    ? await createProtobufSpec({ spec, sdkConfig, sourceDirectory, configDirectory, context })
+                    : await createSpec({
+                          spec,
+                          sdkConfig,
+                          sourceDirectory,
+                          configDirectory,
+                          context,
+                          temporaryDirectories
+                      })
             );
         }
         const duplicateTargetLanguageIndexes = getDuplicateTargetLanguageIndexes(sdkConfig.targets);
@@ -232,12 +240,14 @@ async function createSpec({
     spec,
     sdkConfig,
     sourceDirectory,
+    configDirectory,
     context,
     temporaryDirectories
 }: {
     spec: SdkConfigV1PathOrUrlSourceSpec;
     sdkConfig: SdkConfigV1;
     sourceDirectory: string;
+    configDirectory: string;
     context: TaskContext;
     temporaryDirectories: string[];
 }): Promise<Spec> {
@@ -249,6 +259,7 @@ async function createSpec({
         );
     }
     const absoluteFilepath = await resolveSourcePath(spec, sourceDirectory, context, temporaryDirectories);
+    await failOnRelativeMcpServerUrl({ source: spec, absoluteFilepath, sdkConfig, context });
     const absoluteFilepathToOverrides = spec.overrides?.map((value) => resolveTransformPath(value, sourceDirectory));
     if (spec.type === "graphql") {
         return {
@@ -266,12 +277,18 @@ async function createSpec({
         absoluteFilepathToOverlays:
             spec.overlays?.[0] == null ? undefined : resolveTransformPath(spec.overlays[0], sourceDirectory),
         namespace: spec.namespace,
-        settings: getImportSettings(sdkConfig, spec),
+        settings: getImportSettings(sdkConfig, spec, configDirectory),
+        settingsOverrides: getImportSettingsOverrides(spec),
         source: {
             type: spec.type === "asyncapi" ? "asyncapi" : "openapi",
             file: absoluteFilepath
         }
     };
+}
+
+function getImportSettingsOverrides(spec: SdkConfigV1SourceSpec): Partial<OpenAPISettings> | undefined {
+    const respectPerSpecBasePath = spec.apiImportSettings?.respectPerSpecBasePath;
+    return respectPerSpecBasePath == null ? undefined : { respectPerSpecBasePath };
 }
 
 /**
@@ -283,11 +300,13 @@ async function createProtobufSpec({
     spec,
     sdkConfig,
     sourceDirectory,
+    configDirectory,
     context
 }: {
     spec: SdkConfigV1ProtobufSourceSpec;
     sdkConfig: SdkConfigV1;
     sourceDirectory: string;
+    configDirectory: string;
     context: TaskContext;
 }): Promise<ProtobufSpec> {
     if (spec.namespace != null) {
@@ -346,20 +365,60 @@ async function createProtobufSpec({
     if (loaded?.type !== "protobuf") {
         throw new Error(`Expected SDK Config protobuf source '${spec.id}' to load as one protobuf spec`);
     }
-    return { ...loaded, settings: getImportSettings(sdkConfig, spec) };
+    return { ...loaded, settings: getImportSettings(sdkConfig, spec, configDirectory) };
 }
 
-function getImportSettings(sdkConfig: SdkConfigV1, spec: SdkConfigV1SourceSpec): OpenAPISettings {
+function getImportSettings(
+    sdkConfig: SdkConfigV1,
+    spec: SdkConfigV1SourceSpec,
+    configDirectory: string
+): OpenAPISettings {
     const settings = { ...sdkConfig.source.apiImportSettings, ...spec.apiImportSettings };
+    const errorResponses = toErrorResponses(settings.errorResponses, configDirectory);
     return getOpenAPISettings({
         overrides: {
             ...settings,
+            errorResponses,
+            sharedErrorResponses:
+                sdkConfig.source.apiImportSettings?.errorResponses != null &&
+                spec.apiImportSettings?.errorResponses == null
+                    ? true
+                    : undefined,
             useTitlesAsName: settings.titleAsSchemaName,
             shouldUseIdiomaticRequestNames: settings.idiomaticRequestNames,
             shouldUseUndiscriminatedUnionsWithLiterals: settings.undiscriminatedUnionsWithLiterals,
             asyncApiNaming: settings.asyncApiMessageNaming
         }
     });
+}
+
+/**
+ * The `error-responses` shape of generators.yml: kebab-case keys, and a schema file path made absolute against the
+ * folder of the SDK Config, as the workspace loader does for generators.yml.
+ */
+function toErrorResponses(
+    errorResponses: NonNullable<SdkConfigV1SourceSpec["apiImportSettings"]>["errorResponses"],
+    configDirectory: string
+): generatorsYml.OpenApiErrorResponsesSchema | undefined {
+    if (errorResponses == null) {
+        return undefined;
+    }
+    return {
+        schema:
+            typeof errorResponses.schema === "string"
+                ? path.resolve(configDirectory, errorResponses.schema)
+                : errorResponses.schema,
+        ...(errorResponses.name == null ? {} : { name: errorResponses.name }),
+        ...(errorResponses.applyTo == null ? {} : { "apply-to": errorResponses.applyTo }),
+        ...(errorResponses.ensure == null
+            ? {}
+            : {
+                  ensure: errorResponses.ensure.map(({ statusCode, methods }) => ({
+                      "status-code": statusCode,
+                      ...(methods == null ? {} : { methods })
+                  }))
+              })
+    };
 }
 
 function isFromOpenAPIProtobufSpec(spec: Spec): spec is ProtobufSpec {
@@ -384,7 +443,10 @@ async function resolveSourcePath(
     }
     let bundled: unknown;
     try {
-        bundled = await bundleRemoteOpenAPI(spec.url);
+        bundled = await bundleRemoteOpenAPI(spec.url, undefined, {
+            // Overrides and overlays may select or replace `servers` by the URL as written in the spec.
+            resolveRelativeServers: (spec.overrides?.length ?? 0) === 0 && (spec.overlays?.length ?? 0) === 0
+        });
     } catch (error) {
         return context.failAndThrow(
             `Could not resolve SDK Config OpenAPI source '${spec.id}' from ${spec.url}`,

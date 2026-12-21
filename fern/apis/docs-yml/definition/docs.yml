@@ -193,6 +193,11 @@ types:
           Relative filepath to a custom `robots.txt` file that Fern should host at `/robots.txt`,
           overriding the auto-generated version. Fern automatically appends a rule to disallow
           its internal `/api/fern-docs/` routes so they are excluded from crawler indexing.
+      security-txt:
+        type: optional<string>
+        docs: |
+          Relative filepath to a custom `security.txt` file (RFC 9116) that Fern should host at
+          `/.well-known/security.txt`, replacing Fern's default, which lists Fern's security contact.
 
   CheckRuleSeverity:
     enum:
@@ -491,6 +496,15 @@ types:
           discovering the endpoint would cause confusion.
 
           @default: true
+      mcp-auth:
+        type: optional<boolean>
+        docs: |
+          Lets MCP clients sign in to this docs site's MCP server (`/_mcp/server?sign_in=true`) through
+          the site's own password, JWT or OAuth2 login, so their results include the docs that user can
+          read. Only applies to sites with one of those logins; WorkOS SSO sites offer MCP sign-in without
+          this flag. Clients that don't sign in still read the public docs.
+
+          @default: false
       vscode:
         type: optional<boolean>
         docs: |
@@ -619,6 +633,13 @@ types:
         docs: |
           Overrides the "Ask AI" label on the header button and in the search dialog
           (default: "Ask AI", translated on localized sites).
+      "index-graphql":
+        type: optional<boolean>
+        docs: |
+          If set to true, Ask Fern also indexes GraphQL API reference pages
+          (operations and types), so it can answer questions about a GraphQL API.
+
+          @default: false
 
   AIChatLocation:
     enum:
@@ -691,6 +712,10 @@ types:
           Tabs with `href` must not have children in the navigation config.
       target: optional<Target>
       changelog: optional<ChangelogFolderRelativePath>
+      subscribe:
+        type: optional<ChangelogSubscribeConfig>
+        docs: |
+          Only applies when the tab has a `changelog`. Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page.
       blog: optional<ChangelogFolderRelativePath>
       profile:
         type: optional<string>
@@ -1150,11 +1175,30 @@ types:
       switcher-placement:
         type: optional<SwitcherPlacement>
         docs: |
-          Set the placement of the version and language switcher
+          Set the placement of the product and version switchers
 
           @default: `header`
 
           Note: this setting is ignored when `disable-header` is set to true.
+
+      dev-portal-placement:
+        type: optional<DevPortalPlacement>
+        docs: |
+          Set where the link to the developer portal is shown. The link only appears on
+          sites that have the developer portal turned on.
+
+          @default: `header`
+
+          Note: `tabs` falls back to `header` on a site with no tabs, and `header` falls
+          back to `sidebar` when `disable-header` is set to true.
+
+      dev-portal-path:
+        type: optional<string>
+        docs: |
+          The path the developer portal is served at, relative to the site's base path.
+          A docs page at the same path takes priority over the portal.
+
+          @default: `/developer-portal`
 
       content-alignment:
         type: optional<ContentAlignment>
@@ -1251,6 +1295,19 @@ types:
         availability: in-development
         docs: Configures the breadcrumb trail rendered above the page title.
 
+      steps:
+        type: optional<StepsLayoutConfig>
+        availability: in-development
+        docs: Configures how `<Steps>` components are rendered.
+
+  StepsLayoutConfig:
+    properties:
+      show-trailing-line:
+        type: optional<boolean>
+        docs: |
+          If `show-trailing-line` is set to true, the vertical line connecting the steps continues
+          down the full height of the final step instead of stopping at its number. Defaults to false.
+
   BreadcrumbsConfig:
     properties:
       current-page:
@@ -1263,6 +1320,12 @@ types:
         docs: |
           If `sticky` is set to true, the breadcrumb row stays pinned below the header
           while the page scrolls. Defaults to false.
+      disable-non-page-ancestors:
+        type: optional<boolean>
+        docs: |
+          If `disable-non-page-ancestors` is set to true, ancestors in the breadcrumb trail that
+          aren't pages (sections, API references and API packages without an overview page) are
+          shown as disabled, non-clickable items. Defaults to false.
 
   DocsSettingsConfig:
     properties:
@@ -1328,6 +1391,13 @@ types:
           When this feature is enabled, your API must have Cross-Origin Resource Sharing (CORS) enabled to allow requests from the documentation domain.
 
           @default: false
+      explorer-proxy-hosts:
+        type: optional<list<string>>
+        docs: |
+          Extra hosts the API Explorer proxy may forward to, on top of the hosts your API definitions' environments declare.
+          Use this when readers type their own base URL, e.g. when an API declares no servers. Each entry is a hostname
+          (`api.example.com`) and may start with `*.` to match one subdomain label (`*.example.com`). Bare wildcards and
+          wildcards on a public suffix (`*.co.uk`) are ignored.
       disable-environment-editing:
         type: optional<boolean>
         docs: |
@@ -1374,6 +1444,13 @@ types:
           showing the response status line and response headers alongside the body.
 
           @default: false
+      wrap-api-reference-code:
+        type: optional<boolean>
+        docs: |
+          If set to true, code snippets and examples in the API Reference and API Explorer wrap long lines
+          at spaces instead of scrolling horizontally. Wrapped lines stay indented under the start of their line.
+
+          @default: false
       require-analytics-consent:
         type: optional<boolean>
         docs: |
@@ -1381,6 +1458,20 @@ types:
           no script, cookies, local storage or events. Grant consent from a custom script (e.g. your consent
           manager's callback) by setting `window.fernAnalyticsConsent = true` and dispatching
           `new Event("fern-analytics-consent")` on `window`.
+
+          @default: false
+      feedback:
+        type: optional<FeedbackSettingsConfig>
+        availability: in-development
+        docs: Configures the "Was this page helpful?" feedback form at the bottom of each page.
+
+  FeedbackSettingsConfig:
+    properties:
+      require-email:
+        type: optional<boolean>
+        docs: |
+          If set to true, the feedback form at the bottom of each page always shows an email field,
+          and readers must enter a valid email address before they can submit feedback.
 
           @default: false
 
@@ -1402,6 +1493,14 @@ types:
           facet filter, so only results from the current product are shown by
           default. Equivalent to the legacy `settings.default-search-filters`
           setting, which is preserved as an alias for backwards compatibility.
+
+          @default: false
+      popular-searches:
+        type: optional<boolean>
+        docs: |
+          If set to true, the empty search box lists the site's most popular
+          searches from the last 30 days, before the reader types. Only
+          searches that return public results are shown.
 
           @default: false
 
@@ -1568,7 +1667,18 @@ types:
   SwitcherPlacement:
     enum:
       - header
+      - value: header-tabs
+        name: header_tabs
+        docs: |
+          The switchers will be placed in the header, but on the tabs row. If the tabs row is hidden, the switchers will be placed in the header instead.
       - sidebar
+
+  DevPortalPlacement:
+    enum:
+      - header
+      - sidebar
+      - tabs
+      - hidden
 
   ContentAlignment:
     enum:
@@ -1753,7 +1863,20 @@ types:
       slug: optional<string>
       icon: optional<string>
       hidden: optional<boolean>
+      subscribe:
+        type: optional<ChangelogSubscribeConfig>
+        docs: |
+          Replaces the "Subscribe via RSS" button on the changelog overview with a link, such as an email signup page.
       # skip-slug: optional<boolean> # skip-slug is not needed for changelog
+
+  ChangelogSubscribeConfig:
+    properties:
+      label:
+        type: optional<string>
+        docs: Button text. Defaults to "Subscribe".
+      href:
+        type: string
+        docs: URL or path the button links to, e.g. `/docs/subscribe-to-release-notes` or `https://community.example.com/changelog`.
 
   BlogConfiguration:
     extends: [WithPermissions, WithFeatureFlags]
@@ -1907,6 +2030,7 @@ types:
       infer-forward-compatible: optional<boolean>
       preserve-one-of-in-all-of: optional<boolean>
       any-of-sibling-properties-as-object: optional<boolean>
+      explode-multipart-arrays-with-brackets: optional<boolean>
       error-responses: optional<ApiSpecErrorResponses>
 
   ApiSpecConfiguration:
@@ -1990,6 +2114,9 @@ types:
         availability: in-development
         type: optional<boolean>
         docs: If true, the API reference will be paginated rather than displayed in a single page (long-scrolling).
+      show-scopes:
+        type: optional<boolean>
+        docs: If true, lists the scopes each endpoint requires (from its `security` requirements) under each scheme in the endpoint's Authentication section.
       types:
         availability: in-development
         type: optional<boolean>

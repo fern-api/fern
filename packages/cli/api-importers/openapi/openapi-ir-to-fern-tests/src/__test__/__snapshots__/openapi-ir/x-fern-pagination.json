@@ -79,6 +79,20 @@
                         "type": "boolean"
                       },
                       "type": "primitive"
+                    },
+                    "total": {
+                      "value": {
+                        "value": 1,
+                        "type": "int"
+                      },
+                      "type": "primitive"
+                    },
+                    "start": {
+                      "value": {
+                        "value": 1,
+                        "type": "int"
+                      },
+                      "type": "primitive"
                     }
                   },
                   "type": "object"
@@ -231,6 +245,20 @@
                         "type": "boolean"
                       },
                       "type": "primitive"
+                    },
+                    "total": {
+                      "value": {
+                        "value": 1,
+                        "type": "int"
+                      },
+                      "type": "primitive"
+                    },
+                    "start": {
+                      "value": {
+                        "value": 1,
+                        "type": "int"
+                      },
+                      "type": "primitive"
                     }
                   },
                   "type": "object"
@@ -287,6 +315,8 @@
         "results": "$response.users",
         "step": "$request.limit",
         "hasNextPage": "$response.meta.hasMore",
+        "total": "$response.meta.total",
+        "start": "$response.meta.start",
         "type": "offset"
       },
       "source": {
@@ -315,6 +345,49 @@
                 "generatedName": "MetaHasMore",
                 "groupName": [],
                 "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "metaTotal",
+            "key": "total",
+            "schema": {
+              "generatedName": "MetaTotal",
+              "value": {
+                "schema": {
+                  "type": "int"
+                },
+                "generatedName": "MetaTotal",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "metaStart",
+            "key": "start",
+            "schema": {
+              "generatedName": "MetaStart",
+              "value": {
+                "generatedName": "MetaStart",
+                "value": {
+                  "schema": {
+                    "type": "int"
+                  },
+                  "generatedName": "MetaStart",
+                  "groupName": [],
+                  "type": "primitive"
+                },
+                "groupName": [],
+                "type": "nullable"
               },
               "groupName": [],
               "type": "optional"

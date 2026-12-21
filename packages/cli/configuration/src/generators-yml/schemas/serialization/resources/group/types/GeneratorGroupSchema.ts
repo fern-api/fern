@@ -13,6 +13,10 @@ export const GeneratorGroupSchema: core.serialization.ObjectSchema<
     GeneratorsYml.GeneratorGroupSchema
 > = core.serialization.object({
     audiences: core.serialization.list(core.serialization.string()).optional(),
+    untaggedEndpointsInAllAudiences: core.serialization.property(
+        "untagged-endpoints-in-all-audiences",
+        core.serialization.boolean().optional(),
+    ),
     generators: core.serialization.list(GeneratorInvocationSchema),
     metadata: OutputMetadataSchema.optional(),
     reviewers: ReviewersSchema.optional(),
@@ -22,6 +26,7 @@ export const GeneratorGroupSchema: core.serialization.ObjectSchema<
 export declare namespace GeneratorGroupSchema {
     export interface Raw {
         audiences?: string[] | null;
+        "untagged-endpoints-in-all-audiences"?: boolean | null;
         generators: GeneratorInvocationSchema.Raw[];
         metadata?: OutputMetadataSchema.Raw | null;
         reviewers?: ReviewersSchema.Raw | null;

@@ -2,7 +2,7 @@
 import { stripCliConfigKeys } from "@fern-api/api-workspace-commons";
 import { FernToken } from "@fern-api/auth";
 import { generatorsYml } from "@fern-api/configuration";
-import { delay } from "@fern-api/core-utils";
+import { assertNever, delay } from "@fern-api/core-utils";
 import { AbsoluteFilePath, join, RelativeFilePath } from "@fern-api/fs-utils";
 import { isAutoVersion } from "@fern-api/generator-cli/autoversion";
 import { type FeatureFlagContext, getFeatureFlagClient } from "@fern-api/posthog-manager";
@@ -11,7 +11,7 @@ import { FernFiddle } from "@fern-fern/fiddle-sdk";
 import axios, { AxiosError } from "axios";
 import { createHash, randomUUID } from "crypto";
 import FormData from "form-data";
-import { gunzipSync } from "zlib";
+import { createGunzip } from "zlib";
 import {
     type FernSdkGenApiPublishCredentialSource,
     MAX_PUBLISH_CREDENTIALS_BYTES,
@@ -42,21 +42,30 @@ import {
     validateGeneratorConfigCompatibility
 } from "./sdk-gen-client/index.js";
 import { FERN_GENERATOR_LATEST_VERSION, isGeneratorVersionForUnpinnedRoute } from "./sdkConfigGeneratorVersion.js";
+import type { FernSdkGenApiProvenance } from "./sdkGenApiProvenance";
 
 const POLL_INTERVAL_MS = 2_000;
 const POLL_TIMEOUT_MS = 18 * 60 * 1_000;
-const REQUEST_TIMEOUT_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 180_000;
+const POLL_REQUEST_TIMEOUT_MS = 60_000;
+const RATE_LIMIT_MAX_ATTEMPTS = 20;
+const RATE_LIMIT_MAX_TOTAL_WAIT_MS = 10 * 60 * 1_000;
+const RATE_LIMIT_BASE_DELAY_MS = 2_000;
+const RATE_LIMIT_MAX_BACKOFF_MS = 60_000;
+const RATE_LIMIT_JITTER_MS = 1_000;
 const MAX_PAYLOADS = 64;
 const MAX_SOURCE_COMPRESSED_BYTES = 25 * 1024 * 1024;
 const MAX_SOURCE_DECOMPRESSED_BYTES = 25 * 1024 * 1024;
-const MAX_RUNTIME_BUNDLE_COMPRESSED_BYTES = 5 * 1024 * 1024;
+const MAX_RUNTIME_BUNDLE_COMPRESSED_BYTES = 64 * 1024 * 1024;
 const MAX_PAYLOAD_BYTES = 25 * 1024 * 1024;
-const MAX_TOTAL_RUNTIME_BUNDLE_COMPRESSED_BYTES = 25 * 1024 * 1024;
-const MAX_TOTAL_PAYLOAD_BYTES = 100 * 1024 * 1024;
-const MAX_RUNTIME_BUNDLE_DECOMPRESSED_BYTES = MAX_TOTAL_PAYLOAD_BYTES;
-const MAX_TOTAL_UPLOAD_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_TOTAL_RUNTIME_BUNDLE_COMPRESSED_BYTES = 128 * 1024 * 1024;
+const MAX_TOTAL_PAYLOAD_BYTES = 2 * 1024 * 1024 * 1024;
+// Node generators read the IR as one string, and V8 caps strings at about 512 MiB.
+const MAX_RUNTIME_BUNDLE_DECOMPRESSED_BYTES = 512 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_FILE_BYTES = 160 * 1024 * 1024;
 const MAX_REQUEST_FIELD_BYTES = 1024 * 1024;
-const MAX_MULTIPART_BODY_BYTES = 60 * 1024 * 1024;
+const MAX_MULTIPART_BODY_BYTES = 170 * 1024 * 1024;
+const GUNZIP_COUNT_CHUNK_BYTES = 256 * 1024;
 const MAX_DEBUG_LOG_BYTES = 20 * 1024;
 const UNPINNED_FERN_GENERATOR_VERSION_KEY = "unpinned";
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -80,6 +89,16 @@ export interface FernSdkGenApiPublishConfig {
     url?: string;
     /** Name of the repository secret the generated release workflow reads the API key from. */
     apiKeyEnvironmentVariable?: string;
+    /** Names of the repository secrets the generated Maven release workflow reads its credentials from. */
+    usernameEnvironmentVariable?: string;
+    passwordEnvironmentVariable?: string;
+    signatureEnvironmentVariables?: {
+        keyIdEnvironmentVariable?: string;
+        passwordEnvironmentVariable?: string;
+        secretKeyEnvironmentVariable?: string;
+    };
+    /** Name of the repository secret the generated crates.io release workflow reads its token from. */
+    tokenEnvironmentVariable?: string;
     /** Authenticate the generated release workflow with an OIDC token instead of an API key secret. */
     trustedPublishing?: boolean;
 }
@@ -101,6 +120,8 @@ export interface FernSdkGenApiGithubOptions {
     replay?: FernSdkGenApiReplayConfig;
     verify?: boolean;
     skipIfNoDiff?: boolean;
+    /** Applied only to GitHub pull-request output. */
+    autoMerge?: boolean;
 }
 
 export type FernSdkGenApiRequestedOutput =
@@ -193,10 +214,25 @@ class FernSdkGenApiSubmissionError extends Error {
     }
 }
 
+interface FernSdkGenApiPayloadSize {
+    label: string;
+    uploadBytes: number;
+    /** Set for gzip runtime bundles only; other payloads upload their decoded bytes. */
+    decodedBytes: number | undefined;
+}
+
+interface FernSdkGenApiUploadSizes {
+    multipartBodyBytes: number;
+    sourceArchiveBytes: number;
+    payloads: FernSdkGenApiPayloadSize[];
+}
+
 export interface FernSdkGenApiRequest {
     protocolVersion: 2;
     apiName: string;
     cliVersion?: string;
+    /** Where this run happened; describes the build, so it is kept out of the idempotency key. */
+    provenance?: FernSdkGenApiProvenance;
     idempotencyKey: string;
     credentialSetId?: string;
     apiInputs: Array<{ id: string; specIndexes: "all" | number[] }>;
@@ -550,20 +586,22 @@ function mapGithubOutput({
     // credentials to approved GitHub installations/repositories and registry hosts/package namespaces.
     return {
         ...(publication?.package != null ? { package: publication.package } : {}),
-        requestedOutput: {
-            type: "github",
-            repository: `${owner}/${repo}`,
-            ...(host != null ? { host } : {}),
-            ...(branch != null ? { branch } : {}),
-            mode,
-            ...(reviewers != null ? { reviewers } : {}),
-            ...(license != null ? { license } : {}),
-            ...(publication != null ? { publish: publication.publish } : {}),
-            // generators.yml resolves an unset `github.workflows` to true, so only the opt-out is
-            // sent. Every request that keeps the default stays unchanged on the wire.
-            ...(workflows === false ? { workflows: false } : {}),
-            ...githubOptions
-        }
+        requestedOutput: applyGithubOptionsToRequestedOutput(
+            {
+                type: "github",
+                repository: `${owner}/${repo}`,
+                ...(host != null ? { host } : {}),
+                ...(branch != null ? { branch } : {}),
+                mode,
+                ...(reviewers != null ? { reviewers } : {}),
+                ...(license != null ? { license } : {}),
+                ...(publication != null ? { publish: publication.publish } : {}),
+                // generators.yml resolves an unset `github.workflows` to true, so only the opt-out is
+                // sent. Every request that keeps the default stays unchanged on the wire.
+                ...(workflows === false ? { workflows: false } : {})
+            },
+            githubOptions
+        )
     };
 }
 
@@ -571,9 +609,17 @@ function applyGithubOptionsToRequestedOutput(
     requestedOutput: FernSdkGenApiRequestedOutput,
     githubOptions: FernSdkGenApiGithubOptions | undefined
 ): FernSdkGenApiRequestedOutput {
-    return requestedOutput.type === "github" && githubOptions != null
-        ? { ...requestedOutput, ...githubOptions }
-        : requestedOutput;
+    if (requestedOutput.type !== "github" || githubOptions == null) {
+        return requestedOutput;
+    }
+    const { autoMerge, ...options } = githubOptions;
+    return {
+        ...requestedOutput,
+        ...options,
+        // GitHub auto-merge applies only to a pull request Fern opens, as on Fiddle, so other modes never
+        // send it. Requests without auto-merge stay unchanged on the wire.
+        ...(autoMerge === true && requestedOutput.mode === "pull-request" ? { autoMerge: true } : {})
+    };
 }
 
 function mapGithubReviewers(
@@ -998,6 +1044,9 @@ export function supportsAutoVersion(requestedOutput: FernSdkGenApiRequestedOutpu
     return requestedOutput?.type === "github";
 }
 
+export const WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON =
+    "whitelabel generation has not yet moved from Fiddle to the shared pipeline";
+
 /** The reason that isEligibleForFernSdkGenApi rejected a candidate. */
 export function describeFernSdkGenApiIneligibility({
     candidate,
@@ -1010,7 +1059,7 @@ export function describeFernSdkGenApiIneligibility({
 }): string {
     const { generatorInvocation, sdkVersion, specsTarGzBuffer, whitelabel } = candidate;
     if (whitelabel != null) {
-        return "whitelabel generation has not yet moved from Fiddle to the shared pipeline";
+        return WHITELABEL_SDK_GEN_API_UNSUPPORTED_REASON;
     }
     if (sdkVersion != null && isAutoVersion(sdkVersion) && !supportsAutoVersion(candidate.requestedOutput)) {
         if (!isSdkConfigTarget) {
@@ -1061,6 +1110,8 @@ export interface FernSdkGenApiBuildParameters {
     apiName: string;
     organization: string;
     cliVersion: string | undefined;
+    /** Where this run happened (see `detectSdkGenApiProvenance`); absent when nothing could be read. */
+    provenance?: FernSdkGenApiProvenance;
     generatorInvocation: generatorsYml.GeneratorInvocation;
     resolvedGeneratorVersion?: string;
     sdkGenApiRoute?: GenerationConfigRoute;
@@ -1081,6 +1132,12 @@ export interface FernSdkGenApiBuildParameters {
     sourceSpecIndexes?: number[];
     audiences?: string[];
     skipFernignore?: boolean;
+    /**
+     * MCP targets only: a zip of the target's customer-authored custom-tool + hook modules, laid out
+     * under `mcp/` (see `collectMcpCustomCode`). Uploaded as the `customCode` multipart part; sdk-gen-api
+     * stores it and supplies it as the build's `hooksLocation`.
+     */
+    mcpCustomCode?: Buffer;
 }
 
 export interface FernSdkGenApiBuildResponse {
@@ -1263,10 +1320,14 @@ export class FernSdkGenApiPreparationBatch {
         if (this.settledTargetIds.size !== this.expectedTargetIds.size) {
             return;
         }
+        void this.preflightAndReleaseWaiters();
+    }
+
+    private async preflightAndReleaseWaiters(): Promise<void> {
         if (!this.didRunPreflight && this.terminalError == null && this.preflightParticipants.length > 0) {
             this.didRunPreflight = true;
             try {
-                prepareFernSdkGenApiSubmission(this.preflightParticipants);
+                await prepareFernSdkGenApiSubmission(this.preflightParticipants);
             } catch (error) {
                 this.terminalError = error;
             }
@@ -1291,9 +1352,9 @@ export async function runFernSdkGenApiBuild(
     throw result?.reason ?? new Error("sdk-gen-api did not return the requested target");
 }
 
-/** Runs every synchronous submission check and constructs multipart bytes without remote I/O. */
-export function preflightFernSdkGenApiBuild(parameters: FernSdkGenApiBuildParameters): void {
-    prepareFernSdkGenApiSubmission([parameters]);
+/** Runs every local submission check and constructs multipart bytes without remote I/O. */
+export async function preflightFernSdkGenApiBuild(parameters: FernSdkGenApiBuildParameters): Promise<void> {
+    await prepareFernSdkGenApiSubmission([parameters]);
 }
 
 export function validateFernSdkGenApiTargetCount(targetCount: number): void {
@@ -1304,13 +1365,15 @@ export function validateFernSdkGenApiTargetCount(targetCount: number): void {
     }
 }
 
-function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParameters[]): {
+async function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParameters[]): Promise<{
     first: FernSdkGenApiBuildParameters;
     origin: string;
     request: FernSdkGenApiRequest;
-    form: FormData;
+    initialForm: FormData;
+    createForm: () => FormData;
     sensitiveValues: string[];
-} {
+    uploadSizes: FernSdkGenApiUploadSizes;
+}> {
     const first = participants[0];
     if (first == null) {
         throw new Error("Cannot submit an empty Fern sdk-gen-api build");
@@ -1337,11 +1400,12 @@ function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParamete
     }
 
     assertSameBatchInput(participants);
-    validateProtocolInputs(participants, first);
+    const payloadSizes = await validateProtocolInputs(participants, first);
     const request = createFernSdkGenApiBatchRequest({
         apiName: first.apiName,
         organization: first.organization,
         cliVersion: first.cliVersion,
+        provenance: first.provenance,
         specsTarGzBuffer: first.specsTarGzBuffer,
         targets: participants.map((participant) => ({
             generatorInvocation: participant.generatorInvocation,
@@ -1373,13 +1437,27 @@ function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParamete
             { code: CliError.Code.ConfigError }
         );
     }
+    // MCP targets may carry a zip of customer custom-tool/hook modules (see collectMcpCustomCode).
+    // The multipart `customCode` part is singular, so enforce at most one per build rather than
+    // silently dropping the rest — fail loudly if a batch has more than one MCP target with custom code.
+    const customCodeParticipants = participants.filter((participant) => participant.mcpCustomCode != null);
+    if (customCodeParticipants.length > 1) {
+        return first.context.failAndThrow(
+            "sdk-gen-api supports custom code for at most one MCP target per build, but this batch has " +
+                `${customCodeParticipants.length}. Generate the MCP targets with custom code in separate builds.`,
+            undefined,
+            { code: CliError.Code.ConfigError }
+        );
+    }
+    const mcpCustomCode = customCodeParticipants[0]?.mcpCustomCode;
     const aggregateUploadBytes =
         first.specsTarGzBuffer.length +
         participants.reduce((total, participant) => total + participant.payload.body.length, 0) +
-        (credentialsBody?.length ?? 0);
+        (credentialsBody?.length ?? 0) +
+        (mcpCustomCode?.length ?? 0);
     if (aggregateUploadBytes > MAX_TOTAL_UPLOAD_FILE_BYTES) {
         return first.context.failAndThrow(
-            `sdk-gen-api source archive, target payloads, and publish credentials total ${formatMiB(aggregateUploadBytes)}, exceeding the 50 MiB in-memory upload limit`,
+            `sdk-gen-api source archive, target payloads, and publish credentials total ${formatMiB(aggregateUploadBytes)}, exceeding the ${formatLimitMiB(MAX_TOTAL_UPLOAD_FILE_BYTES)} in-memory upload limit`,
             undefined,
             { code: CliError.Code.ConfigError }
         );
@@ -1394,34 +1472,44 @@ function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParamete
         );
     }
 
-    const form = new FormData();
-    form.append("request", serializedRequest);
-    form.append("sources", first.specsTarGzBuffer, {
-        filename: "specs.tar.gz",
-        contentType: "application/gzip"
-    });
-    participants.forEach((participant, index) => {
-        const target = request.targets[index];
-        if (target == null) {
-            throw new Error(`Cannot pair sdk-gen-api payload at index ${index} with a target`);
+    const createForm = (): FormData => {
+        const form = new FormData();
+        form.append("request", serializedRequest);
+        form.append("sources", first.specsTarGzBuffer, {
+            filename: "specs.tar.gz",
+            contentType: "application/gzip"
+        });
+        participants.forEach((participant, index) => {
+            const target = request.targets[index];
+            if (target == null) {
+                throw new Error(`Cannot pair sdk-gen-api payload at index ${index} with a target`);
+            }
+            const isRuntimeBundle = participant.payload.payloadKind === "fern-runtime-bundle";
+            // sdk-gen-api correlates payloads by this filename; ordering is only deterministic batching.
+            form.append("payloads", participant.payload.body, {
+                filename: `${target.targetId}.json${isRuntimeBundle ? ".gz" : ""}`,
+                contentType: isRuntimeBundle ? "application/gzip" : "application/json"
+            });
+        });
+        if (credentialsBody != null) {
+            form.append("credentials", credentialsBody, {
+                filename: "publish-credentials.v1.json",
+                contentType: "application/json"
+            });
         }
-        const isRuntimeBundle = participant.payload.payloadKind === "fern-runtime-bundle";
-        // sdk-gen-api correlates payloads by this filename; ordering is only deterministic batching.
-        form.append("payloads", participant.payload.body, {
-            filename: `${target.targetId}.json${isRuntimeBundle ? ".gz" : ""}`,
-            contentType: isRuntimeBundle ? "application/gzip" : "application/json"
-        });
-    });
-    if (credentialsBody != null) {
-        form.append("credentials", credentialsBody, {
-            filename: "publish-credentials.v1.json",
-            contentType: "application/json"
-        });
-    }
-    const multipartBodyLength = form.getLengthSync();
+        if (mcpCustomCode != null) {
+            form.append("customCode", mcpCustomCode, {
+                filename: "custom-code.zip",
+                contentType: "application/zip"
+            });
+        }
+        return form;
+    };
+    const initialForm = createForm();
+    const multipartBodyLength = initialForm.getLengthSync();
     if (multipartBodyLength > MAX_MULTIPART_BODY_BYTES) {
         return first.context.failAndThrow(
-            `sdk-gen-api multipart request is ${formatMiB(multipartBodyLength)}, exceeding the 60 MiB limit; reduce source or target payload size`,
+            `sdk-gen-api multipart request is ${formatMiB(multipartBodyLength)}, exceeding the ${formatLimitMiB(MAX_MULTIPART_BODY_BYTES)} limit; reduce source or target payload size`,
             undefined,
             { code: CliError.Code.ConfigError }
         );
@@ -1430,35 +1518,112 @@ function prepareFernSdkGenApiSubmission(participants: FernSdkGenApiBuildParamete
         first,
         origin,
         request,
-        form,
-        sensitiveValues: normalizeSensitiveValues([first.token.value, ...getCredentialSecretValues(credentials)])
+        initialForm,
+        createForm,
+        sensitiveValues: normalizeSensitiveValues([first.token.value, ...getCredentialSecretValues(credentials)]),
+        uploadSizes: {
+            multipartBodyBytes: multipartBodyLength,
+            sourceArchiveBytes: first.specsTarGzBuffer.length,
+            payloads: payloadSizes
+        }
     };
+}
+
+/**
+ * Posts the build, retrying a 429 (rate limit, organization lock or concurrency cap) after the server's
+ * Retry-After. A refused create writes nothing, so a retry cannot duplicate the build. A wait longer than
+ * the remaining budget (e.g. a paused organization) is not retried and fails with the server's message.
+ */
+async function postFernSdkGenApiBuild({
+    first,
+    origin,
+    initialForm,
+    createForm
+}: {
+    first: FernSdkGenApiBuildParameters;
+    origin: string;
+    initialForm: FormData;
+    createForm: () => FormData;
+}): Promise<string> {
+    let waitedMs = 0;
+    for (let attempt = 1; ; attempt++) {
+        // A FormData stream can only be sent once, so each retry needs a fresh body.
+        const form = attempt === 1 ? initialForm : createForm();
+        try {
+            const response = await axios.post<{ buildId: string }>(`${origin}/v1/fern/build`, form, {
+                headers: {
+                    ...form.getHeaders(),
+                    // TODO: Replace the reusable Fern bearer token with a short-lived, audience-restricted
+                    // sdk-generation token once cross-service token exchange is available.
+                    Authorization: `Bearer ${first.token.value}`,
+                    "X-Fern-Organization-Id": first.organization
+                },
+                maxBodyLength: MAX_MULTIPART_BODY_BYTES,
+                timeout: REQUEST_TIMEOUT_MS
+            });
+            return response.data.buildId;
+        } catch (error) {
+            const delayMs = getRateLimitRetryDelayMs(error, attempt);
+            if (
+                delayMs == null ||
+                attempt >= RATE_LIMIT_MAX_ATTEMPTS ||
+                waitedMs + delayMs > RATE_LIMIT_MAX_TOTAL_WAIT_MS
+            ) {
+                throw error;
+            }
+            first.context.logger.warn(
+                `sdk-gen-api is rate limiting build submissions (429). Retrying in ${Math.ceil(delayMs / 1_000)}s (attempt ${attempt + 1}/${RATE_LIMIT_MAX_ATTEMPTS})...`
+            );
+            await delay(delayMs);
+            waitedMs += delayMs;
+        }
+    }
+}
+
+/** The wait before retrying a 429: Retry-After (seconds or HTTP date) plus jitter, else exponential backoff. */
+function getRateLimitRetryDelayMs(error: unknown, attempt: number): number | undefined {
+    if (!(error instanceof AxiosError) || error.response?.status !== 429) {
+        return undefined;
+    }
+    const jitterMs = Math.floor(Math.random() * RATE_LIMIT_JITTER_MS);
+    const retryAfterMs = parseRetryAfterMs(error.response.headers?.["retry-after"]);
+    if (retryAfterMs != null) {
+        return retryAfterMs + jitterMs;
+    }
+    return Math.min(RATE_LIMIT_BASE_DELAY_MS * 2 ** (attempt - 1), RATE_LIMIT_MAX_BACKOFF_MS) + jitterMs;
+}
+
+function parseRetryAfterMs(header: unknown): number | undefined {
+    if (typeof header !== "string") {
+        return undefined;
+    }
+    const value = header.trim();
+    if (/^\d+$/.test(value)) {
+        return Number(value) * 1_000;
+    }
+    const date = Date.parse(value);
+    return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
 async function executeFernSdkGenApiBuild(
     participants: FernSdkGenApiBuildParameters[]
 ): Promise<PromiseSettledResult<FernSdkGenApiBuildResponse>[]> {
-    const { first, origin, request, form, sensitiveValues } = prepareFernSdkGenApiSubmission(participants);
+    const { first, origin, request, initialForm, createForm, sensitiveValues, uploadSizes } =
+        await prepareFernSdkGenApiSubmission(participants);
 
     logFernSdkGenApiSubmissionDebug({ first, origin, request, participants, sensitiveValues });
 
     let buildId: string;
     try {
-        const response = await axios.post<{ buildId: string }>(`${origin}/v1/fern/build`, form, {
-            headers: {
-                ...form.getHeaders(),
-                // TODO: Replace the reusable Fern bearer token with a short-lived, audience-restricted
-                // sdk-generation token once cross-service token exchange is available.
-                Authorization: `Bearer ${first.token.value}`,
-                "X-Fern-Organization-Id": first.organization
-            },
-            maxBodyLength: MAX_MULTIPART_BODY_BYTES,
-            timeout: REQUEST_TIMEOUT_MS
-        });
-        buildId = response.data.buildId;
+        buildId = await postFernSdkGenApiBuild({ first, origin, initialForm, createForm });
     } catch (error) {
         logFernSdkGenApiSubmissionFailureDebug(first.context, error, sensitiveValues);
         const sanitizedError = sanitizeFernSdkGenApiSubmissionError(error, sensitiveValues);
+        if (sanitizedError.status === 413) {
+            return first.context.failAndThrow(describeRequestTooLarge(uploadSizes), sanitizedError, {
+                code: CliError.Code.ConfigError
+            });
+        }
         return first.context.failAndThrow(
             `Failed to submit sdk-gen-api build: ${sanitizedError.message}${describeSpentGuestBuild(sanitizedError, first.token)}`,
             sanitizedError,
@@ -1481,7 +1646,7 @@ async function executeFernSdkGenApiBuild(
                     Authorization: `Bearer ${first.token.value}`,
                     "X-Fern-Organization-Id": first.organization
                 },
-                timeout: REQUEST_TIMEOUT_MS
+                timeout: POLL_REQUEST_TIMEOUT_MS
             });
             status = sanitizeFernBuildStatus(response.data, sensitiveValues);
         } catch (error) {
@@ -1729,6 +1894,23 @@ function describeSpentGuestBuild(error: FernSdkGenApiSubmissionError, token: Fer
         return "";
     }
     return " This run is identical to an earlier guest build that has already ended. Change the input (for example --version), or start a fresh guest session with --new-session.";
+}
+
+/**
+ * sdk-gen-api (or a proxy in front of it) answers 413 when the upload exceeds its size limits. Those limits roll
+ * out separately from this CLI's local checks, so a request that passed them can still be too large for the server.
+ */
+function describeRequestTooLarge(uploadSizes: FernSdkGenApiUploadSizes): string {
+    const sizes = [
+        `multipart request ${formatMiB(uploadSizes.multipartBodyBytes)}`,
+        `source archive ${formatMiB(uploadSizes.sourceArchiveBytes)}`,
+        ...uploadSizes.payloads.map((payload) =>
+            payload.decodedBytes == null
+                ? `${payload.label} ${formatMiB(payload.uploadBytes)}`
+                : `${payload.label} ${formatMiB(payload.uploadBytes)} compressed (${formatMiB(payload.decodedBytes)} decoded)`
+        )
+    ];
+    return `Failed to submit sdk-gen-api build: the request exceeded the sdk-gen-api server's size limit (HTTP 413). Sizes computed by the CLI: ${sizes.join("; ")}. Upgrade the Fern CLI (\`fern upgrade\`), or retry later: the server may not have rolled out larger limits yet.`;
 }
 
 function sanitizeFernSdkGenApiSubmissionError(error: unknown, sensitiveValues: string[]): FernSdkGenApiSubmissionError {
@@ -2010,10 +2192,10 @@ function compareFernSdkGenApiParticipants(
     return (left.sdkVersion ?? "").localeCompare(right.sdkVersion ?? "");
 }
 
-function validateProtocolInputs(
+async function validateProtocolInputs(
     participants: FernSdkGenApiBuildParameters[],
     first: FernSdkGenApiBuildParameters
-): void {
+): Promise<FernSdkGenApiPayloadSize[]> {
     if (participants.length > MAX_PAYLOADS) {
         first.context.failAndThrow(
             `sdk-gen-api supports at most ${MAX_PAYLOADS} target payloads per build; received ${participants.length}`,
@@ -2053,7 +2235,7 @@ function validateProtocolInputs(
     );
     if (totalUploadFileBytes > MAX_TOTAL_UPLOAD_FILE_BYTES) {
         first.context.failAndThrow(
-            `sdk-gen-api source archive and target payloads total ${formatMiB(totalUploadFileBytes)}, exceeding the 50 MiB in-memory upload limit; reduce the source archive size, target payload size, or number of targets`,
+            `sdk-gen-api source archive and target payloads total ${formatMiB(totalUploadFileBytes)}, exceeding the ${formatLimitMiB(MAX_TOTAL_UPLOAD_FILE_BYTES)} in-memory upload limit; reduce the source archive size, target payload size, or number of targets`,
             undefined,
             { code: CliError.Code.ConfigError }
         );
@@ -2065,36 +2247,42 @@ function validateProtocolInputs(
     );
     if (totalRuntimeBundleBytes > MAX_TOTAL_RUNTIME_BUNDLE_COMPRESSED_BYTES) {
         first.context.failAndThrow(
-            `sdk-gen-api runtime bundles total ${formatMiB(totalRuntimeBundleBytes)}, exceeding the 25 MiB compressed limit; reduce the number or size of targets`,
+            `sdk-gen-api runtime bundles total ${formatMiB(totalRuntimeBundleBytes)}, exceeding the ${formatLimitMiB(MAX_TOTAL_RUNTIME_BUNDLE_COMPRESSED_BYTES)} compressed limit; reduce the number or size of targets`,
             undefined,
             { code: CliError.Code.ConfigError }
         );
     }
-    getBoundedGzipSize({
+    await getBoundedGzipSize({
         buffer: first.specsTarGzBuffer,
         maxBytes: MAX_SOURCE_DECOMPRESSED_BYTES,
         label: "source archive",
         context: first.context
     });
+    const payloadSizes: FernSdkGenApiPayloadSize[] = [];
     let totalPayloadBytes = 0;
     for (const [index, participant] of participants.entries()) {
-        totalPayloadBytes +=
+        const label = payloadLabel(participant, index);
+        const decodedBytes =
             participant.payload.payloadKind === "fern-runtime-bundle"
-                ? getBoundedGzipSize({
+                ? await getBoundedGzipSize({
                       buffer: participant.payload.body,
                       maxBytes: MAX_RUNTIME_BUNDLE_DECOMPRESSED_BYTES,
-                      label: payloadLabel(participant, index),
+                      remainingBudgetBytes: MAX_TOTAL_PAYLOAD_BYTES - totalPayloadBytes,
+                      label,
                       context: first.context
                   })
-                : participant.payload.body.length;
+                : undefined;
+        totalPayloadBytes += decodedBytes ?? participant.payload.body.length;
         if (totalPayloadBytes > MAX_TOTAL_PAYLOAD_BYTES) {
             first.context.failAndThrow(
-                `sdk-gen-api target payloads total ${formatMiB(totalPayloadBytes)}, exceeding the 100 MiB decoded limit; reduce the number or size of targets`,
+                `sdk-gen-api target payloads total ${formatMiB(totalPayloadBytes)}, exceeding the ${formatLimitMiB(MAX_TOTAL_PAYLOAD_BYTES)} decoded limit; reduce the number or size of targets`,
                 undefined,
                 { code: CliError.Code.ConfigError }
             );
         }
+        payloadSizes.push({ label, uploadBytes: participant.payload.body.length, decodedBytes });
     }
+    return payloadSizes;
 }
 
 function payloadLabel(participant: FernSdkGenApiBuildParameters | undefined, index: number): string {
@@ -2102,48 +2290,97 @@ function payloadLabel(participant: FernSdkGenApiBuildParameters | undefined, ind
     return `${kind} ${participant?.targetIdSeed ?? index.toString()}`;
 }
 
-function getBoundedGzipSize({
+/**
+ * Counts the decoded bytes of a gzip buffer without holding them. Counting stops one byte past `maxBytes`, so a
+ * buffer exactly one byte over is reported with its size. It also stops once the count passes
+ * `remainingBudgetBytes` and returns that partial count, which the caller then reports as over its total budget.
+ */
+async function getBoundedGzipSize({
     buffer,
     maxBytes,
+    remainingBudgetBytes = Number.POSITIVE_INFINITY,
     label,
     context
 }: {
     buffer: Buffer;
     maxBytes: number;
+    remainingBudgetBytes?: number;
     label: string;
     context: InteractiveTaskContext;
-}): number {
-    let decompressed: Buffer;
-    try {
-        decompressed = gunzipSync(buffer, { maxOutputLength: maxBytes + 1 });
-    } catch (error) {
-        if (isMaxOutputLengthError(error)) {
+}): Promise<number> {
+    const count = await countGunzipBytes(buffer, Math.min(maxBytes + 1, remainingBudgetBytes));
+    switch (count.type) {
+        case "malformed":
             return context.failAndThrow(
-                `sdk-gen-api ${label} exceeds the ${formatMiB(maxBytes)} decompressed limit`,
-                undefined,
+                `sdk-gen-api ${label} is malformed gzip; regenerate it and retry`,
+                count.error,
                 { code: CliError.Code.ConfigError }
             );
-        }
-        return context.failAndThrow(`sdk-gen-api ${label} is malformed gzip; regenerate it and retry`, error, {
-            code: CliError.Code.ConfigError
-        });
+        case "stopped":
+            if (count.bytes > maxBytes + 1) {
+                return context.failAndThrow(
+                    `sdk-gen-api ${label} exceeds the ${formatMiB(maxBytes)} decompressed limit`,
+                    undefined,
+                    { code: CliError.Code.ConfigError }
+                );
+            }
+            return count.bytes;
+        case "complete":
+            if (count.bytes > maxBytes) {
+                return context.failAndThrow(
+                    `sdk-gen-api ${label} is ${formatMiB(count.bytes)} decompressed, exceeding the ${formatMiB(maxBytes)} decompressed limit`,
+                    undefined,
+                    { code: CliError.Code.ConfigError }
+                );
+            }
+            return count.bytes;
+        default:
+            assertNever(count);
     }
-    if (decompressed.length > maxBytes) {
-        return context.failAndThrow(
-            `sdk-gen-api ${label} is ${formatMiB(decompressed.length)} decompressed, exceeding the ${formatMiB(maxBytes)} decompressed limit`,
-            undefined,
-            { code: CliError.Code.ConfigError }
-        );
-    }
-    return decompressed.length;
 }
 
-function isMaxOutputLengthError(error: unknown): boolean {
-    return error instanceof Error && "code" in error && error.code === "ERR_BUFFER_TOO_LARGE";
+type GunzipByteCount =
+    | { type: "complete"; bytes: number }
+    | { type: "stopped"; bytes: number }
+    | { type: "malformed"; error: Error };
+
+function countGunzipBytes(buffer: Buffer, stopAfterBytes: number): Promise<GunzipByteCount> {
+    return new Promise((resolve) => {
+        const gunzip = createGunzip({ chunkSize: GUNZIP_COUNT_CHUNK_BYTES });
+        let bytes = 0;
+        let settled = false;
+        const settle = (count: GunzipByteCount): void => {
+            if (!settled) {
+                settled = true;
+                resolve(count);
+            }
+        };
+        gunzip.on("data", (chunk: Buffer) => {
+            if (settled) {
+                return;
+            }
+            bytes += chunk.length;
+            if (bytes > stopAfterBytes) {
+                settle({ type: "stopped", bytes });
+                gunzip.destroy();
+            }
+        });
+        gunzip.on("end", () => settle({ type: "complete", bytes }));
+        gunzip.on("error", (error) => settle({ type: "malformed", error }));
+        // A stream that closes before `end` or `error` did not decode its whole input, so fail closed.
+        gunzip.on("close", () =>
+            settle({ type: "malformed", error: new Error("gzip stream closed before decoding finished") })
+        );
+        gunzip.end(buffer);
+    });
 }
 
 function formatMiB(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+}
+
+function formatLimitMiB(bytes: number): string {
+    return `${bytes / (1024 * 1024)} MiB`;
 }
 
 function formatKiB(bytes: number): string {
@@ -2508,12 +2745,14 @@ export function createFernSdkGenApiBatchRequest({
     apiName,
     organization,
     cliVersion,
+    provenance,
     specsTarGzBuffer,
     targets
 }: {
     apiName: string;
     organization: string;
     cliVersion: string | undefined;
+    provenance?: FernSdkGenApiProvenance;
     specsTarGzBuffer: Buffer;
     targets: Array<{
         generatorInvocation: generatorsYml.GeneratorInvocation;
@@ -2676,6 +2915,7 @@ export function createFernSdkGenApiBatchRequest({
         protocolVersion: 2,
         apiName,
         ...(cliVersion ? { cliVersion } : {}),
+        ...(provenance != null ? { provenance } : {}),
         idempotencyKey,
         ...(credentialSetId != null ? { credentialSetId } : {}),
         apiInputs,

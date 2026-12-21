@@ -5,6 +5,7 @@ import * as core from "../../../../core/index.js";
 import type * as serializers from "../../../index.js";
 import { AudienceReference } from "../../audience/types/AudienceReference.js";
 import { Declaration } from "../../commons/types/Declaration.js";
+import { Deprecation } from "../../commons/types/Deprecation.js";
 import { EndpointId } from "../../commons/types/EndpointId.js";
 import { EnvironmentBaseUrlId } from "../../environment/types/EnvironmentBaseUrlId.js";
 import { V2HttpEndpointExamples } from "../../examples/types/V2HttpEndpointExamples.js";
@@ -36,6 +37,7 @@ export const HttpEndpoint: core.serialization.ObjectSchema<serializers.HttpEndpo
             name: EndpointName,
             displayName: core.serialization.string().optional(),
             subtitle: core.serialization.string().optional(),
+            deprecation: Deprecation.optional(),
             method: HttpMethod,
             headers: core.serialization.list(HttpHeader),
             responseHeaders: core.serialization.list(HttpHeader).optional(),
@@ -75,6 +77,7 @@ export declare namespace HttpEndpoint {
         name: EndpointName.Raw;
         displayName?: string | null;
         subtitle?: string | null;
+        deprecation?: Deprecation.Raw | null;
         method: HttpMethod.Raw;
         headers: HttpHeader.Raw[];
         responseHeaders?: HttpHeader.Raw[] | null;

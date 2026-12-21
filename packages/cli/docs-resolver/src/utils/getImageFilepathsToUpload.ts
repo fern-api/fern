@@ -169,6 +169,10 @@ export async function collectFilesFromDocsConfig({
         filepaths.add(parsedDocsConfig.robotsTxtFile);
     }
 
+    if (parsedDocsConfig.securityTxtFile != null) {
+        filepaths.add(parsedDocsConfig.securityTxtFile);
+    }
+
     /* custom page action icons */
     if (parsedDocsConfig.pageActions?.options?.custom != null) {
         await Promise.all(

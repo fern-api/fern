@@ -14,11 +14,17 @@ import { noop, startCase } from "lodash-es";
 import { convertTypeReference } from "./convertTypeShape.js";
 import { getInnerName, getOriginalName, getOriginalNameOptional, getWireValue } from "./nameUtils.js";
 
+export interface ConvertPackageOptions {
+    /** Include each endpoint's required scopes in its `multiAuth` requirements. */
+    showScopes?: boolean;
+}
+
 export function convertPackage(
     irPackage: Ir.ir.Package,
     ir: Ir.ir.IntermediateRepresentation,
     graphqlOperations?: Record<FdrCjsSdk.GraphQlOperationId, FdrCjsSdk.api.v1.register.GraphQlOperation>,
-    graphqlTypes?: Record<FdrCjsSdk.TypeId, FdrCjsSdk.api.v1.register.TypeDefinition>
+    graphqlTypes?: Record<FdrCjsSdk.TypeId, FdrCjsSdk.api.v1.register.TypeDefinition>,
+    options: ConvertPackageOptions = {}
 ): FdrCjsSdk.api.v1.register.ApiDefinitionPackage {
     const service = irPackage.service != null ? ir.services[irPackage.service] : undefined;
     const webhooks = irPackage.webhooks != null ? ir.webhookGroups[irPackage.webhooks] : undefined;
@@ -28,7 +34,7 @@ export function convertPackage(
             : undefined;
 
     // Convert REST endpoints
-    const restEndpoints = service != null ? convertService(service, ir) : [];
+    const restEndpoints = service != null ? convertService(service, ir, options) : [];
 
     return {
         endpoints: restEndpoints,
@@ -73,6 +79,7 @@ function convertWebhookGroup(webhookGroup: Ir.webhooks.WebhookGroup): FdrCjsSdk.
         return {
             description: webhook.docs ?? undefined,
             availability: convertIrAvailability(webhook.availability),
+            ...convertIrDeprecation(webhook.deprecation),
             id: FdrCjsSdk.WebhookId(getOriginalName(webhook.name)),
             path: [],
             method: webhook.method,
@@ -94,7 +101,8 @@ function convertWebhookGroup(webhookGroup: Ir.webhooks.WebhookGroup): FdrCjsSdk.
 
 function convertService(
     irService: Ir.http.HttpService,
-    ir: Ir.ir.IntermediateRepresentation
+    ir: Ir.ir.IntermediateRepresentation,
+    options: ConvertPackageOptions
 ): FdrCjsSdk.api.v1.register.EndpointDefinition[] {
     const endpoints: FdrCjsSdk.api.v1.register.EndpointDefinition[] = [];
     for (const irEndpoint of irService.endpoints) {
@@ -194,9 +202,10 @@ function convertService(
         const endpoint: FdrCjsSdk.api.v1.register.EndpointDefinition = {
             slug: undefined,
             availability: convertIrAvailability(irEndpoint.availability ?? irService.availability),
+            ...convertIrDeprecation(irEndpoint.deprecation),
             auth: irEndpoint.auth,
             authV2: convertEndpointSecurity(irEndpoint.security),
-            multiAuth: convertMultiAuth(irEndpoint.security, ir.auth),
+            multiAuth: convertMultiAuth(irEndpoint.security, ir.auth, options.showScopes ?? false),
             description: irEndpoint.docs ?? undefined,
             method: convertHttpMethod(irEndpoint.method),
             defaultEnvironment:
@@ -347,6 +356,14 @@ function convertWebSocketChannel(
     channel: Ir.websocket.WebSocketChannel,
     ir: Ir.ir.IntermediateRepresentation
 ): FdrCjsSdk.api.v1.register.WebSocketChannel {
+    const environments =
+        ir.environments != null ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel }) : [];
+    const channelEnvironment =
+        channel.baseUrl != null ? environments.find((env) => env.id === channel.baseUrl) : undefined;
+    const isKafka =
+        channelEnvironment != null
+            ? isKafkaBrokerUrl(channelEnvironment.baseUrl)
+            : environments.length > 0 && environments.every((env) => isKafkaBrokerUrl(env.baseUrl));
     let examples: FdrCjsSdk.api.v1.register.ExampleWebSocketSession[] = [];
     if (
         channel.v2Examples != null &&
@@ -377,7 +394,7 @@ function convertWebSocketChannel(
             (example): FdrCjsSdk.api.v1.register.ExampleWebSocketSession => ({
                 name: getOriginalNameOptional(example.name),
                 description: example.docs,
-                path: example.url,
+                path: isKafka ? example.url.replace(/^\/+/, "") : example.url,
                 pathParameters: example.pathParameters.reduce<
                     FdrCjsSdk.api.v1.register.ExampleWebSocketSession["pathParameters"]
                 >((pathParameters, irPathParameterExample) => {
@@ -416,10 +433,7 @@ function convertWebSocketChannel(
             ir.environments?.defaultEnvironment != null
                 ? FdrCjsSdk.EnvironmentId(ir.environments.defaultEnvironment)
                 : undefined,
-        environments:
-            ir.environments != null
-                ? convertIrWebSocketEnvironments({ environmentsConfig: ir.environments, channel })
-                : [],
+        environments,
         id: FdrCjsSdk.WebSocketId(getOriginalName(channel.name)),
         name: channel.displayName ?? startCase(getOriginalName(channel.name)),
         path: {
@@ -462,8 +476,9 @@ function convertWebSocketChannel(
             })
         ),
         examples,
-        includeInApiExplorer: channel.apiPlayground
-    };
+        includeInApiExplorer: channel.apiPlayground,
+        ...(isKafka ? { protocol: "kafka" as const } : {})
+    } as FdrCjsSdk.api.v1.register.WebSocketChannel;
 }
 
 function convertEndpointSecurity(
@@ -484,7 +499,8 @@ function convertEndpointSecurity(
 
 function convertMultiAuth(
     security: Ir.http.HttpEndpointSecurityItem[] | undefined,
-    apiAuth?: Ir.auth.ApiAuth
+    apiAuth: Ir.auth.ApiAuth | undefined,
+    showScopes: boolean
 ): FdrCjsSdk.MultipleAuthType[] | undefined {
     if (security == null) {
         if (apiAuth != null && apiAuth.requirement === "ANY" && apiAuth.schemes.length > 0) {
@@ -499,9 +515,51 @@ function convertMultiAuth(
         return [];
     }
 
-    return security.map((securityItem) => ({
-        schemes: Object.keys(securityItem).map((key) => FdrCjsSdk.AuthSchemeId(key))
-    }));
+    return security.map((securityItem) => {
+        const schemes = Object.keys(securityItem).map((key) => FdrCjsSdk.AuthSchemeId(key));
+        if (!showScopes) {
+            return { schemes };
+        }
+        const scopes = Object.fromEntries(
+            Object.entries(securityItem)
+                .filter(([, itemScopes]) => itemScopes.length > 0)
+                .map(([key, itemScopes]) => [FdrCjsSdk.AuthSchemeId(key), [...new Set(itemScopes)]])
+        );
+        return Object.keys(scopes).length > 0 ? { schemes, scopes } : { schemes };
+    });
+}
+
+interface FdrDeprecation {
+    announced?: string;
+    sunset?: string;
+    successor?: { method?: FdrCjsSdk.HttpMethod; path?: string; url?: string };
+}
+
+// Spread into the register payload: older FDR schemas don't declare `deprecation` and ignore it.
+export function convertIrDeprecation(deprecation: Ir.Deprecation | undefined): { deprecation?: FdrDeprecation } {
+    if (deprecation == null) {
+        return {};
+    }
+    const successor = deprecation.successor;
+    const method = successor?.method?.toUpperCase();
+    return {
+        deprecation: {
+            announced: deprecation.announced,
+            sunset: deprecation.sunset,
+            successor:
+                successor != null
+                    ? {
+                          method: isFdrHttpMethod(method) ? method : undefined,
+                          path: successor.path,
+                          url: successor.url
+                      }
+                    : undefined
+        }
+    };
+}
+
+function isFdrHttpMethod(method: string | undefined): method is FdrCjsSdk.HttpMethod {
+    return method != null && (Object.values(FdrCjsSdk.HttpMethod) as string[]).includes(method);
 }
 
 export function convertIrAvailability(availability: Ir.Availability | undefined): FdrCjsSdk.Availability | undefined {
@@ -596,6 +654,11 @@ function convertIrEnvironments({
     }
 }
 
+function isKafkaBrokerUrl(url: string): boolean {
+    const lower = url.toLowerCase();
+    return lower.startsWith("kafka://") || lower.startsWith("kafka-secure://");
+}
+
 function convertIrWebSocketEnvironments({
     environmentsConfig,
     channel
@@ -610,7 +673,9 @@ function convertIrWebSocketEnvironments({
             return environmentsConfigValue.environments.map((singleBaseUrlEnvironment) => {
                 return {
                     id: FdrCjsSdk.EnvironmentId(singleBaseUrlEnvironment.id),
-                    baseUrl: replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
+                    baseUrl: isKafkaBrokerUrl(singleBaseUrlEnvironment.url)
+                        ? singleBaseUrlEnvironment.url
+                        : replaceProtocol(singleBaseUrlEnvironment.url, "wss"),
                     audiences: singleBaseUrlEnvironment.audiences
                 };
             });
@@ -770,16 +835,26 @@ function convertRequestBody(irRequest: Ir.http.HttpRequestBody): FdrCjsSdk.api.v
                                     }
                                     return { type: "file", value: fileValue };
                                 },
-                                bodyProperty: (bodyProperty) => ({
-                                    type: "bodyProperty",
-                                    key: FdrCjsSdk.PropertyKey(getWireValue(bodyProperty.name)),
-                                    valueType: convertTypeReference(bodyProperty.valueType, bodyProperty.defaultValue),
-                                    contentType: bodyProperty.contentType,
-                                    description: bodyProperty.docs ?? undefined,
-                                    availability: convertIrAvailability(bodyProperty.availability),
-                                    exploded: bodyProperty.style === "exploded",
-                                    propertyAccess: undefined
-                                }),
+                                bodyProperty: (bodyProperty) => {
+                                    const wireValue = getWireValue(bodyProperty.name);
+                                    const originalName = getOriginalName(bodyProperty.name);
+                                    const isBracketedExplodedArray =
+                                        bodyProperty.style === "exploded" && wireValue === `${originalName}[]`;
+                                    return {
+                                        type: "bodyProperty",
+                                        key: FdrCjsSdk.PropertyKey(wireValue),
+                                        ...(isBracketedExplodedArray ? { displayName: originalName } : {}),
+                                        valueType: convertTypeReference(
+                                            bodyProperty.valueType,
+                                            bodyProperty.defaultValue
+                                        ),
+                                        contentType: bodyProperty.contentType,
+                                        description: bodyProperty.docs ?? undefined,
+                                        availability: convertIrAvailability(bodyProperty.availability),
+                                        exploded: bodyProperty.style === "exploded",
+                                        propertyAccess: undefined
+                                    };
+                                },
                                 _other: () => undefined
                             });
                         })
@@ -1225,16 +1300,24 @@ function convertV2HttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },
@@ -1432,16 +1515,24 @@ function convertHttpEndpointExample({
                                 }
                             },
                             bodyProperty: (bodyProperty) => {
+                                const wireValue = getWireValue(bodyProperty.name);
+                                const originalName = getOriginalName(bodyProperty.name);
+                                const example = Object.hasOwn(fullExample, wireValue)
+                                    ? fullExample[wireValue]
+                                    : bodyProperty.style === "exploded" &&
+                                        wireValue === `${originalName}[]` &&
+                                        Object.hasOwn(fullExample, originalName)
+                                      ? fullExample[originalName]
+                                      : undefined;
                                 if (bodyProperty.style === "exploded") {
-                                    const example = fullExample[getWireValue(bodyProperty.name)];
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "exploded",
                                         value: Array.isArray(example) ? example : [example]
                                     };
                                 } else {
-                                    value[getWireValue(bodyProperty.name)] = {
+                                    value[wireValue] = {
                                         type: "json",
-                                        value: fullExample[getWireValue(bodyProperty.name)]
+                                        value: example
                                     };
                                 }
                             },

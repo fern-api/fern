@@ -57,6 +57,7 @@ function getChildAvailability(
         case "page":
             return child.availability;
         case "link":
+        case "apiError":
             return undefined;
         default:
             return assertNever(child);

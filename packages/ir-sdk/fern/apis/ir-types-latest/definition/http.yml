@@ -46,6 +46,7 @@ types:
       name: EndpointName
       displayName: optional<string>
       subtitle: optional<string>
+      deprecation: optional<commons.Deprecation>
       method: HttpMethod
       headers: list<HttpHeader>
       responseHeaders:
@@ -532,6 +533,12 @@ types:
         docs: |
           The step size used to increment the page offset between every new page.
         type: optional<RequestProperty>
+      total:
+        docs: The response property containing the total number of results.
+        type: optional<ResponseProperty>
+      start:
+        docs: The response property containing the zero-based index of the first result on the page.
+        type: optional<ResponseProperty>
 
   CustomPagination:
     docs: |

@@ -65,6 +65,7 @@ describe("generateAPIWorkspaces coexistence", () => {
             environment: { packageVersion: "0.0.0" },
             failAndThrow: vi.fn(taskContext.failAndThrow.bind(taskContext)),
             instrumentPostHogEvent: vi.fn(),
+            setGenerationTelemetry: vi.fn(),
             logger: taskContext.logger,
             runTask: vi.fn(async (task) => task(taskContext)),
             runTaskForWorkspace: vi.fn(async (_workspace, task) => task(taskContext))

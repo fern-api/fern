@@ -25,6 +25,8 @@ export interface OffsetPaginationPropertyComponents {
     results: string[];
     step: string[] | undefined;
     hasNextPage: string[] | undefined;
+    total: string[] | undefined;
+    start: string[] | undefined;
 }
 
 export interface CustomPaginationPropertyComponents {
@@ -68,7 +70,11 @@ export function getPaginationPropertyComponents(
             hasNextPage:
                 endpointPagination["has-next-page"] != null
                     ? getResponsePropertyComponents(endpointPagination["has-next-page"])
-                    : undefined
+                    : undefined,
+            total:
+                endpointPagination.total != null ? getResponsePropertyComponents(endpointPagination.total) : undefined,
+            start:
+                endpointPagination.start != null ? getResponsePropertyComponents(endpointPagination.start) : undefined
         };
     } else if (isRawCursorPaginationSchema(endpointPagination)) {
         return {

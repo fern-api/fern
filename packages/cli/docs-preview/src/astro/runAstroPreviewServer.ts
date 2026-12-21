@@ -8,6 +8,7 @@ import chalk from "chalk";
 import { readFile, rm } from "fs/promises";
 import http from "http";
 import net from "net";
+import type { Duplex } from "stream";
 import { createDocsPreviewWatcher } from "../createDocsPreviewWatcher.js";
 import { downloadBundle, getPathToBundleFolder, getPathToPreviewFolder } from "../downloadLocalDocsBundle.js";
 import { getExternalDocsWatchPaths } from "../getExternalDocsWatchPaths.js";
@@ -25,6 +26,7 @@ import {
     getControlRequestRejection,
     getDocsDevStopInstructions
 } from "./devServerControl.js";
+import { handleExplorerProxyRequest, handleExplorerProxyUpgrade } from "./explorerProxy.js";
 import { LocalLedgerMirror } from "./LocalLedgerMirror.js";
 import { getMirroredFilePath } from "./mirroredFilePath.js";
 
@@ -533,7 +535,7 @@ function createFrontProxy({
     serverInfo: DocsDevServerInfo;
     onShutdownRequest: () => void;
 }): http.Server {
-    return http.createServer((req, res) => {
+    const server = http.createServer((req, res) => {
         const pathname = req.url?.split("?")[0];
         if (pathname === DOCS_DEV_SERVER_INFO_PATH || pathname === DOCS_DEV_SHUTDOWN_PATH) {
             handleControlRequest({ req, res, pathname, port, serverInfo, onShutdownRequest });
@@ -554,6 +556,10 @@ function createFrontProxy({
         // The live-reload stream above stays open for as long as a tab is, so it doesn't count as activity.
         lifetime.requestStarted();
         res.once("close", () => lifetime.requestFinished());
+
+        if (handleExplorerProxyRequest(req, res)) {
+            return;
+        }
 
         const mirroredFilePath = getMirroredFilePath(req.url, basepath);
         const upstream = http.request(
@@ -607,6 +613,12 @@ function createFrontProxy({
         });
         req.pipe(upstream);
     });
+    server.on("upgrade", (req, socket: Duplex, head: Buffer) => {
+        if (!handleExplorerProxyUpgrade(req, socket, head)) {
+            socket.destroy();
+        }
+    });
+    return server;
 }
 
 /** Serves the control routes in `devServerControl.ts`. They never reach the renderer or count as idle activity. */

@@ -474,6 +474,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": undefined,
           "docs": undefined,
           "errors": [],
@@ -1296,6 +1297,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": undefined,
           "docs": undefined,
           "errors": [],
@@ -1542,7 +1544,7 @@
     },
   },
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "1.0.0",
   "subpackages": {},
   "types": {
     "Garden": {

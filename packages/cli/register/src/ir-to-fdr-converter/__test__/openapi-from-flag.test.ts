@@ -944,6 +944,44 @@ describe("OpenAPI v3 Parser Pipeline (--from-openapi flag)", () => {
         await expect(intermediateRepresentation).toMatchFileSnapshot("__snapshots__/auth-name-collision-ir.snap");
     });
 
+    it("includes per-scheme scopes in multiAuth only when showScopes is set", async () => {
+        const context = createMockTaskContext();
+        const workspace = await loadAPIWorkspace({
+            absolutePathToWorkspace: join(
+                AbsoluteFilePath.of(__dirname),
+                RelativeFilePath.of("fixtures/endpoint-scopes")
+            ),
+            context,
+            cliVersion: "0.0.0",
+            workspaceName: "endpoint-scopes"
+        });
+        assert(workspace.didSucceed);
+        if (!(workspace.workspace instanceof OSSWorkspace)) {
+            throw new Error(`Expected OSSWorkspace, got ${workspace.workspace.constructor.name}`);
+        }
+        const ir = await workspace.workspace.getIntermediateRepresentation({
+            context,
+            audiences: { type: "all" },
+            enableUniqueErrorsPerEndpoint: true,
+            generateV1Examples: false,
+            logWarnings: false
+        });
+        const getMultiAuth = (showScopes: boolean | undefined) => {
+            const fdr = convertIrToFdrApi({ ir, snippetsConfig: {}, context, showScopes });
+            const endpoints = [
+                ...fdr.rootPackage.endpoints,
+                ...Object.values(fdr.subpackages).flatMap((subpackage) => subpackage.endpoints)
+            ];
+            return endpoints[0]?.multiAuth;
+        };
+
+        expect(getMultiAuth(true)).toEqual([
+            { schemes: ["legacyApiKey"] },
+            { schemes: ["oauth"], scopes: { oauth: ["audiences:read"] } }
+        ]);
+        expect(getMultiAuth(undefined)).toEqual([{ schemes: ["legacyApiKey"] }, { schemes: ["oauth"] }]);
+    });
+
     it("should preserve user's explicit docs over OpenAPI description", async () => {
         // Test that when generators.yml has explicit docs for an auth scheme,
         // it takes priority over the OpenAPI securityScheme description
@@ -1011,6 +1049,78 @@ describe("OpenAPI v3 Parser Pipeline (--from-openapi flag)", () => {
         // Snapshot for regression testing
         await expect(fdrApiDefinition).toMatchFileSnapshot("__snapshots__/auth-user-docs-priority-fdr.snap");
         await expect(intermediateRepresentation).toMatchFileSnapshot("__snapshots__/auth-user-docs-priority-ir.snap");
+    });
+
+    it("should carry x-fern-deprecation details onto the FDR endpoint", async () => {
+        const context = createMockTaskContext();
+        const workspace = await loadAPIWorkspace({
+            absolutePathToWorkspace: join(
+                AbsoluteFilePath.of(__dirname),
+                RelativeFilePath.of("fixtures/x-fern-deprecation")
+            ),
+            context,
+            cliVersion: "0.0.0",
+            workspaceName: "x-fern-deprecation"
+        });
+
+        expect(workspace.didSucceed).toBe(true);
+        assert(workspace.didSucceed);
+
+        if (!(workspace.workspace instanceof OSSWorkspace)) {
+            throw new Error(
+                `Expected OSSWorkspace for OpenAPI processing, got ${workspace.workspace.constructor.name}`
+            );
+        }
+
+        const intermediateRepresentation = await workspace.workspace.getIntermediateRepresentation({
+            context,
+            audiences: { type: "all" },
+            enableUniqueErrorsPerEndpoint: true,
+            generateV1Examples: false,
+            logWarnings: false
+        });
+
+        const fdrApiDefinition = await convertIrToFdrApi({
+            ir: intermediateRepresentation,
+            snippetsConfig: {
+                typescriptSdk: undefined,
+                pythonSdk: undefined,
+                javaSdk: undefined,
+                rubySdk: undefined,
+                goSdk: undefined,
+                csharpSdk: undefined,
+                phpSdk: undefined,
+                swiftSdk: undefined,
+                rustSdk: undefined
+            },
+            playgroundConfig: {
+                oauth: true
+            },
+            context
+        });
+
+        const endpoints = [
+            ...fdrApiDefinition.rootPackage.endpoints,
+            ...Object.values(fdrApiDefinition.subpackages).flatMap((subpackage) => subpackage.endpoints)
+        ];
+        const deprecated = endpoints.find((endpoint) =>
+            endpoint.path.parts.some((part) => part.value === "/v3.1/revenue")
+        );
+        const current = endpoints.find((endpoint) =>
+            endpoint.path.parts.some((part) => part.value === "/v3.2/revenue")
+        );
+
+        expect(deprecated?.availability).toBe("Deprecated");
+        expect((deprecated as { deprecation?: unknown } | undefined)?.deprecation).toEqual({
+            announced: "2026-10-29",
+            sunset: "2027-01-15T00:00:00Z",
+            successor: {
+                method: "GET",
+                path: "/v3.2/revenue",
+                url: "https://docs.example.com/api-reference/revenue/get-revenue-v-32"
+            }
+        });
+        expect((current as { deprecation?: unknown } | undefined)?.deprecation).toBeUndefined();
     });
 
     it("should carry x-fern-playground-description alongside the auth description", async () => {

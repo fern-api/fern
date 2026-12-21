@@ -88,6 +88,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Create a measurement",
           "docs": undefined,
           "errors": [],
@@ -316,7 +317,7 @@
     },
   },
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "1.0.0",
   "subpackages": {},
   "types": {
     "Measurement": {

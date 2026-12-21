@@ -94,7 +94,7 @@
   },
   "services": {},
   "sourceConfig": undefined,
-  "specVersion": undefined,
+  "specVersion": "1.0.0",
   "subpackages": {
     "subpackage_documents": {
       "displayName": undefined,
@@ -957,6 +957,7 @@
           "message": undefined,
           "status": "BETA",
         },
+        "deprecation": undefined,
         "displayName": "Document uploaded webhook (multipart)",
         "docs": "Webhook triggered when a document is uploaded via multipart form",
         "examples": [],
@@ -968,7 +969,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Unique event identifier",
               "name": "eventId",
@@ -1004,7 +1005,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Type of the event",
               "name": "eventType",
@@ -1036,7 +1037,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Unique document identifier",
               "name": "documentId",
@@ -1072,7 +1073,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "Name of the uploaded file",
               "name": "fileName",
@@ -1108,7 +1109,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "MIME type of the uploaded file",
               "name": "mimeType",
@@ -1144,7 +1145,7 @@
             {
               "_visit": [Function],
               "availability": undefined,
-              "contentType": "multipart/form-data",
+              "contentType": undefined,
               "defaultValue": undefined,
               "docs": "When the document was uploaded",
               "name": "uploadedAt",
@@ -1248,6 +1249,7 @@
           "message": undefined,
           "status": "DEPRECATED",
         },
+        "deprecation": undefined,
         "displayName": "Payment session completed webhook",
         "docs": "Webhook triggered when a payment session is completed",
         "examples": [],

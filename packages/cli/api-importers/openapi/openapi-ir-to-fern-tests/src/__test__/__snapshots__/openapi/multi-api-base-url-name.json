@@ -1,0 +1,170 @@
+{
+  "absoluteFilePath": "/DUMMY_PATH",
+  "importedDefinitions": {},
+  "namedDefinitionFiles": {
+    "__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {},
+      "rawContents": "{}
+",
+    },
+    "accounts/__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "getAccount": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "response": {
+                    "body": "string",
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/accounts",
+              "response": {
+                "docs": "Success",
+                "status-code": 200,
+                "type": "string",
+              },
+              "source": {
+                "openapi": "../accounts-api.yml",
+              },
+              "url": "accounts",
+            },
+          },
+          "source": {
+            "openapi": "../accounts-api.yml",
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    getAccount:
+      path: /accounts
+      method: GET
+      source:
+        openapi: ../accounts-api.yml
+      response:
+        docs: Success
+        type: string
+        status-code: 200
+      url: accounts
+      examples:
+        - response:
+            body: string
+  source:
+    openapi: ../accounts-api.yml
+",
+    },
+    "messaging/__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "listMessages": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "response": {
+                    "body": "string",
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/messages",
+              "response": {
+                "docs": "Success",
+                "status-code": 200,
+                "type": "string",
+              },
+              "source": {
+                "openapi": "../messaging-api.yml",
+              },
+              "url": "messaging",
+            },
+          },
+          "source": {
+            "openapi": "../messaging-api.yml",
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    listMessages:
+      path: /messages
+      method: GET
+      source:
+        openapi: ../messaging-api.yml
+      response:
+        docs: Success
+        type: string
+        status-code: 200
+      url: messaging
+      examples:
+        - response:
+            body: string
+  source:
+    openapi: ../messaging-api.yml
+",
+    },
+  },
+  "packageMarkers": {},
+  "rootApiFile": {
+    "contents": {
+      "default-environment": "Production",
+      "default-url": "accounts",
+      "display-name": "Accounts API",
+      "environments": {
+        "Production": {
+          "urls": {
+            "accounts": "https://api.us1.acme.com",
+            "messaging": "https://messaging.us1.acme.com",
+          },
+        },
+        "Staging": {
+          "urls": {
+            "accounts": "https://api.us1.stage.acme.com",
+            "messaging": "https://messaging.us1.stage.acme.com",
+          },
+        },
+      },
+      "error-discrimination": {
+        "strategy": "status-code",
+      },
+      "name": "api",
+    },
+    "defaultUrl": "accounts",
+    "rawContents": "name: api
+error-discrimination:
+  strategy: status-code
+display-name: Accounts API
+environments:
+  Production:
+    urls:
+      accounts: https://api.us1.acme.com
+      messaging: https://messaging.us1.acme.com
+  Staging:
+    urls:
+      accounts: https://api.us1.stage.acme.com
+      messaging: https://messaging.us1.stage.acme.com
+default-environment: Production
+default-url: accounts
+",
+  },
+  "specVersion": "1.0.0",
+}

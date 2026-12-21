@@ -38,6 +38,7 @@ types:
 
   Page:
     properties:
+      start: optional<nullable<long>>
       page:
         type: integer
         docs: The current page
@@ -175,6 +176,8 @@ service:
       pagination:
         offset: $request.pageNumber
         results: $response.users
+        total: $response.total_count
+        start: $response.page.start
       method: GET
       path: ""
       request:
