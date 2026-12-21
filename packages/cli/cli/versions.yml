@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.255.0
+  changelogEntry:
+    - summary: |
+        Add `fern check` docs validation rules: `unknown-component` (warns on a capitalized JSX component that is not a known Fern component or imported), `katex` (warns on inline/block math KaTeX cannot render), `undefined-variable` (warns on `{{ ... }}` interpolation Fern does not substitute), and `package-import` (warns on a bare npm import, a beta feature that does not resolve in published docs).
+      type: feat
+  createdAt: "2026-12-21"
+  irVersion: 67
 - version: 5.254.0
   changelogEntry:
     - summary: Add optional total and start response paths to offset pagination in Fern definitions and OpenAPI extensions.
