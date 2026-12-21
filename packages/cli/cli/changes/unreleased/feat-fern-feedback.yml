@@ -1,0 +1,3 @@
+- summary: |
+    Add `fern beta feedback`, which opens Fern's contact page so you can share feedback with the team. Pass `--no-open` to just print the URL (useful in CI or over SSH).
+  type: feat

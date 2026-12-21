@@ -108,6 +108,7 @@
     "js-yaml": "catalog:",
     "json-stream-stringify": "catalog:",
     "jsonwebtoken": "catalog:",
+    "open": "catalog:",
     "ora": "catalog:",
     "posthog-node": "^5.55.0",
     "semver": "^7.6.2",

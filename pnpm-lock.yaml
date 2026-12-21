@@ -1961,6 +1961,9 @@ importers:
       jsonwebtoken:
         specifier: 'catalog:'
         version: 9.0.3
+      open:
+        specifier: 'catalog:'
+        version: 11.0.0
       ora:
         specifier: 'catalog:'
         version: 7.0.1
