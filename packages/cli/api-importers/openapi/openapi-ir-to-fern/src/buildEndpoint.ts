@@ -219,7 +219,9 @@ export function buildEndpoint({
                     offset: endpoint.pagination.offset,
                     step: endpoint.pagination.step,
                     results: endpoint.pagination.results,
-                    "has-next-page": endpoint.pagination.hasNextPage
+                    "has-next-page": endpoint.pagination.hasNextPage,
+                    total: endpoint.pagination.total,
+                    start: endpoint.pagination.start
                 };
                 break;
             case "custom":

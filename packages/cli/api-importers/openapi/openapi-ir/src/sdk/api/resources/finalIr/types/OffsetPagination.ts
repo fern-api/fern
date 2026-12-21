@@ -5,4 +5,6 @@ export interface OffsetPagination {
     results: string;
     step: string | undefined;
     hasNextPage: string | undefined;
+    total: string | undefined;
+    start: string | undefined;
 }

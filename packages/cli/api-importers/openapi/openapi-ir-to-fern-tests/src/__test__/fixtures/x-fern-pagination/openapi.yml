@@ -30,6 +30,8 @@ paths:
         results: $response.users
         step: $request.limit
         has-next-page: $response.meta.hasMore
+        total: $response.meta.total
+        start: $response.meta.start
       operationId: list
       summary: List
       description: ""
@@ -55,6 +57,11 @@ components:
       properties:
         hasMore:
           type: boolean
+        total:
+          type: integer
+        start:
+          type: integer
+          nullable: true
     UsersResponse:
       type: object
       properties:

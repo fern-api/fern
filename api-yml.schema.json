@@ -2356,6 +2356,28 @@
             }
           ],
           "description": "The path to the response property indicating next page presence."
+        },
+        "total": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The path to the response property containing the total number of results."
+        },
+        "start": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The path to the response property containing the zero-based index of the first result on the page."
         }
       },
       "required": [

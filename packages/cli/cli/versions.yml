@@ -1,4 +1,36 @@
 # yaml-language-server: $schema=../../../fern-versions-yml.schema.json
+- version: 5.255.0
+  changelogEntry:
+    - summary: |
+        Add `fern check` docs validation rules: `unknown-component` (warns on a capitalized JSX component that is not a known Fern component or imported), `katex` (warns on inline/block math KaTeX cannot render), `undefined-variable` (warns on `{{ ... }}` interpolation Fern does not substitute), and `package-import` (warns on a bare npm import, a beta feature that does not resolve in published docs).
+      type: feat
+  createdAt: "2026-12-21"
+  irVersion: 67
+- version: 5.254.0
+  changelogEntry:
+    - summary: Add optional total and start response paths to offset pagination in Fern definitions and OpenAPI extensions.
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.253.0
+  changelogEntry:
+    - summary: |
+        Add a `duplicate-h1` docs validation rule to `fern check` that warns when a page's first heading is an H1 repeating the frontmatter title.
+      type: feat
+    - summary: |
+        Add `fern check` docs validation rules `foreign-syntax` (warns on other-framework syntax like `:::` admonitions, Liquid tags, Hugo shortcodes, and `[[wiki]]` links) and `void-tags` (warns when an HTML void element such as `<br>` is not self-closed).
+      type: feat
+  createdAt: "2026-12-18"
+  irVersion: 67
+- version: 5.252.7
+  changelogEntry:
+    - summary: |
+        `fern sdk migrate` preserves legacy `error-responses` import settings in SDK Config, including the shared
+        schema, name, application mode, and ensured status codes and methods. SDK Config generation preserves the root
+        setting through raw-spec materialization and local CLI target translation.
+      type: fix
+  createdAt: "2026-12-18"
+  irVersion: 67
 - version: 5.252.6
   changelogEntry:
     - summary: |

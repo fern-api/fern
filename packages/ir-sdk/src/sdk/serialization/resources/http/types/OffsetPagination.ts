@@ -14,6 +14,8 @@ export const OffsetPagination: core.serialization.ObjectSchema<
     results: ResponseProperty,
     hasNextPage: ResponseProperty.optional(),
     step: RequestProperty.optional(),
+    total: ResponseProperty.optional(),
+    start: ResponseProperty.optional(),
 });
 
 export declare namespace OffsetPagination {
@@ -22,5 +24,7 @@ export declare namespace OffsetPagination {
         results: ResponseProperty.Raw;
         hasNextPage?: ResponseProperty.Raw | null;
         step?: RequestProperty.Raw | null;
+        total?: ResponseProperty.Raw | null;
+        start?: ResponseProperty.Raw | null;
     }
 }

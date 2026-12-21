@@ -1,3 +1,4 @@
+export { applyErrorResponsesSettings } from "./applyErrorResponsesSettings.js";
 export { bundleRemoteOpenAPI } from "./bundleRemoteOpenAPI.js";
 export { convertOpenAPIV2ToV3 } from "./convertOpenAPIV2ToV3.js";
 export { getAllOpenAPISpecs } from "./getAllOpenAPISpecs.js";

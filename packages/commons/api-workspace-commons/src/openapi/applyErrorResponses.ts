@@ -92,7 +92,7 @@ export function applyErrorResponses({ document, errorResponses, schema }: ApplyE
     const errorSchemaRef = getErrorSchemaRef({ schema, name: errorResponses.name });
     const insertedRefPointers = new Set<string>();
 
-    for (const [path, pathItem] of Object.entries(document.paths)) {
+    for (const [path, pathItem] of Object.entries(document.paths ?? {})) {
         if (pathItem == null) {
             continue;
         }
