@@ -70,6 +70,14 @@ describe("validate", () => {
         expect(output).toContain("wiki-style links");
         // void-tags: unclosed <br>.
         expect(output).toContain("The HTML void element <br> is not self-closed");
+        // katex: broken block math.
+        expect(output).toContain("cannot be rendered by KaTeX");
+        // undefined-variable: {{ ... }} interpolation.
+        expect(output).toContain("which Fern does not substitute");
+        // package-import: bare npm import.
+        expect(output).toContain('imports from the npm package "some-ui-lib"');
+        // unknown-component: capitalized component that is not known or imported.
+        expect(output).toContain("<MadeUpComponent> is not a known Fern component");
         // Negative: the capitalized <Link> component on link.mdx must NOT be reported as a void element.
         // Lowercase the output so this catches a regression whether the diagnostic echoes `<link>` or `<Link>`.
         expect(output.toLowerCase()).not.toContain("void element <link>");

@@ -11,3 +11,11 @@ navigation:
         path: ./pages/void.mdx
       - page: Link Component
         path: ./pages/link.mdx
+      - page: Katex
+        path: ./pages/katex.mdx
+      - page: Variables
+        path: ./pages/vars.mdx
+      - page: Npm Import
+        path: ./pages/imports.mdx
+      - page: Unknown Component
+        path: ./pages/unknown.mdx
