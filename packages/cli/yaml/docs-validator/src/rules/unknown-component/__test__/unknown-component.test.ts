@@ -28,6 +28,10 @@ describe("unknown-component (desired outcome)", () => {
         expect(await run("<Note>Heads up.</Note>\n")).toEqual([]);
     });
 
+    it("does not warn on a component synced from MDX_COMPONENTS (Download)", async () => {
+        expect(await run("<Download>file.pdf</Download>\n")).toEqual([]);
+    });
+
     it("does not warn when the component is imported on the page", async () => {
         expect(await run('import Custom from "./Custom.tsx";\n\n<Custom />\n')).toEqual([]);
     });

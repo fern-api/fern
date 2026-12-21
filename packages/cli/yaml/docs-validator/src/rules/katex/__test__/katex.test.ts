@@ -1,6 +1,6 @@
 import { AbsoluteFilePath } from "@fern-api/fs-utils";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { RuleContext } from "../../../Rule.js";
 import { KatexRule } from "../katex.js";
@@ -37,5 +37,24 @@ describe("katex (desired outcome)", () => {
 
     it("does not warn on math inside a code block", async () => {
         expect(await run("```\n$$ \\frac{1}{ $$\n```\n")).toEqual([]);
+    });
+
+    it("includes the offending expression and line in the message", async () => {
+        const violations = await run("Line one.\n\n$$\n\\frac{1}{\n$$\n");
+        expect(violations).toHaveLength(1);
+        expect(violations[0]?.message).toContain("\\frac{1}{");
+        expect(violations[0]?.message).toMatch(/line \d+/);
+    });
+
+    it("does not print KaTeX strict warnings to the console (renderable but LaTeX-incompatible input)", async () => {
+        // A unicode letter in math mode triggers KaTeX's default strict:"warn" console output but still
+        // renders; `strict:"ignore"` must suppress it, and it is not a violation.
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        try {
+            expect(await run("Inline $café$ renders fine.")).toEqual([]);
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            warn.mockRestore();
+        }
     });
 });
