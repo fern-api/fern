@@ -6,16 +6,18 @@ import { createTestContextWithCapture } from "../../../__test__/utils/createTest
 import { FEEDBACK_URL, FeedbackCommand } from "../command.js";
 
 async function run({ open }: { open: boolean }, openUrl = vi.fn(async (_url: string): Promise<void> => undefined)) {
-    const { context, getStderr } = await createTestContextWithCapture({ cwd: AbsoluteFilePath.of(process.cwd()) });
+    const { context, getStdout, getStderr } = await createTestContextWithCapture({
+        cwd: AbsoluteFilePath.of(process.cwd())
+    });
     const cmd = new FeedbackCommand(openUrl);
     await cmd.handle(context, { open } as unknown as FeedbackCommand.Args);
-    return { stderr: getStderr(), openUrl };
+    return { stdout: getStdout(), stderr: getStderr(), openUrl };
 }
 
 describe("FeedbackCommand", () => {
-    it("prints the Fern feedback URL", async () => {
-        const { stderr } = await run({ open: false });
-        expect(stderr).toContain(FEEDBACK_URL);
+    it("prints the Fern feedback URL to stdout so it is pipeable", async () => {
+        const { stdout } = await run({ open: false });
+        expect(stdout).toContain(FEEDBACK_URL);
     });
 
     it("opens the browser by default", async () => {
@@ -28,11 +30,11 @@ describe("FeedbackCommand", () => {
         expect(openUrl).not.toHaveBeenCalled();
     });
 
-    it("still prints the URL and does not throw if opening the browser fails", async () => {
+    it("still prints the URL to stdout and does not throw if opening the browser fails", async () => {
         const failing = vi.fn(async (_url: string): Promise<void> => {
             throw new Error("no display");
         });
-        const { stderr } = await run({ open: true }, failing);
-        expect(stderr).toContain(FEEDBACK_URL);
+        const { stdout } = await run({ open: true }, failing);
+        expect(stdout).toContain(FEEDBACK_URL);
     });
 });

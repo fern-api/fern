@@ -25,14 +25,16 @@ export class FeedbackCommand {
     constructor(private readonly openUrl: UrlOpener = defaultOpener) {}
 
     public async handle(context: Context, args: FeedbackCommand.Args): Promise<void> {
-        context.stderr.info(`Share feedback with the Fern team at ${chalk.cyan(FEEDBACK_URL)}`);
+        // The URL is the command's output; write it to stdout so it is pipeable (e.g. with --no-open).
+        context.stdout.info(FEEDBACK_URL);
         if (!args.open) {
             return;
         }
+        context.stderr.info(`Share feedback with the Fern team at ${chalk.cyan(FEEDBACK_URL)}`);
         try {
             await this.openUrl(FEEDBACK_URL);
         } catch {
-            // Headless/CI or no browser: the URL is already printed above, so just note it and move on.
+            // Headless/CI or no browser: the URL is already printed, so just note it and move on.
             context.stderr.info(chalk.dim("  Could not open your browser automatically; visit the link above."));
         }
     }
