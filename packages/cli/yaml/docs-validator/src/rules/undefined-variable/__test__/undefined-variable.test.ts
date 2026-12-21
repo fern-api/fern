@@ -16,7 +16,7 @@ async function run(content: string) {
     return markdownPage({ title: "Page", content, absoluteFilepath: AbsoluteFilePath.of("/docs/page.mdx") });
 }
 
-describe("undefined-variable (desired outcome, provisional)", () => {
+describe("undefined-variable", () => {
     it("warns on `{{ variable }}` interpolation that Fern will not substitute", async () => {
         const violations = await run("Hello {{ projectName }}, welcome.");
         expect(violations).toHaveLength(1);
@@ -27,7 +27,15 @@ describe("undefined-variable (desired outcome, provisional)", () => {
         expect(await run("Hello world, welcome.")).toEqual([]);
     });
 
+    it("does not warn on a normal single-brace JSX expression", async () => {
+        expect(await run("Count is {count} today.")).toEqual([]);
+    });
+
     it("does not warn inside a code block", async () => {
         expect(await run("```\n{{ projectName }}\n```\n")).toEqual([]);
+    });
+
+    it("does not warn on a code sample inside a blockquote", async () => {
+        expect(await run("> ```\n> {{ projectName }}\n> ```\n")).toEqual([]);
     });
 });

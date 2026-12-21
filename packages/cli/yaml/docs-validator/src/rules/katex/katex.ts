@@ -30,12 +30,21 @@ export const KatexRule: Rule = {
                         return;
                     }
                     try {
-                        katex.renderToString(math.value, { throwOnError: true, displayMode: math.displayMode });
+                        // `strict: "ignore"` so KaTeX does not print "LaTeX-incompatible input" warnings
+                        // straight to the console (its default is `"warn"`); only a ParseError matters here.
+                        katex.renderToString(math.value, {
+                            throwOnError: true,
+                            displayMode: math.displayMode,
+                            strict: "ignore"
+                        });
                     } catch (error) {
                         if (error instanceof katex.ParseError) {
+                            const where = math.line != null ? ` (line ${math.line})` : "";
                             violations.push({
                                 severity: "warning",
-                                message: `Math expression cannot be rendered by KaTeX: ${error.message}`
+                                message:
+                                    `Math expression${where} cannot be rendered by KaTeX: ${error.message}. ` +
+                                    `Expression: ${truncate(math.value)}`
                             });
                         } else {
                             throw error;
@@ -51,6 +60,7 @@ export const KatexRule: Rule = {
 interface MathNode {
     value: string;
     displayMode: boolean;
+    line: number | undefined;
 }
 
 function asMathNode(node: unknown): MathNode | undefined {
@@ -62,7 +72,22 @@ function asMathNode(node: unknown): MathNode | undefined {
         "value" in node &&
         typeof node.value === "string"
     ) {
-        return { value: node.value, displayMode: node.type === "math" };
+        return { value: node.value, displayMode: node.type === "math", line: startLine(node) };
     }
     return undefined;
+}
+
+function startLine(node: object): number | undefined {
+    if ("position" in node && typeof node.position === "object" && node.position != null && "start" in node.position) {
+        const start = node.position.start;
+        if (typeof start === "object" && start != null && "line" in start && typeof start.line === "number") {
+            return start.line;
+        }
+    }
+    return undefined;
+}
+
+function truncate(value: string): string {
+    const collapsed = value.replace(/\s+/g, " ").trim();
+    return collapsed.length > 60 ? `${collapsed.slice(0, 60)}…` : collapsed;
 }

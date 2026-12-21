@@ -23,7 +23,7 @@ export const UnknownComponentRule: Rule = {
                 } catch {
                     return [];
                 }
-                const importedNames = collectImportedNames(tree);
+                const inScopeNames = collectInScopeNames(tree);
                 const reported = new Set<string>();
                 const violations: RuleViolation[] = [];
                 visit(tree, (node) => {
@@ -36,7 +36,7 @@ export const UnknownComponentRule: Rule = {
                     if (!/^[A-Z]/.test(root)) {
                         return; // lowercase tag = HTML element, not a component
                     }
-                    if (KNOWN_FERN_COMPONENTS.has(root) || importedNames.has(root) || reported.has(root)) {
+                    if (KNOWN_FERN_COMPONENTS.has(root) || inScopeNames.has(root) || reported.has(root)) {
                         return;
                     }
                     reported.add(root);
@@ -67,8 +67,12 @@ function jsxComponentName(node: unknown): string | undefined {
     return undefined;
 }
 
-/** Collects the identifiers brought into scope by `import` statements in the page's ESM blocks. */
-function collectImportedNames(tree: ReturnType<typeof parseMarkdownToTree>): Set<string> {
+/**
+ * Collects identifiers a page's ESM blocks bring into scope: names bound by `import` statements and
+ * components defined inline via `export const|let|var|function|class X`. Both make a capitalized tag a
+ * legitimate component rather than an unknown one.
+ */
+function collectInScopeNames(tree: ReturnType<typeof parseMarkdownToTree>): Set<string> {
     const names = new Set<string>();
     visit(tree, (node) => {
         if (
@@ -85,6 +89,13 @@ function collectImportedNames(tree: ReturnType<typeof parseMarkdownToTree>): Set
                     if (token !== "import" && token !== "from" && token !== "as") {
                         names.add(token);
                     }
+                }
+            }
+            for (const match of node.value.matchAll(
+                /export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g
+            )) {
+                if (match[1] != null) {
+                    names.add(match[1]);
                 }
             }
         }

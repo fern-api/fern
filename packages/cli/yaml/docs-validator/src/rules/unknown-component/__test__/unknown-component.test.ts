@@ -32,6 +32,10 @@ describe("unknown-component (desired outcome)", () => {
         expect(await run('import Custom from "./Custom.tsx";\n\n<Custom />\n')).toEqual([]);
     });
 
+    it("does not warn when the component is defined inline via export", async () => {
+        expect(await run("export const Custom = () => <div />;\n\n<Custom />\n")).toEqual([]);
+    });
+
     it("does not warn on plain markdown", async () => {
         expect(await run("# Page\n\nJust **prose** and a [link](/a).")).toEqual([]);
     });
