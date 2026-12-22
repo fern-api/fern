@@ -122,12 +122,13 @@ describe("compileGlobalTheme", () => {
         }
     });
 
-    it("leaves header/footer components out of the fragment and flags them for local stitching", async () => {
+    it("compiles header/footer components into namespaced jsFiles and allows server-side merging", async () => {
         const themeDirectory = await writeThemeDir();
         await writeFile(join(themeDirectory, "header.tsx"), "export default function Header() { return null; }");
-        const rawTheme = { header: "header.tsx", announcement: { message: "Hi" } };
+        await writeFile(join(themeDirectory, "footer.tsx"), "export default function Footer() { return null; }");
+        const rawTheme = { header: "header.tsx", footer: "footer.tsx", announcement: { message: "Hi" } };
 
-        expect(canMergeThemeServerSide(rawTheme)).toBe(false);
+        expect(canMergeThemeServerSide(rawTheme)).toBe(true);
         expect(canMergeThemeServerSide({ announcement: { message: "Hi" } })).toBe(true);
 
         const compiled = await compileGlobalTheme({
@@ -136,8 +137,15 @@ describe("compileGlobalTheme", () => {
             taskContext: createMockTaskContext(),
             cliVersion: "0.0.0"
         });
-        expect(compiled.config).not.toHaveProperty("header");
+        expect(compiled.config.header).toBe(`${THEME_FILE_PATH_PREFIX}header.tsx`);
+        expect(compiled.config.footer).toBe(`${THEME_FILE_PATH_PREFIX}footer.tsx`);
         expect(compiled.config.announcement).toEqual({ text: "Hi" });
+        expect(Object.keys(compiled.jsFiles).sort()).toEqual([
+            `${THEME_FILE_PATH_PREFIX}footer.tsx`,
+            `${THEME_FILE_PATH_PREFIX}header.tsx`
+        ]);
+        expect(compiled.jsFiles[`${THEME_FILE_PATH_PREFIX}header.tsx`]).toContain("Header");
+        expect(compiled.jsFiles[`${THEME_FILE_PATH_PREFIX}footer.tsx`]).toContain("Footer");
     });
 });
 
@@ -175,12 +183,12 @@ describe("shouldMergeThemeServerSide", () => {
         ).toBe(false);
     });
 
-    it("falls back to local stitching for themes with header/footer components", () => {
+    it("merges server-side for themes with header/footer components when a compiled fragment exists", () => {
         expect(
             shouldMergeThemeServerSide({
                 deployMode: "ledger",
-                theme: { ...compiledTheme, config: { header: "header.tsx" } }
+                theme: { ...compiledTheme, config: { header: "header.tsx", footer: "footer.tsx" } }
             })
-        ).toBe(false);
+        ).toBe(true);
     });
 });
