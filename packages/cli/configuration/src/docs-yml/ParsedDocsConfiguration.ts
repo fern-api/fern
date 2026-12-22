@@ -51,10 +51,13 @@ export interface ParsedPageActionsConfig {
 interface ParsedDocsSettingsConfig extends Omit<CjsFdrSdk.docs.v1.commons.DocsSettingsConfig, "language" | "search"> {
     language: string | undefined;
     disableEnvironmentEditing: boolean | undefined;
+    explorerProxyHosts: string[] | undefined;
     websocketOneofDisplay: "flat" | "grouped" | undefined;
     embedding: EmbeddingConfig | undefined;
     showHeadersInExamples: boolean | undefined;
+    wrapApiReferenceCode: boolean | undefined;
     requireAnalyticsConsent: boolean | undefined;
+    feedback: { requireEmail: boolean } | undefined;
     search:
         | {
               prioritizeCurrentProduct: boolean | undefined;
@@ -117,6 +120,7 @@ export interface ParsedDocsConfiguration {
     llmsTxtFile: AbsoluteFilePath | undefined;
     llmsFullTxtFile: AbsoluteFilePath | undefined;
     robotsTxtFile: AbsoluteFilePath | undefined;
+    securityTxtFile: AbsoluteFilePath | undefined;
     languages: string[] | undefined;
     translations: TranslationConfig[] | undefined;
     defaultLanguage: CjsFdrSdk.docs.v1.commons.ProgrammingLanguage | undefined;
@@ -383,6 +387,7 @@ export declare namespace TabbedNavigationChild {
     export interface Changelog {
         type: "changelog";
         changelog: AbsoluteFilePath[];
+        subscribe: ChangelogSubscribe | undefined;
     }
 
     export interface Variants {
@@ -602,6 +607,7 @@ export declare namespace DocsNavigationItem {
         icon: string | AbsoluteFilePath | undefined;
         hidden: boolean | undefined;
         slug: string | undefined;
+        subscribe: ChangelogSubscribe | undefined;
     }
 
     export interface LibrarySection
@@ -890,4 +896,10 @@ export interface VariantOverlay {
 export interface RemotePathConfig {
     path: string;
     destination: string;
+}
+
+/** docs.yml `subscribe` on a changelog: replaces the "Subscribe via RSS" button with a link. */
+export interface ChangelogSubscribe {
+    label: string | undefined;
+    href: string;
 }

@@ -135,7 +135,11 @@ export async function uploadDocsTheme({
                     name,
                     config: processedConfig,
                     ...(compiled != null && {
-                        ledger: { config: compiled.config, files: compiled.fileManifest }
+                        ledger: {
+                            config: compiled.config,
+                            files: compiled.fileManifest,
+                            ...(Object.keys(compiled.jsFiles).length > 0 && { jsFiles: compiled.jsFiles })
+                        }
                     })
                 })
             });

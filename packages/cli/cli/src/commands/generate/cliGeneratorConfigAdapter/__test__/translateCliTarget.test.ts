@@ -1,5 +1,5 @@
 import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { getGithubPublishConfig } from "@fern-api/remote-workspace-runner";
 import { createMockTaskContext } from "@fern-api/task-context";
 import { afterEach, describe, expect, it } from "vitest";
@@ -272,6 +272,40 @@ describe("prepareCliTargetWorkspace", () => {
             await prepared.cleanup();
         }
         expect(await exists(prepared.workspace.absoluteFilePath)).toBe(false);
+    });
+
+    it("loads root error responses through the translated local workspace", async () => {
+        const { path } = await setup({
+            "problem.yml": yaml({ type: "object", properties: { status: { type: "integer" } } }),
+            "sdk-config.yml": sdkConfig({
+                source: {
+                    specs: [{ id: "main", type: "openapi", path: "./openapi.yml" }],
+                    apiImportSettings: {
+                        errorResponses: {
+                            schema: "./problem.yml",
+                            name: "ServiceError",
+                            applyTo: "all",
+                            ensure: [{ statusCode: 422, methods: ["post", "put", "patch"] }]
+                        }
+                    }
+                }
+            })
+        });
+        const prepared = await prepare(path);
+        try {
+            const errorResponses = prepared.workspace.generatorsConfiguration?.api?.settings?.errorResponses;
+            expect(errorResponses).toMatchObject({
+                name: "ServiceError",
+                "apply-to": "all",
+                ensure: [{ "status-code": 422, methods: ["post", "put", "patch"] }]
+            });
+            if (typeof errorResponses?.schema !== "string") {
+                throw new Error("Expected a file-backed error response schema");
+            }
+            expect(resolve(prepared.workspace.absoluteFilePath, errorResponses.schema)).toBe(join(path, "problem.yml"));
+        } finally {
+            await prepared.cleanup();
+        }
     });
 
     it("loads GitHub delivery through the generators.yml github block", async () => {

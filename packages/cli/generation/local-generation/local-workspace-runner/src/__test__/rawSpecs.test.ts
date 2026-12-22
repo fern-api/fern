@@ -120,6 +120,7 @@ describe("collectRawSpecs", () => {
                             ignoreTags: true,
                             disambiguateRequestNames: false,
                             respectReadonlySchemas: true,
+                            filter: { endpoints: ["GET /pets"] },
                             discriminatedUnionV2: true,
                             shouldUseUndiscriminatedUnionsWithLiterals: true,
                             inlineAllOfSchemas: true,
@@ -127,7 +128,8 @@ describe("collectRawSpecs", () => {
                             asyncApiNaming: "v2",
                             defaultIntegerFormat: "int64"
                         }
-                    })
+                    }),
+                    settingsOverrides: { respectPerSpecBasePath: true }
                 }
             ],
             hostOutputDir: AbsoluteFilePath.of(outputDir),
@@ -146,11 +148,13 @@ describe("collectRawSpecs", () => {
             ignoreTags: true,
             disambiguateRequestNames: false,
             respectReadonlySchemas: true,
+            filter: { endpoints: ["GET /pets"] },
             discriminatedUnionV2: true,
             undiscriminatedUnionsWithLiterals: true,
             inlineAllOfSchemas: true,
             resolveSchemaCollisions: true,
             asyncApiMessageNaming: "v2",
+            respectPerSpecBasePath: true,
             defaultIntegerFormat: "int64"
         });
 
@@ -160,6 +164,144 @@ describe("collectRawSpecs", () => {
         expect(parsed.info.title).toBe("Test");
         // Compact JSON has no newlines
         expect(content).not.toContain("\n");
+    });
+
+    it("materializes shared error responses into the OpenAPI document", async () => {
+        const specFile = path.join(sourceDir, "api", "errors.yaml");
+        const errorSchemaFile = path.join(sourceDir, "api", "problem.yaml");
+        await writeFile(
+            specFile,
+            [
+                'openapi: "3.0.0"',
+                "info:",
+                "  title: Errors",
+                '  version: "1.0"',
+                "paths:",
+                "  /widgets:",
+                "    post:",
+                "      responses:",
+                '        "201": { description: created }',
+                '        "400": { description: bad request }',
+                ""
+            ].join("\n")
+        );
+        await writeFile(
+            errorSchemaFile,
+            [
+                "type: object",
+                "required: [status, title]",
+                "properties:",
+                "  status: { type: integer }",
+                "  title: { type: string }",
+                ""
+            ].join("\n")
+        );
+        const outputDir = path.join(tmpDir.path, "output");
+        await mkdir(outputDir, { recursive: true });
+
+        await collectRawSpecs({
+            specs: [
+                {
+                    ...openApiSpec(specFile),
+                    settings: getOpenAPISettings({
+                        overrides: {
+                            errorResponses: {
+                                schema: errorSchemaFile,
+                                name: "ServiceError",
+                                "apply-to": "all",
+                                ensure: [{ "status-code": 422, methods: ["post"] }]
+                            },
+                            sharedErrorResponses: true
+                        }
+                    })
+                }
+            ],
+            hostOutputDir: AbsoluteFilePath.of(outputDir),
+            containerBaseDir: "/fern/specs",
+            context: createMockContext()
+        });
+
+        const document = JSON.parse(await readFile(path.join(outputDir, "openapi0.json"), "utf-8"));
+        expect(document.components.schemas.ServiceError).toMatchObject({ type: "object" });
+        for (const statusCode of ["400", "422"]) {
+            expect(document.paths["/widgets"].post.responses[statusCode]).toMatchObject({
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ServiceError" }
+                    }
+                }
+            });
+        }
+    });
+
+    it("materializes the shared error schema for a webhook-only OpenAPI document without paths", async () => {
+        const specFile = path.join(sourceDir, "api", "webhooks.yaml");
+        const errorSchemaFile = path.join(sourceDir, "api", "problem.yaml");
+        await writeFile(
+            specFile,
+            [
+                'openapi: "3.1.0"',
+                "info:",
+                "  title: Webhooks",
+                '  version: "1.0"',
+                "webhooks:",
+                "  event:",
+                "    post:",
+                "      responses:",
+                '        "200": { description: accepted }',
+                ""
+            ].join("\n")
+        );
+        await writeFile(errorSchemaFile, "type: object\nproperties:\n  status: { type: integer }\n");
+        const outputDir = path.join(tmpDir.path, "output");
+        await mkdir(outputDir, { recursive: true });
+
+        await collectRawSpecs({
+            specs: [
+                {
+                    ...openApiSpec(specFile),
+                    settings: getOpenAPISettings({
+                        overrides: {
+                            errorResponses: { schema: errorSchemaFile, name: "ServiceError", "apply-to": "all" },
+                            sharedErrorResponses: true
+                        }
+                    })
+                }
+            ],
+            hostOutputDir: AbsoluteFilePath.of(outputDir),
+            containerBaseDir: "/fern/specs",
+            context: createMockContext()
+        });
+
+        const document = JSON.parse(await readFile(path.join(outputDir, "openapi0.json"), "utf-8"));
+        expect(document.paths).toBeUndefined();
+        expect(document.webhooks.event.post.responses["200"]).toEqual({ description: "accepted" });
+        expect(document.components.schemas.ServiceError).toMatchObject({ type: "object" });
+    });
+
+    it("preserves an explicit false per-spec base-path setting without emitting the default", async () => {
+        const specFile = path.join(sourceDir, "api", "base-path.yaml");
+        await writeFile(specFile, MINIMAL_OPENAPI);
+        const outputDir = path.join(tmpDir.path, "output");
+        await mkdir(outputDir, { recursive: true });
+        const defaultedSettings = getOpenAPISettings();
+
+        const manifest = await collectRawSpecs({
+            specs: [
+                {
+                    ...openApiSpec(specFile),
+                    settings: defaultedSettings,
+                    settingsOverrides: { respectPerSpecBasePath: false }
+                },
+                { ...openApiSpec(specFile), settings: defaultedSettings }
+            ],
+            hostOutputDir: AbsoluteFilePath.of(outputDir),
+            containerBaseDir: "/fern/specs",
+            context: createMockContext()
+        });
+
+        expect(manifest.specs[0]?.apiImportSettings).toHaveProperty("respectPerSpecBasePath", false);
+        expect(manifest.specs[1]?.apiImportSettings).not.toHaveProperty("respectPerSpecBasePath");
     });
 
     it("creates byte-identical source archives for identical inputs", async () => {
@@ -511,7 +653,19 @@ describe("collectRawSpecs", () => {
                     shouldUseUndiscriminatedUnionsWithLiterals: true,
                     inlineAllOfSchemas: true,
                     resolveSchemaCollisions: true,
-                    asyncApiNaming: "v2"
+                    asyncApiNaming: "v2",
+                    filter: { endpoints: ["GET /pets"] },
+                    errorResponses: {
+                        schema: {
+                            type: "object",
+                            properties: { message: { type: "string" } },
+                            required: ["message"]
+                        },
+                        name: "ApiError",
+                        "apply-to": "untyped",
+                        ensure: [{ "status-code": 422, methods: ["post"] }]
+                    },
+                    sharedErrorResponses: true
                 }
             })
         };

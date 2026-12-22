@@ -1,0 +1,2 @@
+- summary: Add optional total and start response paths to offset pagination in Fern definitions and OpenAPI extensions.
+  type: feat

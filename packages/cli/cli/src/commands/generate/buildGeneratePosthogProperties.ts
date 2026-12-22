@@ -4,6 +4,8 @@ import type { Project } from "@fern-api/project-loader";
 import { type FernSdkConfigV1Payload, getFlagIndependentSdkGenApiRouting } from "@fern-api/remote-workspace-runner";
 import type { AbstractAPIWorkspace } from "@fern-api/workspace-loader";
 
+import type { GenerationFailureTelemetry } from "../../cli-context/CliContext.js";
+
 import { expandGroupFilter } from "./expandGroupFilter.js";
 import { filterGenerators } from "./filterGenerators.js";
 import { buildAutomationTargeting, selectGeneratorsForAutomation } from "./selectGeneratorsForAutomation.js";
@@ -82,6 +84,39 @@ export function buildGeneratePosthogProperties({
             sdkGenApiEnabledByGenerator == null
                 ? undefined
                 : requestedGenerators.some(({ sdkGenApiEnabled }) => sdkGenApiEnabled === true)
+    };
+}
+
+/**
+ * Names the generators, route and output mode of a run so that its failure report says what was being
+ * generated. Returns undefined when nothing was requested (the failure is then about selection itself).
+ */
+export function describeGenerationForFailure({
+    requestedGenerators,
+    useLocalDocker
+}: {
+    requestedGenerators: RequestedGeneratorTelemetry[];
+    useLocalDocker: boolean;
+}): GenerationFailureTelemetry | undefined {
+    if (requestedGenerators.length === 0) {
+        return undefined;
+    }
+    const routes = new Set(
+        requestedGenerators.map((generator) =>
+            useLocalDocker
+                ? "local"
+                : generator.sdkGenApiEnabled == null
+                  ? "unknown"
+                  : generator.sdkGenApiEnabled
+                    ? "sdk-gen-api"
+                    : "fiddle"
+        )
+    );
+    const [onlyRoute] = routes;
+    return {
+        generators: requestedGenerators.map(({ name, version }) => `${name}@${version}`).join(", "),
+        generatorRoute: routes.size === 1 && onlyRoute != null ? onlyRoute : "mixed",
+        outputMode: [...new Set(requestedGenerators.map(({ outputMode }) => outputMode))].join(", ")
     };
 }
 

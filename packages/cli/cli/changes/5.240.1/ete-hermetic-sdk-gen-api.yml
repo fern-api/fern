@@ -1,0 +1,4 @@
+- summary: |
+    SDK Gen API generator version discovery now gives up after 15 seconds instead of waiting for the OS connect
+    timeout when the SDK Gen API origin is unreachable.
+  type: fix

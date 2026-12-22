@@ -1,0 +1,4 @@
+- summary: |
+    Add `ai-search.index-graphql` to `docs.yml`. When set to `true`, Ask Fern also
+    indexes GraphQL API reference pages (operations and types). Defaults to `false`.
+  type: feat

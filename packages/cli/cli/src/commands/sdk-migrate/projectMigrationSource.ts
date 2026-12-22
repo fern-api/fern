@@ -16,6 +16,7 @@ import type {
     SdkConfigV1SourceConfig,
     SdkConfigV1SourceSpec
 } from "@postman/sdk-config/sdk-config/v1";
+import { isEqual } from "lodash-es";
 import path from "path";
 
 const DEFAULT_PATH_PARAMETER_STYLE = getOpenAPISettings().inlinePathParameters ? "inline" : "wrapped";
@@ -153,8 +154,8 @@ export function resolveWorkspaceSourceSpecs(
     return (needsReordering ? inConfiguredOrder(matched, configuredDefinitions) : matched).map(
         ({ spec, configuredDefinition }) =>
             spec.type === "protobuf"
-                ? resolveWorkspaceProtobufSpec(spec, configuredDefinition?.location)
-                : resolveWorkspaceSpec(spec, configuredDefinition?.location.settings)
+                ? resolveWorkspaceProtobufSpec(workspacePath, spec, configuredDefinition?.location)
+                : resolveWorkspaceSpec(workspacePath, spec, configuredDefinition?.location.settings)
     );
 }
 
@@ -206,7 +207,11 @@ export function resolveMigrationSourceSpecs({
     generator: generatorsYml.GeneratorInvocation;
 }): ResolvedMigrationSourceSpec[] {
     if (generator.apiOverride?.specs != null) {
-        return resolveGeneratorSpecOverrides(workspace.absoluteFilePath, generator.apiOverride.specs);
+        return resolveGeneratorSpecOverrides(
+            workspace.absoluteFilePath,
+            generator.apiOverride.specs,
+            workspace.generatorsConfiguration?.api?.settings?.errorResponses
+        );
     }
     const workspaceSpecs = resolveWorkspaceSourceSpecs(workspace);
     if (workspaceSpecs != null) {
@@ -233,7 +238,7 @@ export function serializeMigrationSource({
     const usedIds = new Set<string>();
     const serializedSpecs = specs.map((spec): SdkConfigV1SourceSpec => {
         if (spec.type === "protobuf") {
-            return serializeProtobufSpec(spec, uniqueSourceId(spec.idHint, usedIds), sourceRoot);
+            return serializeProtobufSpec(spec, uniqueSourceId(spec.idHint, usedIds), sourceRoot, workingDirectory);
         }
         const id = uniqueSourceId(spec.idHint ?? sourceIdFromPath(spec.absolutePath), usedIds);
         return {
@@ -242,7 +247,9 @@ export function serializeMigrationSource({
             path: relativeSourcePath(sourceRoot, spec.absolutePath),
             ...(spec.name == null ? {} : { name: spec.name }),
             ...(spec.namespace == null ? {} : { namespace: spec.namespace }),
-            ...(spec.apiImportSettings == null ? {} : { apiImportSettings: spec.apiImportSettings }),
+            ...(spec.apiImportSettings == null
+                ? {}
+                : { apiImportSettings: serializeApiImportSettings(spec.apiImportSettings, workingDirectory) }),
             ...(spec.absoluteOverlayPaths.length === 0
                 ? {}
                 : {
@@ -261,7 +268,8 @@ export function serializeMigrationSource({
 function serializeProtobufSpec(
     spec: ResolvedMigrationProtobufSpec,
     id: string,
-    sourceRoot: string
+    sourceRoot: string,
+    workingDirectory: string
 ): SdkConfigV1SourceSpec {
     const { location } = spec;
     const target =
@@ -286,7 +294,9 @@ function serializeProtobufSpec(
     };
     return {
         id,
-        ...(spec.apiImportSettings == null ? {} : { apiImportSettings: spec.apiImportSettings }),
+        ...(spec.apiImportSettings == null
+            ? {}
+            : { apiImportSettings: serializeApiImportSettings(spec.apiImportSettings, workingDirectory) }),
         proto
     };
 }
@@ -374,7 +384,7 @@ function hoistSharedApiImportSettings(specs: SdkConfigV1SourceSpec[]): SdkConfig
     const sharedEntries = Object.entries(firstSettings).filter(
         ([key, value]) =>
             value !== undefined &&
-            specs.every((spec) => spec.apiImportSettings?.[key as keyof ApiImportSettings] === value)
+            specs.every((spec) => isEqual(spec.apiImportSettings?.[key as keyof ApiImportSettings], value))
     );
     if (sharedEntries.length === 0) {
         return { specs };
@@ -396,6 +406,7 @@ function hoistSharedApiImportSettings(specs: SdkConfigV1SourceSpec[]): SdkConfig
 }
 
 function resolveWorkspaceSpec(
+    workspacePath: string,
     spec: Exclude<Spec, ProtobufSpec>,
     settings: generatorsYml.APIDefinitionSettings | undefined
 ): ResolvedMigrationFileSpec {
@@ -413,7 +424,7 @@ function resolveWorkspaceSpec(
                 absolutePath: spec.absoluteFilepath,
                 absoluteOverlayPaths: spec.absoluteFilepathToOverlays == null ? [] : [spec.absoluteFilepathToOverlays],
                 absoluteOverridePaths: normalizePaths(spec.absoluteFilepathToOverrides),
-                apiImportSettings: projectFernApiImportSettings(settings),
+                apiImportSettings: projectFernApiImportSettings(settings, spec.settings?.errorResponses, workspacePath),
                 docsImportSettings: projectFernDocsImportSettings(settings, spec.settings?.errorResponses),
                 hasLegacyOnlyDocsImportSettings: hasSettingsOutsideDocsAllowlist(settings, DOCS_IMPORT_SETTING_KEYS),
                 ...(spec.source.type !== "openapi"
@@ -446,6 +457,7 @@ function resolveWorkspaceSpec(
 }
 
 function resolveWorkspaceProtobufSpec(
+    workspacePath: string,
     spec: ProtobufSpec,
     location: generatorsYml.APIDefinitionLocation | undefined
 ): ResolvedMigrationProtobufSpec {
@@ -465,7 +477,7 @@ function resolveWorkspaceProtobufSpec(
               };
     return {
         absoluteOverridePaths: normalizePaths(spec.absoluteFilepathToOverrides),
-        apiImportSettings: projectFernApiImportSettings(location?.settings),
+        apiImportSettings: projectFernApiImportSettings(location?.settings, undefined, workspacePath),
         dependencies: spec.dependencies,
         fromOpenApi: spec.fromOpenAPI,
         idHint: protobufIdHint(protobufLocation),
@@ -645,7 +657,8 @@ function resolveIdentifiableSource(source: IdentifiableSource): ResolvedMigratio
 
 function resolveGeneratorSpecOverrides(
     workspacePath: string,
-    specs: generatorsYml.ApiConfigurationV2SpecsSchema
+    specs: generatorsYml.ApiConfigurationV2SpecsSchema,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): ResolvedMigrationSourceSpec[] {
     if (!Array.isArray(specs)) {
         throw unsupportedSourceType("conjure");
@@ -660,8 +673,8 @@ function resolveGeneratorSpecOverrides(
             absoluteOverridePaths: normalizeRawPaths(spec.overrides).map((override) =>
                 path.resolve(workspacePath, override)
             ),
-            apiImportSettings: projectRawApiImportSettings(spec.settings),
-            docsImportSettings: projectRawDocsImportSettings(spec.settings, workspacePath),
+            apiImportSettings: projectRawApiImportSettings(spec.settings, workspacePath, inheritedErrorResponses),
+            docsImportSettings: projectRawDocsImportSettings(spec.settings, workspacePath, inheritedErrorResponses),
             hasLegacyOnlyDocsImportSettings: hasSettingsOutsideDocsAllowlist(
                 spec.settings,
                 RAW_DOCS_IMPORT_SETTING_KEYS
@@ -703,45 +716,46 @@ function projectFernDocsImportSettings(
     settings: generatorsYml.APIDefinitionSettings | undefined,
     resolvedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): docsYml.RawSchemas.ApiSpecImportSettings | undefined {
-    if (settings == null) {
+    if (settings == null && resolvedErrorResponses == null) {
         return undefined;
     }
     return omitUndefinedDocsImportSettings({
-        typeDatesAsStrings: settings.typeDatesAsStrings,
-        useBytesForBinaryResponse: settings.useBytesForBinaryResponse,
-        respectParameterContent: settings.respectParameterContent,
-        respectOperationIdWordBoundaries: settings.respectOperationIdWordBoundaries,
-        inferForwardCompatible: settings.inferForwardCompatible,
-        preserveOneOfInAllOf: settings.preserveOneOfInAllOf,
-        anyOfSiblingPropertiesAsObject: settings.anyOfSiblingPropertiesAsObject,
-        errorResponses: projectDocsErrorResponses(resolvedErrorResponses ?? settings.errorResponses)
+        typeDatesAsStrings: settings?.typeDatesAsStrings,
+        useBytesForBinaryResponse: settings?.useBytesForBinaryResponse,
+        respectParameterContent: settings?.respectParameterContent,
+        respectOperationIdWordBoundaries: settings?.respectOperationIdWordBoundaries,
+        inferForwardCompatible: settings?.inferForwardCompatible,
+        preserveOneOfInAllOf: settings?.preserveOneOfInAllOf,
+        anyOfSiblingPropertiesAsObject: settings?.anyOfSiblingPropertiesAsObject,
+        errorResponses: projectErrorResponses(resolvedErrorResponses ?? settings?.errorResponses)
     });
 }
 
 function projectRawDocsImportSettings(
     settings: generatorsYml.OpenApiSettingsSchema | undefined,
-    workspacePath: string
+    workspacePath: string,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): docsYml.RawSchemas.ApiSpecImportSettings | undefined {
-    if (settings == null) {
+    if (settings == null && inheritedErrorResponses == null) {
         return undefined;
     }
-    const errorResponses = settings["error-responses"];
+    const errorResponses = settings?.["error-responses"] ?? inheritedErrorResponses;
     return omitUndefinedDocsImportSettings({
-        typeDatesAsStrings: settings["type-dates-as-strings"],
-        useBytesForBinaryResponse: settings["use-bytes-for-binary-response"],
-        respectParameterContent: settings["respect-parameter-content"],
-        respectOperationIdWordBoundaries: settings["respect-operation-id-word-boundaries"],
-        inferForwardCompatible: settings["infer-forward-compatible"],
-        preserveOneOfInAllOf: settings["preserve-one-of-in-all-of"],
-        anyOfSiblingPropertiesAsObject: settings["any-of-sibling-properties-as-object"],
-        errorResponses: projectDocsErrorResponses(errorResponses, workspacePath)
+        typeDatesAsStrings: settings?.["type-dates-as-strings"],
+        useBytesForBinaryResponse: settings?.["use-bytes-for-binary-response"],
+        respectParameterContent: settings?.["respect-parameter-content"],
+        respectOperationIdWordBoundaries: settings?.["respect-operation-id-word-boundaries"],
+        inferForwardCompatible: settings?.["infer-forward-compatible"],
+        preserveOneOfInAllOf: settings?.["preserve-one-of-in-all-of"],
+        anyOfSiblingPropertiesAsObject: settings?.["any-of-sibling-properties-as-object"],
+        errorResponses: projectErrorResponses(errorResponses, workspacePath)
     });
 }
 
-function projectDocsErrorResponses(
+function projectErrorResponses(
     errorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined,
     workspacePath?: string
-): docsYml.RawSchemas.ApiSpecErrorResponses | undefined {
+): NonNullable<ApiImportSettings["errorResponses"]> | undefined {
     if (errorResponses == null) {
         return undefined;
     }
@@ -782,49 +796,60 @@ function normalizeRawPaths(value: generatorsYml.OverridesSchema | undefined): st
 }
 
 function projectFernApiImportSettings(
-    settings: generatorsYml.APIDefinitionSettings | undefined
+    settings: generatorsYml.APIDefinitionSettings | undefined,
+    resolvedErrorResponses?: generatorsYml.OpenApiErrorResponsesSchema,
+    workspacePath?: string
 ): SdkConfigV1SourceSpec["apiImportSettings"] | undefined {
-    if (settings == null) {
+    if (settings == null && resolvedErrorResponses == null) {
         return undefined;
     }
     // generators.yml exposes one preference for literal unions. Fern's authoritative settings adapter expands
     // that field into both importer flags, so migration must emit both to preserve existing generation behavior.
     // There is no independently configurable discriminatedUnionV2 field in the generators.yml schema.
     const projected = {
-        respectNullableSchemas: settings.respectNullableSchemas,
-        titleAsSchemaName: settings.shouldUseTitleAsName,
-        coerceEnumsToLiterals: settings.coerceEnumsToLiterals,
-        idiomaticRequestNames: settings.shouldUseIdiomaticRequestNames,
-        wrapReferencesToNullableInOptional: settings.wrapReferencesToNullableInOptional,
-        coerceOptionalSchemasToNullable: settings.coerceOptionalSchemasToNullable,
-        pathParameterOrder: settings.pathParameterOrder,
-        onlyIncludeReferencedSchemas: settings.onlyIncludeReferencedSchemas,
-        objectQueryParameters: settings.objectQueryParameters,
-        typeDatesAsStrings: settings.typeDatesAsStrings,
-        groupMultiApiEnvironments: settings.groupMultiApiEnvironments,
-        ignoreTags: settings.ignoreTags,
-        disambiguateRequestNames: settings.disambiguateRequestNames,
-        respectReadonlySchemas: settings.respectReadonlySchemas,
-        discriminatedUnionV2: settings.shouldUseUndiscriminatedUnionsWithLiterals,
-        undiscriminatedUnionsWithLiterals: settings.shouldUseUndiscriminatedUnionsWithLiterals,
-        inlineAllOfSchemas: settings.inlineAllOfSchemas,
-        resolveSchemaCollisions: settings.resolveSchemaCollisions,
-        asyncApiMessageNaming: settings.asyncApiMessageNaming,
-        defaultIntegerFormat: settings.defaultIntegerFormat
+        filter: settings?.filter,
+        respectNullableSchemas: settings?.respectNullableSchemas,
+        titleAsSchemaName: settings?.shouldUseTitleAsName,
+        coerceEnumsToLiterals: settings?.coerceEnumsToLiterals,
+        idiomaticRequestNames: settings?.shouldUseIdiomaticRequestNames,
+        wrapReferencesToNullableInOptional: settings?.wrapReferencesToNullableInOptional,
+        coerceOptionalSchemasToNullable: settings?.coerceOptionalSchemasToNullable,
+        pathParameterOrder: settings?.pathParameterOrder,
+        onlyIncludeReferencedSchemas: settings?.onlyIncludeReferencedSchemas,
+        objectQueryParameters: settings?.objectQueryParameters,
+        typeDatesAsStrings: settings?.typeDatesAsStrings,
+        groupMultiApiEnvironments: settings?.groupMultiApiEnvironments,
+        respectPerSpecBasePath: settings?.respectPerSpecBasePath,
+        ignoreTags: settings?.ignoreTags,
+        disambiguateRequestNames: settings?.disambiguateRequestNames,
+        respectReadonlySchemas: settings?.respectReadonlySchemas,
+        discriminatedUnionV2: settings?.shouldUseUndiscriminatedUnionsWithLiterals,
+        undiscriminatedUnionsWithLiterals: settings?.shouldUseUndiscriminatedUnionsWithLiterals,
+        inlineAllOfSchemas: settings?.inlineAllOfSchemas,
+        resolveSchemaCollisions: settings?.resolveSchemaCollisions,
+        asyncApiMessageNaming: settings?.asyncApiMessageNaming,
+        defaultIntegerFormat: settings?.defaultIntegerFormat,
+        errorResponses: projectErrorResponses(resolvedErrorResponses ?? settings?.errorResponses, workspacePath)
     };
     const defined = Object.fromEntries(Object.entries(projected).filter(([, value]) => value !== undefined));
     return Object.keys(defined).length === 0 ? undefined : (defined as SdkConfigV1SourceSpec["apiImportSettings"]);
 }
 
 function projectRawApiImportSettings(
-    settings: generatorsYml.OpenApiSettingsSchema | undefined
+    settings: generatorsYml.OpenApiSettingsSchema | undefined,
+    workspacePath: string,
+    inheritedErrorResponses: generatorsYml.OpenApiErrorResponsesSchema | undefined
 ): SdkConfigV1SourceSpec["apiImportSettings"] | undefined {
-    if (settings == null) {
+    if (settings == null && inheritedErrorResponses == null) {
         return undefined;
+    }
+    if (settings == null) {
+        return { errorResponses: projectErrorResponses(inheritedErrorResponses, workspacePath) };
     }
     // Keep this raw projection aligned with getAPIDefinitionSettings, which intentionally maps
     // prefer-undiscriminated-unions-with-literals to both importer flags.
     return {
+        ...(settings.filter == null ? {} : { filter: settings.filter }),
         ...(settings["respect-nullable-schemas"] == null
             ? {}
             : { respectNullableSchemas: settings["respect-nullable-schemas"] }),
@@ -860,6 +885,11 @@ function projectRawApiImportSettings(
             : {
                   groupMultiApiEnvironments: settings["group-multi-api-environments"]
               }),
+        ...(settings["respect-per-spec-base-path"] == null
+            ? {}
+            : {
+                  respectPerSpecBasePath: settings["respect-per-spec-base-path"]
+              }),
         ...(settings["ignore-tags"] == null ? {} : { ignoreTags: settings["ignore-tags"] }),
         ...(settings["disambiguate-request-names"] == null
             ? {}
@@ -879,7 +909,33 @@ function projectRawApiImportSettings(
             : { resolveSchemaCollisions: settings["resolve-schema-collisions"] }),
         ...(settings["default-integer-format"] == null
             ? {}
-            : { defaultIntegerFormat: settings["default-integer-format"] })
+            : { defaultIntegerFormat: settings["default-integer-format"] }),
+        ...(settings["error-responses"] == null && inheritedErrorResponses == null
+            ? {}
+            : {
+                  errorResponses: projectErrorResponses(
+                      settings["error-responses"] ?? inheritedErrorResponses,
+                      workspacePath
+                  )
+              })
+    };
+}
+
+function serializeApiImportSettings(settings: ApiImportSettings, workingDirectory: string): ApiImportSettings {
+    const errorResponses = settings.errorResponses;
+    if (
+        errorResponses == null ||
+        typeof errorResponses.schema !== "string" ||
+        !path.isAbsolute(errorResponses.schema)
+    ) {
+        return settings;
+    }
+    return {
+        ...settings,
+        errorResponses: {
+            ...errorResponses,
+            schema: relativeSourcePath(workingDirectory, errorResponses.schema)
+        }
     };
 }
 

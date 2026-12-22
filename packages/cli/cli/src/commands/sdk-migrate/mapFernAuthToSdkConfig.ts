@@ -20,7 +20,7 @@ type SdkConfigOAuthScheme = Extract<SdkConfigAuthScheme, { type: "oauth2" }>;
 type FernAuthReference = string | RawSchemas.AuthSchemeReferenceSchema;
 type Path = Array<string | number>;
 type DefinitionFiles = ReturnType<typeof getAllDefinitionFiles>;
-type EndpointUrl = { url: string } | { failure: string };
+type EndpointUrl = { url: string; environmentTokenUrls?: Record<string, string> } | { failure: string };
 
 interface ResolvedEndpoint {
     endpoint: RawSchemas.HttpEndpointSchema;
@@ -311,6 +311,7 @@ function mapClientCredentialsFlow(oauth: RawSchemas.OAuthSchemeSchema, definitio
         flow: {
             type: "client-credentials",
             tokenUrl: token.url,
+            ...optional("environmentTokenUrls", token.environmentTokenUrls),
             ...optional("refreshUrl", refreshUrl),
             ...mapOAuthScopes(oauth)
         },
@@ -498,17 +499,19 @@ function findEndpointByName(
 
 /**
  * Endpoints served from the API base URL keep a relative path. An endpoint or service `url` override
- * names a multi-URL environment entry; it becomes an absolute URL only when every environment agrees
- * on it, because flows[].tokenUrl cannot vary by environment.
+ * names a multi-URL environment entry. When its value differs by environment, the default URL stays
+ * in flows[].tokenUrl and every named value is preserved in flows[].environmentTokenUrls.
  */
 function withEndpointBaseUrl(path: string, urlId: string | undefined, root: FernApiContents): EndpointUrl {
     if (urlId == null || urlId === root["default-url"]) {
         return { url: path };
     }
-    const environmentUrls = Object.entries(root.environments ?? {}).map(([name, environment]) => ({
-        name,
-        url: typeof environment === "object" && "urls" in environment ? environment.urls[urlId] : undefined
-    }));
+    const environmentUrls = Object.entries(root.environments ?? {})
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([name, environment]) => ({
+            name,
+            url: typeof environment === "object" && "urls" in environment ? environment.urls[urlId] : undefined
+        }));
     const undeclared = environmentUrls.filter(({ url }) => url == null).map(({ name }) => name);
     if (environmentUrls.length === 0 || undeclared.length > 0) {
         const where =
@@ -517,11 +520,27 @@ function withEndpointBaseUrl(path: string, urlId: string | undefined, root: Fern
                 : `is missing from environments ${undeclared.join(", ")}`;
         return { failure: `uses environment URL '${urlId}', which ${where}` };
     }
-    const distinct = [...new Set(environmentUrls.map(({ url }) => url))];
+    const resolvedEnvironmentUrls = environmentUrls.map(({ name, url }) => ({
+        name,
+        url: url as string
+    }));
+    const distinct = [...new Set(resolvedEnvironmentUrls.map(({ url }) => url))];
     const baseUrl = distinct[0];
-    if (distinct.length > 1 || baseUrl == null) {
-        const values = environmentUrls.map(({ name, url }) => `${name}: ${url}`).join(", ");
-        return { failure: `uses environment URL '${urlId}', which differs across environments (${values})` };
+    if (baseUrl == null) {
+        return { failure: `uses environment URL '${urlId}', which has no value` };
+    }
+    if (distinct.length > 1) {
+        const environmentTokenUrls = Object.fromEntries(
+            resolvedEnvironmentUrls.map(({ name, url }) => [name, `${stripTrailingSlashes(url)}${path}`])
+        );
+        const defaultEnvironment = root["default-environment"];
+        const defaultTokenUrl =
+            (defaultEnvironment == null ? undefined : environmentTokenUrls[defaultEnvironment]) ??
+            environmentTokenUrls[resolvedEnvironmentUrls[0]?.name ?? ""];
+        if (defaultTokenUrl == null) {
+            return { failure: `uses environment URL '${urlId}', which has no default value` };
+        }
+        return { url: defaultTokenUrl, environmentTokenUrls };
     }
     return { url: `${stripTrailingSlashes(baseUrl)}${path}` };
 }

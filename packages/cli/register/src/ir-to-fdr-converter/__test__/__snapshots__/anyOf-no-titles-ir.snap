@@ -152,6 +152,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Example endpoint using anyOf without titles",
           "docs": "Demonstrates anyOf without title fields.",
           "errors": [

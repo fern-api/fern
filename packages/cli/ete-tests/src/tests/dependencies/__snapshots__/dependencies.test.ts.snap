@@ -215,6 +215,7 @@ exports[`dependencies > correctly incorporates dependencies 1`] = `
                     "name": "rootEndpoint",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -785,4 +786,4 @@ exports[`dependencies > correctly incorporates dependencies 1`] = `
 }"
 `;
 
-exports[`dependencies > file dependencies 1`] = `2446509`;
+exports[`dependencies > file dependencies 1`] = `2446878`;

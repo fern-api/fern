@@ -45,6 +45,8 @@ export interface ParseOpenAPIOptions {
     defaultFormParameterEncoding: "form" | "json" | undefined;
     /* Whether or not to use the `bytes` type for binary responses. */
     useBytesForBinaryResponse: boolean;
+    /* Whether to append `[]` to wire keys of explicitly exploded multipart/form-data array properties. */
+    explodeMultipartArraysWithBrackets: boolean;
     /* Whether or not to respect forward compatible enums in OpenAPI specifications. */
     respectForwardCompatibleEnums: boolean;
     /* Whether or not to inline allOf schemas. */
@@ -114,6 +116,12 @@ export interface ParseOpenAPIOptions {
      * This is useful for organizations with multiple APIs deployed to the same set of environments.
      */
     groupMultiApiEnvironments: boolean;
+
+    /**
+     * With `groupMultiApiEnvironments`, the name of this spec's base URL in each grouped environment.
+     * If undefined, the name is derived from the hostname of the spec's first server.
+     */
+    baseUrlName: string | undefined;
 
     /**
      * If true, group servers by host into unified environments regardless of protocol.
@@ -278,6 +286,7 @@ export const DEFAULT_PARSE_OPENAPI_SETTINGS: ParseOpenAPIOptions = {
     exampleGeneration: undefined,
     defaultFormParameterEncoding: "json",
     useBytesForBinaryResponse: false,
+    explodeMultipartArraysWithBrackets: false,
     respectForwardCompatibleEnums: false,
     additionalPropertiesDefaultsTo: false,
     typeDatesAsStrings: false,
@@ -287,6 +296,7 @@ export const DEFAULT_PARSE_OPENAPI_SETTINGS: ParseOpenAPIOptions = {
     inlineAllOfSchemas: false,
     resolveAliases: false,
     groupMultiApiEnvironments: false,
+    baseUrlName: undefined,
     groupEnvironmentsByHost: false,
     wrapReferencesToNullableInOptional: false,
     coerceOptionalSchemasToNullable: false,
@@ -346,7 +356,11 @@ export function getParseOptions({
     overrides?: Partial<ParseOpenAPIOptions>;
 }): ParseOpenAPIOptions {
     const overrideOnly = new Set<keyof ParseOpenAPIOptions>(["disableExamples", "preserveSchemaIds"]);
-    const undefinedIfAbsent = new Set<keyof ParseOpenAPIOptions>(["exampleGeneration", "defaultFormParameterEncoding"]);
+    const undefinedIfAbsent = new Set<keyof ParseOpenAPIOptions>([
+        "exampleGeneration",
+        "defaultFormParameterEncoding",
+        "baseUrlName"
+    ]);
 
     return mergeOptions<ParseOpenAPIOptions>({
         defaults: DEFAULT_PARSE_OPENAPI_SETTINGS,

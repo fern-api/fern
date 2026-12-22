@@ -4,6 +4,7 @@ import type * as FernDocsConfig from "../../../../api/index.js";
 import * as core from "../../../../core/index.js";
 import type * as serializers from "../../../index.js";
 import { EmbeddingConfig } from "./EmbeddingConfig.js";
+import { FeedbackSettingsConfig } from "./FeedbackSettingsConfig.js";
 import { HttpSnippetsConfig } from "./HttpSnippetsConfig.js";
 import { Language } from "./Language.js";
 import { SearchSettingsConfig } from "./SearchSettingsConfig.js";
@@ -32,6 +33,10 @@ export const DocsSettingsConfig: core.serialization.ObjectSchema<
         "disable-explorer-proxy",
         core.serialization.boolean().optional(),
     ),
+    explorerProxyHosts: core.serialization.property(
+        "explorer-proxy-hosts",
+        core.serialization.list(core.serialization.string()).optional(),
+    ),
     disableEnvironmentEditing: core.serialization.property(
         "disable-environment-editing",
         core.serialization.boolean().optional(),
@@ -46,10 +51,15 @@ export const DocsSettingsConfig: core.serialization.ObjectSchema<
         "show-headers-in-examples",
         core.serialization.boolean().optional(),
     ),
+    wrapApiReferenceCode: core.serialization.property(
+        "wrap-api-reference-code",
+        core.serialization.boolean().optional(),
+    ),
     requireAnalyticsConsent: core.serialization.property(
         "require-analytics-consent",
         core.serialization.boolean().optional(),
     ),
+    feedback: FeedbackSettingsConfig.optional(),
 });
 
 export declare namespace DocsSettingsConfig {
@@ -63,6 +73,7 @@ export declare namespace DocsSettingsConfig {
         "hide-404-page"?: boolean | null;
         "use-javascript-as-typescript"?: boolean | null;
         "disable-explorer-proxy"?: boolean | null;
+        "explorer-proxy-hosts"?: string[] | null;
         "disable-environment-editing"?: boolean | null;
         "disable-analytics"?: boolean | null;
         language?: Language.Raw | null;
@@ -71,6 +82,8 @@ export declare namespace DocsSettingsConfig {
         "websocket-oneof-display"?: WebSocketOneofDisplay.Raw | null;
         embedding?: EmbeddingConfig.Raw | null;
         "show-headers-in-examples"?: boolean | null;
+        "wrap-api-reference-code"?: boolean | null;
         "require-analytics-consent"?: boolean | null;
+        feedback?: FeedbackSettingsConfig.Raw | null;
     }
 }

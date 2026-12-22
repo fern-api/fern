@@ -1,0 +1,3 @@
+- summary: |
+    Add `fern check` docs validation rules `foreign-syntax` (warns on other-framework syntax like `:::` admonitions, Liquid tags, Hugo shortcodes, and `[[wiki]]` links) and `void-tags` (warns when an HTML void element such as `<br>` is not self-closed).
+  type: feat

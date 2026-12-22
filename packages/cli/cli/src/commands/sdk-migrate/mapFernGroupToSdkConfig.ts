@@ -16,6 +16,8 @@ import type { SourceDerivedApiFields } from "./projectMigrationSource.js";
 export interface MappingResult {
     diagnostics: FernConfigMappingDiagnostic[];
     sdkConfig: ReturnType<typeof validateSdkConfigV1>;
+    /** Header wire name -> the name earlier CLI versions wrote for it (the SDK alias), when that differs. */
+    previousHeaderNames?: Record<string, string>;
 }
 
 export function mapFernGroupToSdkConfig({
@@ -48,13 +50,19 @@ export function mapFernGroupToSdkConfig({
         }
     };
     const mapped = mapFernConfigToSdkConfigV1(input);
+    // The mapper needs the resolved legacy version to preserve version-specific defaults, but
+    // migrated targets intentionally float to the latest compatible generator.
+    const unpinnedSdkConfig = {
+        ...mapped.sdkConfig,
+        targets: mapped.sdkConfig.targets.map(({ generatorVersion: _generatorVersion, ...target }) => target)
+    };
     const sdkConfig =
-        clientPathParameterStyle == null || mapped.sdkConfig.client?.pathParameterStyle != null
-            ? mapped.sdkConfig
+        clientPathParameterStyle == null || unpinnedSdkConfig.client?.pathParameterStyle != null
+            ? unpinnedSdkConfig
             : {
-                  ...mapped.sdkConfig,
+                  ...unpinnedSdkConfig,
                   client: {
-                      ...(mapped.sdkConfig.client ?? {}),
+                      ...(unpinnedSdkConfig.client ?? {}),
                       pathParameterStyle: clientPathParameterStyle
                   }
               };
@@ -63,9 +71,15 @@ export function mapFernGroupToSdkConfig({
         migratePublishCredentials(generator.outputMode, index)
     );
     return {
+        ...(Object.keys(apiProjection.previousHeaderNames).length === 0
+            ? {}
+            : { previousHeaderNames: apiProjection.previousHeaderNames }),
         diagnostics: [
             ...apiProjection.diagnostics,
-            ...mapped.unsupportedFields.filter((diagnostic) => !isPublishCredentialDiagnostic(diagnostic)),
+            ...mapped.unsupportedFields.filter(
+                (diagnostic) =>
+                    !isPublishCredentialDiagnostic(diagnostic) && !isUnpinnedGeneratorVersionDiagnostic(diagnostic)
+            ),
             ...migrationCredentials.flatMap((result) => result.diagnostics)
         ],
         sdkConfig: {
@@ -258,15 +272,34 @@ function isPublishCredentialDiagnostic(diagnostic: FernConfigMappingDiagnostic):
     );
 }
 
+function isUnpinnedGeneratorVersionDiagnostic(diagnostic: FernConfigMappingDiagnostic): boolean {
+    // The resolved version is supplied only so the mapper can preserve version-specific defaults.
+    // Migration deliberately removes every target pin, so a floating legacy tag needs no exact pin.
+    return diagnostic.code === "FERN_GENERATOR_VERSION_NOT_EXACT";
+}
+
 export function mapFernDefinitionToSdkConfigApi(
     definition: FernDefinition,
     sourceDerivedApiFields?: SourceDerivedApiFields
 ): {
     api: SdkConfigV1ApiConfigInput;
     diagnostics: FernConfigMappingDiagnostic[];
+    previousHeaderNames: Record<string, string>;
 } {
     const root = definition.rootApiFile.contents;
-    const environments = sourceDerivedApiFields?.environments
+    const auth = sourceDerivedApiFields?.auth ? { diagnostics: [] } : mapFernAuthToSdkConfig(definition);
+    const requiresExplicitEnvironments = auth.auth?.schemes.some(
+        (scheme) =>
+            scheme.type === "oauth2" &&
+            scheme.flows.some(
+                (flow) =>
+                    flow.type === "client-credentials" &&
+                    flow.environmentTokenUrls != null &&
+                    Object.keys(flow.environmentTokenUrls).length > 0
+            )
+    );
+    const omitSourceDerivedEnvironments = sourceDerivedApiFields?.environments && !requiresExplicitEnvironments;
+    const environments = omitSourceDerivedEnvironments
         ? []
         : Object.entries(root.environments ?? {})
               .sort(([left], [right]) => left.localeCompare(right))
@@ -280,32 +313,70 @@ export function mapFernDefinitionToSdkConfigApi(
     const sourceDerivedHeaderNames = new Set(
         (sourceDerivedApiFields?.headerNames ?? []).map((headerName) => headerName.toLowerCase())
     );
+    const headerDiagnostics: FernConfigMappingDiagnostic[] = [];
+    const previousHeaderNames: Record<string, string> = {};
     const headers = Object.entries(root.headers ?? {})
         .filter(([headerName]) => !sourceDerivedHeaderNames.has(headerName.toLowerCase()))
-        .map(([headerName, header]) =>
-            typeof header === "string"
-                ? { name: headerName }
-                : {
-                      name: header.name ?? headerName,
-                      ...(header.env == null ? {} : { environmentVariable: header.env }),
-                      ...(header.docs == null ? {} : { description: header.docs })
-                  }
-        );
-    const auth = sourceDerivedApiFields?.auth ? { diagnostics: [] } : mapFernAuthToSdkConfig(definition);
+        .map(([headerName, header]) => {
+            if (typeof header === "string") {
+                return { name: headerName };
+            }
+            const clientDefault = header["client-default"];
+            const hasUsableDefault =
+                typeof clientDefault === "string" ||
+                typeof clientDefault === "number" ||
+                typeof clientDefault === "boolean";
+            if (clientDefault != null && !hasUsableDefault) {
+                headerDiagnostics.push(headerClientDefaultDiagnostic(headerName));
+            }
+            if (header.name != null && header.name !== headerName) {
+                headerDiagnostics.push(headerAliasDiagnostic(headerName));
+                previousHeaderNames[headerName] = header.name;
+            }
+            return {
+                name: headerName,
+                ...(hasUsableDefault ? { value: String(clientDefault) } : {}),
+                ...(header.env == null ? {} : { environmentVariable: header.env }),
+                ...(header.docs == null ? {} : { description: header.docs })
+            };
+        });
     const baseUrl = sourceDerivedApiFields?.environments
         ? undefined
         : (root["default-url"] ?? definition.rootApiFile.defaultUrl);
     return {
         api: {
             ...(baseUrl == null ? {} : { baseUrl }),
-            ...(sourceDerivedApiFields?.environments || root["default-environment"] == null
+            ...(omitSourceDerivedEnvironments || root["default-environment"] == null
                 ? {}
                 : { defaultEnvironment: root["default-environment"] }),
             ...(environments.length === 0 ? {} : { environments }),
             ...(headers.length === 0 ? {} : { headers }),
             ...(auth.auth == null ? {} : { auth: auth.auth })
         },
-        diagnostics: auth.diagnostics
+        diagnostics: [...headerDiagnostics, ...auth.diagnostics],
+        previousHeaderNames
+    };
+}
+
+function headerAliasDiagnostic(headerName: string): FernConfigMappingDiagnostic {
+    return {
+        code: "FERN_HEADER_ALIAS_NOT_SUPPORTED",
+        severity: "warning",
+        path: ["api", "headers", headerName, "name"],
+        reason: `SDK Config headers have no SDK parameter alias, so the "name" field was dropped. The header is sent as "${headerName}".`,
+        suggestedAction:
+            "The generated SDK derives its option name from the header name. Review the generated client option name."
+    };
+}
+
+function headerClientDefaultDiagnostic(headerName: string): FernConfigMappingDiagnostic {
+    return {
+        code: "FERN_HEADER_CLIENT_DEFAULT_NOT_SUPPORTED",
+        severity: "warning",
+        path: ["api", "headers", headerName, "client-default"],
+        reason: `The "client-default" value is not a string, number or boolean and was dropped.`,
+        sdkConfigPath: ["api", "headers", headerName, "value"],
+        suggestedAction: `Set api.headers[].value for "${headerName}" to a string default.`
     };
 }
 
@@ -326,11 +397,12 @@ function mapEnvironmentUrls(
 function normalizeGeneratorForMapping(generator: generatorsYml.GeneratorInvocation): FernResolvedGeneratorInput {
     const omitSynthesizedDownloadSnippets = generator.raw != null && !generator.raw.snippets?.path;
     const outputMode = normalizeResolvedOutput(generator.outputMode);
+    // Fern resolves `api.settings.webhook-signature` onto the invocation as `webhookSignatureConfig`; the SDK Config
+    // mapper reads it as `webhookSignature`.
+    const { webhookSignatureConfig, ...rest } = generator;
     return {
-        ...generator,
-        // Migrated SDK Config targets intentionally float to the latest supported generator.
-        // Customers can add generatorVersion later when they want to pin an exact version.
-        version: undefined,
+        ...rest,
+        ...(webhookSignatureConfig == null ? {} : { webhookSignature: webhookSignatureConfig }),
         outputMode: omitSynthesizedDownloadSnippets ? omitDownloadSnippetsFromDownloadFiles(outputMode) : outputMode
     };
 }

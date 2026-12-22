@@ -130,4 +130,15 @@ describe("DocsYmlSchemas", () => {
         expect(parsed.check?.rules?.["valid-docs-endpoints"]).toBe("warn");
         expect(parsed.check?.rules?.["broken-links"]).toBeUndefined();
     });
+
+    it("DocsConfiguration keeps a root changelog and its subscribe link", () => {
+        const parsed = DocsConfiguration.parse({
+            instances: [],
+            changelog: { changelog: "./changelog", subscribe: { label: "Subscribe", href: "/docs/subscribe" } }
+        });
+        expect(parsed.changelog).toEqual({
+            changelog: "./changelog",
+            subscribe: { label: "Subscribe", href: "/docs/subscribe" }
+        });
+    });
 });

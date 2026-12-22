@@ -56,6 +56,7 @@ const UNDEFINED_API_DEFINITION_SETTINGS: generatorsYml.APIDefinitionSettings = {
     filter: undefined,
     exampleGeneration: undefined,
     defaultFormParameterEncoding: undefined,
+    explodeMultipartArraysWithBrackets: undefined,
     additionalPropertiesDefaultsTo: undefined,
     typeDatesAsStrings: undefined,
     preserveSingleSchemaOneOf: undefined,
@@ -64,6 +65,7 @@ const UNDEFINED_API_DEFINITION_SETTINGS: generatorsYml.APIDefinitionSettings = {
     inlineAllOfSchemas: undefined,
     resolveAliases: undefined,
     groupMultiApiEnvironments: undefined,
+    baseUrlName: undefined,
     groupEnvironmentsByHost: undefined,
     multiServerStrategy: undefined,
     inferDefaultEnvironment: undefined,
@@ -184,6 +186,7 @@ export function parseOpenApiDefinitionSettingsSchema(
         filter: settings?.filter,
         exampleGeneration: settings?.["example-generation"],
         defaultFormParameterEncoding: settings?.["default-form-parameter-encoding"],
+        explodeMultipartArraysWithBrackets: settings?.["explode-multipart-arrays-with-brackets"],
         useBytesForBinaryResponse: settings?.["use-bytes-for-binary-response"],
         respectForwardCompatibleEnums: settings?.["respect-forward-compatible-enums"],
         respectOptionalRequestBody: settings?.["respect-optional-request-body"],
@@ -195,6 +198,7 @@ export function parseOpenApiDefinitionSettingsSchema(
         inlineAllOfSchemas: settings?.["inline-all-of-schemas"],
         resolveAliases: settings?.["resolve-aliases"],
         groupMultiApiEnvironments: settings?.["group-multi-api-environments"],
+        baseUrlName: settings?.["base-url-name"],
         groupEnvironmentsByHost: settings?.["group-environments-by-host"],
         multiServerStrategy: settings?.["multi-server-strategy"],
         defaultIntegerFormat: settings?.["default-integer-format"],
@@ -675,7 +679,14 @@ async function convertGroup({
     return {
         groupName,
         reviewers: group.reviewers,
-        audiences: group.audiences == null ? { type: "all" } : { type: "select", audiences: group.audiences },
+        audiences:
+            group.audiences == null
+                ? { type: "all" }
+                : {
+                      type: "select",
+                      audiences: group.audiences,
+                      includeUntaggedEndpoints: group.untaggedEndpointsInAllAudiences ?? false
+                  },
         generators: await Promise.all(
             group.generators.map((generator) =>
                 convertGenerator({

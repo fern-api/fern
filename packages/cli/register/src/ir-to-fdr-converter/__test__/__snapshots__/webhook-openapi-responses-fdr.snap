@@ -85,7 +85,7 @@
               "properties": [
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Unique event identifier",
                   "exploded": false,
                   "key": "eventId",
@@ -105,7 +105,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Type of the event",
                   "exploded": false,
                   "key": "eventType",
@@ -119,7 +119,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Unique document identifier",
                   "exploded": false,
                   "key": "documentId",
@@ -139,7 +139,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "Name of the uploaded file",
                   "exploded": false,
                   "key": "fileName",
@@ -159,7 +159,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "MIME type of the uploaded file",
                   "exploded": false,
                   "key": "mimeType",
@@ -179,7 +179,7 @@
                 },
                 {
                   "availability": undefined,
-                  "contentType": "multipart/form-data",
+                  "contentType": undefined,
                   "description": "When the document was uploaded",
                   "exploded": false,
                   "key": "uploadedAt",

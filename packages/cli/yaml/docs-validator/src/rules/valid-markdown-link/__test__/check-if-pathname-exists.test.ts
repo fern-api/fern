@@ -1,5 +1,7 @@
+import { AbsoluteFilePath } from "@fern-api/fs-utils";
 import { describe, expect, it } from "vitest";
 
+import { checkIfPathnameExists, hasPageSlug } from "../check-if-pathname-exists.js";
 import { isDynamicSpecialDocPage } from "../dynamic-special-doc-page.js";
 import { withBasePathPrepended } from "../with-base-path-prepended.js";
 
@@ -123,5 +125,140 @@ describe("isDynamicSpecialDocPage", () => {
 
     it("does not match basePath-prefixed path when inner path is invalid", () => {
         expect(isDynamicSpecialDocPage("/docs/other/file.json", "/docs")).toBe(false);
+    });
+});
+
+describe("hasPageSlug", () => {
+    const pageSlugs = new Set([
+        "docs/quickstart",
+        "docs/plants/care",
+        "docs/api-reference",
+        "docs/llms.txt",
+        "docs/openapi.json"
+    ]);
+
+    it("matches exact page slugs", () => {
+        expect(hasPageSlug(pageSlugs, "docs/quickstart")).toBe(true);
+    });
+
+    it("matches .md and .mdx twins of valid page slugs", () => {
+        expect(hasPageSlug(pageSlugs, "docs/quickstart.md")).toBe(true);
+        expect(hasPageSlug(pageSlugs, "docs/quickstart.mdx")).toBe(true);
+        expect(hasPageSlug(pageSlugs, "docs/plants/care.md")).toBe(true);
+    });
+
+    it("matches section-scoped llms.txt for valid slugs", () => {
+        expect(hasPageSlug(pageSlugs, "docs/api-reference/llms.txt")).toBe(true);
+    });
+
+    it("rejects .md, .mdx, and scoped llms.txt when the base slug does not exist", () => {
+        expect(hasPageSlug(pageSlugs, "docs/missing.md")).toBe(false);
+        expect(hasPageSlug(pageSlugs, "docs/missing.mdx")).toBe(false);
+        expect(hasPageSlug(pageSlugs, "docs/missing/llms.txt")).toBe(false);
+    });
+
+    it("does not treat special doc pages as valid bases for .md or /llms.txt", () => {
+        expect(hasPageSlug(pageSlugs, "docs/llms.txt.md")).toBe(false);
+        expect(hasPageSlug(pageSlugs, "docs/openapi.json.md")).toBe(false);
+        expect(hasPageSlug(pageSlugs, "docs/openapi.json/llms.txt")).toBe(false);
+    });
+});
+
+describe("checkIfPathnameExists with .md twins and scoped llms.txt", () => {
+    const workspaceAbsoluteFilePath = AbsoluteFilePath.of("/tmp/fern-plants-validator-test");
+    const sourceFile = AbsoluteFilePath.of("/tmp/fern-plants-validator-test/pages/intro.mdx");
+    const pageSlugs = new Set([
+        "docs/intro",
+        "docs/quickstart",
+        "docs/api-reference",
+        "docs/v2/guide",
+        "docs/llms.txt"
+    ]);
+    const absoluteFilePathsToSlugs = new Map<AbsoluteFilePath, string[]>([
+        [sourceFile, ["docs/intro", "docs/v2/intro"]]
+    ]);
+    const baseUrl = { domain: "docs.example.com", basePath: "/docs" };
+
+    it("accepts basePath-prefixed .md and .mdx page twin URLs", async () => {
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/docs/quickstart.md",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl
+            })
+        ).resolves.toBe(true);
+
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/docs/quickstart.mdx",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl
+            })
+        ).resolves.toBe(true);
+    });
+
+    it("accepts site-relative .md page twin URLs without basePath", async () => {
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/quickstart.md",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl
+            })
+        ).resolves.toBe(true);
+    });
+
+    it("accepts version-context .md page twin URLs", async () => {
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/guide.md",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl,
+                versionSlugs: ["docs/v2"]
+            })
+        ).resolves.toBe(true);
+    });
+
+    it("accepts section-scoped llms.txt URLs", async () => {
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/docs/api-reference/llms.txt",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl
+            })
+        ).resolves.toBe(true);
+    });
+
+    it("still flags .md links to nonexistent pages as broken", async () => {
+        await expect(
+            checkIfPathnameExists({
+                pathname: "/docs/does-not-exist.md",
+                markdown: true,
+                absoluteFilepath: sourceFile,
+                workspaceAbsoluteFilePath,
+                pageSlugs,
+                absoluteFilePathsToSlugs,
+                baseUrl
+            })
+        ).resolves.toEqual(["/docs/intro", "/docs/v2/intro"]);
     });
 });

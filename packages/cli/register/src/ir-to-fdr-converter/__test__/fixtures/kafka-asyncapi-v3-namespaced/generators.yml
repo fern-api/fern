@@ -1,0 +1,4 @@
+api:
+  specs:
+    - asyncapi: ../kafka-asyncapi-v3/asyncapi.yml
+      namespace: events

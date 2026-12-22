@@ -369,6 +369,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": "Create client",
           "docs": undefined,
           "errors": [],

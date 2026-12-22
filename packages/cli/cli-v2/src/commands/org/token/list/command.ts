@@ -19,13 +19,6 @@ export class ListTokensCommand {
     public async handle(context: Context, args: ListTokensCommand.Args): Promise<void> {
         const token = await context.getTokenOrPrompt();
 
-        if (token.type === "organization") {
-            context.stderr.error(
-                `${Icons.error} Organization tokens cannot list API tokens. Unset the FERN_TOKEN environment variable and run 'fern auth login' to list tokens.`
-            );
-            throw new CliError({ code: CliError.Code.AuthError });
-        }
-
         const venus = createVenusService({ token: token.value, headers: context.headers });
 
         // The api-keys endpoints take the org name as organizationId, same as the dashboard.
@@ -58,6 +51,7 @@ export class ListTokensCommand {
                 JSON.stringify(
                     tokens.map((t) => ({
                         tokenId: t.tokenId,
+                        role: t.role ?? null,
                         status: t.status.type,
                         createdTime: t.createdTime.toISOString(),
                         description: t.description ?? null
@@ -91,9 +85,10 @@ export class ListTokensCommand {
                 default:
                     assertNever(meta.status);
             }
+            const role = meta.role != null ? `  ${Colors.dim(meta.role)}` : "";
             const description = meta.description != null ? `  ${Colors.dim(meta.description)}` : "";
             const created = meta.createdTime.toLocaleDateString();
-            context.stdout.info(`${meta.tokenId}  ${status}  ${Colors.dim(created)}${description}`);
+            context.stdout.info(`${meta.tokenId}${role}  ${status}  ${Colors.dim(created)}${description}`);
         }
     }
 }

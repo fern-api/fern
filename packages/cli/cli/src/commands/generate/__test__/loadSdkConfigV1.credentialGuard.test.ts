@@ -36,6 +36,8 @@ const CANARY_ENV: Record<string, string> = {
     CANARY_HOMEBREW_TOKEN: "ghp_homebrew_canary",
     CANARY_SCOOP_TOKEN: "ghp_scoop_canary"
 };
+const GITHUB_DELIVERY = { delivery: "github", github: { repository: "acme/acme-cli" } };
+const TRUSTED_NPM = { registry: "npm", trustedPublishing: true };
 const FORBIDDEN_IN_TRANSPORT = [
     ...Object.values(CANARY_ENV),
     GITHUB_CREDENTIALS.password,
@@ -217,49 +219,128 @@ describe("loadSdkConfigV1 credential guard", () => {
         expect(loaded.githubNpmTokens).toEqual(["${CANARY_NPM_TOKEN}"]);
     });
 
-    it("accepts trustedPublishing only for npm publication from a cli target's GitHub workflow", async () => {
-        const github = { delivery: "github", github: { repository: "acme/acme-cli" } };
-        const publish = { registry: "npm", trustedPublishing: true };
-        const cli = await loadSdkConfigV1(
-            await writeSdkConfig(temporaryDirectories, {
-                output: { ...github, publish },
+    it.each([
+        [
+            "a cli target with the root output",
+            {
+                output: { ...GITHUB_DELIVERY, publish: TRUSTED_NPM },
                 targets: [{ language: "cli", package: { packageName: "@acme/cli" } }]
-            })
-        );
-        expect(cli.config.output).toMatchObject({ publish });
-        expect(cli.githubNpmTokens).toEqual([undefined]);
-
-        for (const document of [
+            }
+        ],
+        [
+            "a typescript target with its own output",
             {
                 targets: [
-                    { language: "typescript", package: { packageName: "@acme/sdk" }, output: { ...github, publish } }
+                    {
+                        language: "typescript",
+                        package: { packageName: "@acme/sdk" },
+                        output: { ...GITHUB_DELIVERY, publish: TRUSTED_NPM }
+                    }
                 ]
-            },
+            }
+        ],
+        [
+            "a typescript target inheriting the root output",
             {
-                output: { ...github, publish },
+                output: { ...GITHUB_DELIVERY, publish: TRUSTED_NPM },
+                targets: [{ language: "typescript", package: { packageName: "@acme/sdk" } }]
+            }
+        ],
+        [
+            "cli and typescript targets inheriting the root output",
+            {
+                output: { ...GITHUB_DELIVERY, publish: TRUSTED_NPM },
                 targets: [
                     { language: "cli", package: { packageName: "@acme/cli" } },
                     { language: "typescript", package: { packageName: "@acme/sdk" } }
                 ]
-            },
+            }
+        ]
+    ])("accepts trustedPublishing for npm publication from the GitHub workflow of %s", async (_name, document) => {
+        const loaded = await loadSdkConfigV1(await writeSdkConfig(temporaryDirectories, document));
+        const requested = loaded.payload.targets.map((target) => JSON.parse(target.body.toString("utf8")));
+        expect(requested).toHaveLength(document.targets.length);
+        for (const body of requested) {
+            const output = body.targets[0].output ?? body.output;
+            expect(output.publish).toEqual(TRUSTED_NPM);
+        }
+        expect(loaded.githubNpmTokens).toEqual(document.targets.map(() => undefined));
+    });
+
+    it.each([
+        [
+            "a typescript target with files delivery",
+            {
+                targets: [
+                    {
+                        language: "typescript",
+                        package: { packageName: "@acme/sdk" },
+                        output: { delivery: "files", publish: TRUSTED_NPM }
+                    }
+                ]
+            }
+        ],
+        [
+            "a cli target with files delivery",
             {
                 targets: [
                     {
                         language: "cli",
                         package: { packageName: "@acme/cli" },
-                        output: { delivery: "files", publish }
+                        output: { delivery: "files", publish: TRUSTED_NPM }
                     }
                 ]
-            },
-            {
-                output: { ...github, publish },
-                targets: [{ language: "cli", package: { packageName: "@acme/cli" }, output: github }]
             }
-        ]) {
-            await expect(loadSdkConfigV1(await writeSdkConfig(temporaryDirectories, document))).rejects.toThrow(
-                "Direct npm publication does not support option trustedPublishing"
-            );
-        }
+        ],
+        [
+            "a typescript target with zip delivery",
+            {
+                targets: [
+                    {
+                        language: "typescript",
+                        package: { packageName: "@acme/sdk" },
+                        output: { delivery: "zip", publish: TRUSTED_NPM }
+                    }
+                ]
+            }
+        ],
+        [
+            "a typescript target whose own files output overrides a GitHub root output",
+            {
+                output: { ...GITHUB_DELIVERY, publish: TRUSTED_NPM },
+                targets: [
+                    {
+                        language: "typescript",
+                        package: { packageName: "@acme/sdk" },
+                        output: { delivery: "files", publish: TRUSTED_NPM }
+                    }
+                ]
+            }
+        ]
+    ])("rejects trustedPublishing for direct npm publication from %s", async (_name, document) => {
+        await expect(loadSdkConfigV1(await writeSdkConfig(temporaryDirectories, document))).rejects.toThrow(
+            "Direct npm publication does not support option trustedPublishing"
+        );
+    });
+
+    it.each([
+        "pypi",
+        "crates",
+        "maven"
+    ])("rejects trustedPublishing for %s publication from GitHub delivery", async (registry) => {
+        await expect(
+            loadSdkConfigV1(
+                await writeSdkConfig(temporaryDirectories, {
+                    targets: [
+                        {
+                            language: "typescript",
+                            package: { packageName: "@acme/sdk" },
+                            output: { ...GITHUB_DELIVERY, publish: { registry, trustedPublishing: true } }
+                        }
+                    ]
+                })
+            )
+        ).rejects.toThrow(`Direct ${registry} publication does not support option trustedPublishing`);
     });
 
     it.each([

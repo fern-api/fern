@@ -89,6 +89,8 @@ service:
         offset: $request.starting_after
         results: $response.data
         step: $request.limit
+        total: $response.hasNextPage
+        start: $response.page.missing
       method: GET
       path: ""
       request:

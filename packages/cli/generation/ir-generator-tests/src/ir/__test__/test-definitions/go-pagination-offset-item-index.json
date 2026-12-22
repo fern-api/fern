@@ -225,6 +225,7 @@
                     "name": "list",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -753,7 +754,9 @@
                             },
                             "propertyPath": null
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -771,6 +774,7 @@
                     "name": "listWithRequiredOffset",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1308,7 +1312,9 @@
                             },
                             "propertyPath": null
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,
@@ -1326,6 +1332,7 @@
                     "name": "listWithBodyOffset",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1912,7 +1919,9 @@
                                 "docs": null
                             }
                         },
-                        "hasNextPage": null
+                        "hasNextPage": null,
+                        "total": null,
+                        "start": null
                     },
                     "transport": null,
                     "v2Examples": null,

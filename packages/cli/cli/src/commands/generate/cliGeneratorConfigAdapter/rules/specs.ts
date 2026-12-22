@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { ApiImportSettings } from "@postman/sdk-config";
 
 import type { MapperRule, RuleContext } from "../types.js";
-import { apiSection, relativeSourceToOutput, resolveFromSource } from "./output.js";
+import { apiSection, relativeSourceToOutput, relativeToOutput, resolveFromSource } from "./output.js";
 
 /**
  * SDK Config import setting to generators.yml `settings` key. `discriminatedUnionV2` and
@@ -13,6 +13,8 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     coerceOptionalSchemasToNullable: "coerce-optional-schemas-to-nullable",
     defaultIntegerFormat: "default-integer-format",
     disambiguateRequestNames: "disambiguate-request-names",
+    errorResponses: "error-responses",
+    filter: "filter",
     groupMultiApiEnvironments: "group-multi-api-environments",
     idiomaticRequestNames: "idiomatic-request-names",
     ignoreTags: "ignore-tags",
@@ -23,6 +25,7 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     pathParameterOrder: "path-parameter-order",
     resolveSchemaCollisions: "resolve-schema-collisions",
     respectNullableSchemas: "respect-nullable-schemas",
+    respectPerSpecBasePath: "respect-per-spec-base-path",
     respectReadonlySchemas: "respect-readonly-schemas",
     titleAsSchemaName: "title-as-schema-name",
     typeDatesAsStrings: "type-dates-as-strings",
@@ -32,6 +35,25 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
 
 const OPENAPI_TYPES = new Set(["openapi", "swagger"]);
 const SETTING_NAMES = Object.keys(SETTINGS_KEYS);
+
+function settingPaths(prefix: string): string[] {
+    return SETTING_NAMES.flatMap((name) => {
+        if (name === "filter") {
+            return [`${prefix}.${name}.endpoints`];
+        }
+        if (name === "errorResponses") {
+            return [
+                `${prefix}.${name}.schema`,
+                `${prefix}.${name}.schema.*`,
+                `${prefix}.${name}.name`,
+                `${prefix}.${name}.applyTo`,
+                `${prefix}.${name}.ensure[].statusCode`,
+                `${prefix}.${name}.ensure[].methods`
+            ];
+        }
+        return [`${prefix}.${name}`];
+    });
+}
 
 /** Folder, under the generators.yml folder, for files the translation writes besides generators.yml. */
 export const TRANSLATION_FILES_DIRECTORY = ".cli-target";
@@ -48,8 +70,8 @@ export const specsRule: MapperRule = {
         "source.specs[].namespace",
         "source.specs[].overrides",
         "source.specs[].overlays",
-        ...SETTING_NAMES.map((name) => `source.apiImportSettings.${name}`),
-        ...SETTING_NAMES.map((name) => `source.specs[].apiImportSettings.${name}`)
+        ...settingPaths("source.apiImportSettings"),
+        ...settingPaths("source.specs[].apiImportSettings")
     ],
     apply(context) {
         const rootSettings = context.ir.source.apiImportSettings ?? {};
@@ -75,7 +97,7 @@ export const specsRule: MapperRule = {
                 );
                 return;
             }
-            const settings = kebabSettings({ ...rootSettings, ...spec.apiImportSettings });
+            const settings = kebabSettings(context, { ...rootSettings, ...spec.apiImportSettings });
             specSettings.push({ index, settings });
             specs.push({
                 openapi: relativeSourceToOutput(context, spec.specUrl),
@@ -86,7 +108,7 @@ export const specsRule: MapperRule = {
             });
         });
         const settings = {
-            ...kebabSettings(rootSettings),
+            ...kebabSettings(context, rootSettings),
             ...commonSettings(specSettings.map((entry) => entry.settings))
         };
         warnRootOnlyConflicts(context, specSettings, settings);
@@ -131,15 +153,43 @@ function overlayEntries(context: RuleContext, overlays: string[], specId: string
     return { overlays: `./${TRANSLATION_FILES_DIRECTORY}/overlay-${specId}.yml` };
 }
 
-function kebabSettings(settings: ApiImportSettings): Record<string, unknown> {
+function kebabSettings(context: RuleContext, settings: ApiImportSettings): Record<string, unknown> {
     const mapped: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(settings)) {
+        if (name === "errorResponses") {
+            continue;
+        }
         const key = settingKey(name);
         if (key != null && value !== undefined) {
             mapped[key] = value;
         }
     }
+    if (settings.errorResponses != null) {
+        mapped["error-responses"] = mapErrorResponses(context, settings.errorResponses);
+    }
     return mapped;
+}
+
+function mapErrorResponses(
+    context: RuleContext,
+    errorResponses: NonNullable<ApiImportSettings["errorResponses"]>
+): Record<string, unknown> {
+    return {
+        schema:
+            typeof errorResponses.schema === "string"
+                ? relativeToOutput(context, errorResponses.schema)
+                : errorResponses.schema,
+        ...(errorResponses.name == null ? {} : { name: errorResponses.name }),
+        ...(errorResponses.applyTo == null ? {} : { "apply-to": errorResponses.applyTo }),
+        ...(errorResponses.ensure == null
+            ? {}
+            : {
+                  ensure: errorResponses.ensure.map((entry) => ({
+                      "status-code": entry.statusCode,
+                      ...(entry.methods == null ? {} : { methods: entry.methods })
+                  }))
+              })
+    };
 }
 
 function settingKey(name: string): string | undefined {

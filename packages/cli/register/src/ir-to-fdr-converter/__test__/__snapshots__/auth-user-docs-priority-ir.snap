@@ -133,6 +133,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com",
+          "deprecation": undefined,
           "displayName": "Get protected resource",
           "docs": undefined,
           "errors": [],

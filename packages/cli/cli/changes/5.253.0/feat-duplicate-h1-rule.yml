@@ -1,0 +1,3 @@
+- summary: |
+    Add a `duplicate-h1` docs validation rule to `fern check` that warns when a page's first heading is an H1 repeating the frontmatter title.
+  type: feat

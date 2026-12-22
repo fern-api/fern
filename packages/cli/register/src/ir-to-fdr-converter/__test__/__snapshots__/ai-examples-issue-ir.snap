@@ -1167,6 +1167,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": undefined,
+          "deprecation": undefined,
           "displayName": undefined,
           "docs": undefined,
           "errors": [],

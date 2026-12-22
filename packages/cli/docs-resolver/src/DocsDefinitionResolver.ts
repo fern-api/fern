@@ -79,11 +79,12 @@ interface DocsConfigWithTranslations extends DocsV1Write.DocsConfig {
 }
 
 // TODO: Remove this shim once the published @fern-api/fdr-sdk type for
-// DocsV1Write.AIChatConfig includes the maskPii, disclaimer and buttonText fields.
+// DocsV1Write.AIChatConfig includes the maskPii, disclaimer, buttonText and indexGraphql fields.
 type AIChatConfigWithUnpublishedFields = NonNullable<DocsV1Write.DocsConfig["aiChatConfig"]> & {
     maskPii?: boolean;
     disclaimer?: string;
     buttonText?: string;
+    indexGraphql?: boolean;
 };
 
 import { ApiReferenceNodeConverter } from "./ApiReferenceNodeConverter.js";
@@ -254,6 +255,20 @@ export interface DocsDefinitionResolverArgs {
 /** `${NAME}` or `\\$\\{NAME\\}`: every form the renderer treats as a reference. */
 const PROFILE_VAR_REFERENCE = /\$\\?\{(\w+)\\?\}/g;
 
+/** `{% if EXPR %}` / `{% elif EXPR %}` (and the `elseif`/`elsif` spellings): the renderer resolves these on profile values. */
+const PROFILE_CONDITIONAL_TAG = /\{%-?\s*(?:if|elif|elseif|elsif)\b((?:'[^']*'|"[^"]*"|[^%'"]|%(?!\}))*?)-?%\}/g;
+const CONDITIONAL_KEYWORDS = new Set(["and", "or", "not", "true", "false"]);
+
+/** Names a `{% if %}` expression reads, so their profile values ship even when the page has no `${NAME}`. */
+function conditionalNames(text: string): string[] {
+    return Array.from(
+        text.matchAll(PROFILE_CONDITIONAL_TAG),
+        (match) => (match[1] ?? "").replace(/'[^']*'|"[^"]*"/g, " ").match(/[A-Za-z_]\w*/g) ?? []
+    )
+        .flat()
+        .filter((name) => !CONDITIONAL_KEYWORDS.has(name));
+}
+
 /** Maps every docs.yml navigation item to its innermost `profile:` (its own, else its parent's). */
 function indexProfiles(roots: unknown[], siteProfile: string | undefined): WeakMap<object, string | undefined> {
     const index = new WeakMap<object, string | undefined>();
@@ -293,7 +308,10 @@ function namesUsed(sources: (string | undefined)[]): Set<string> {
     return new Set(
         sources
             .filter(isNonNullish)
-            .flatMap((text) => Array.from(text.matchAll(PROFILE_VAR_REFERENCE), (match) => match[1]))
+            .flatMap((text) => [
+                ...Array.from(text.matchAll(PROFILE_VAR_REFERENCE), (match) => match[1]),
+                ...conditionalNames(text)
+            ])
             .filter(isNonNullish)
     );
 }
@@ -1205,7 +1223,8 @@ export class DocsDefinitionResolver {
                           })),
                           maskPii: this.parsedDocsConfig.aiChatConfig.maskPii,
                           disclaimer: this.parsedDocsConfig.aiChatConfig.disclaimer,
-                          buttonText: this.parsedDocsConfig.aiChatConfig.buttonText
+                          buttonText: this.parsedDocsConfig.aiChatConfig.buttonText,
+                          indexGraphql: this.parsedDocsConfig.aiChatConfig.indexGraphql
                       } as AIChatConfigWithUnpublishedFields as DocsV1Write.DocsConfig["aiChatConfig"])
                     : undefined,
             hideNavLinks: undefined,
@@ -1256,12 +1275,14 @@ export class DocsDefinitionResolver {
                 this.parsedDocsConfig.llmsTxtFile != null ||
                 this.parsedDocsConfig.llmsFullTxtFile != null ||
                 this.parsedDocsConfig.robotsTxtFile != null ||
+                this.parsedDocsConfig.securityTxtFile != null ||
                 this.parsedDocsConfig.experimental?.robotsTxtOnInstanceUrl === true
                     ? ({
                           ...this.parsedDocsConfig.agents,
                           llmsTxt: this.getFileId(this.parsedDocsConfig.llmsTxtFile),
                           llmsFullTxt: this.getFileId(this.parsedDocsConfig.llmsFullTxtFile),
                           robotsTxt: this.getFileId(this.parsedDocsConfig.robotsTxtFile),
+                          securityTxt: this.getFileId(this.parsedDocsConfig.securityTxtFile),
                           robotsTxtOnInstanceUrl: this.parsedDocsConfig.experimental?.robotsTxtOnInstanceUrl
                       } as DocsV1Write.DocsConfig["agents"])
                     : undefined,
@@ -1488,6 +1509,7 @@ export class DocsDefinitionResolver {
                         inferForwardCompatible: spec.settings?.inferForwardCompatible,
                         preserveOneOfInAllOf: spec.settings?.preserveOneOfInAllOf,
                         anyOfSiblingPropertiesAsObject: spec.settings?.anyOfSiblingPropertiesAsObject,
+                        explodeMultipartArraysWithBrackets: spec.settings?.explodeMultipartArraysWithBrackets,
                         errorResponses: toOpenApiErrorResponses(spec.settings?.errorResponses)
                     }
                 }),
@@ -2688,7 +2710,8 @@ export class DocsDefinitionResolver {
             icon: this.resolveIconFileId(item.icon),
             viewers: item.viewers,
             hidden: hideChildren || item.hidden,
-            slug: item.slug
+            slug: item.slug,
+            subscribe: item.subscribe
         });
     }
 
@@ -3275,7 +3298,7 @@ export class DocsDefinitionResolver {
         return visitDiscriminatedUnion(item.child)._visit<Promise<FernNavigation.V1.TabChild>>({
             link: ({ href, target }) => this.toTabLinkNode(item, href, target),
             layout: ({ layout }) => this.toTabNode(prefix, item, layout, parentSlug, contentSource),
-            changelog: ({ changelog }) => this.toTabChangelogNode(item, changelog, parentSlug),
+            changelog: ({ changelog, subscribe }) => this.toTabChangelogNode(item, changelog, subscribe, parentSlug),
             variants: (child) => this.toTabNodeWithVariants(prefix, item, child, parentSlug, contentSource)
         });
     }
@@ -3283,6 +3306,7 @@ export class DocsDefinitionResolver {
     private async toTabChangelogNode(
         item: docsYml.TabbedNavigation,
         changelog: AbsoluteFilePath[],
+        subscribe: docsYml.ChangelogSubscribe | undefined,
         parentSlug: FernNavigation.V1.SlugGenerator
     ): Promise<FernNavigation.V1.ChangelogNode> {
         const changelogResolver = new ChangelogNodeConverter(
@@ -3300,7 +3324,8 @@ export class DocsDefinitionResolver {
             icon: this.resolveIconFileId(item.icon),
             viewers: item.viewers,
             hidden: item.hidden,
-            slug: item.slug
+            slug: item.slug,
+            subscribe
         });
     }
 

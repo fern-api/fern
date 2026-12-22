@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    A `--guest` run's telemetry carries the config it was built from — docs.yml for `fern generate --docs`,
+    generators.yml for an SDK — with secret values, paths and emails taken out and the text bounded, so the
+    guest session's record shows what it was built from.
+  type: feat

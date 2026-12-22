@@ -19,6 +19,8 @@
                     "body": {
                       "meta": {
                         "hasMore": true,
+                        "start": 1,
+                        "total": 1,
                       },
                       "users": [
                         {
@@ -37,7 +39,9 @@
                 "has-next-page": "$response.meta.hasMore",
                 "offset": "$request.pageNumber",
                 "results": "$response.users",
+                "start": "$response.meta.start",
                 "step": "$request.limit",
+                "total": "$response.meta.total",
               },
               "path": "/list-with-step",
               "request": {
@@ -67,6 +71,8 @@
             "inline": undefined,
             "properties": {
               "hasMore": "optional<boolean>",
+              "start": "optional<nullable<integer>>",
+              "total": "optional<integer>",
             },
             "source": {
               "openapi": "../openapi.yml",
@@ -119,6 +125,8 @@
         step: $request.limit
         results: $response.users
         has-next-page: $response.meta.hasMore
+        total: $response.meta.total
+        start: $response.meta.start
       source:
         openapi: ../openapi.yml
       display-name: List
@@ -136,6 +144,8 @@
             body:
               meta:
                 hasMore: true
+                total: 1
+                start: 1
               users:
                 - id: id
                   name: name
@@ -147,6 +157,8 @@ types:
   Meta:
     properties:
       hasMore: optional<boolean>
+      total: optional<integer>
+      start: optional<nullable<integer>>
     source:
       openapi: ../openapi.yml
   UsersResponse:

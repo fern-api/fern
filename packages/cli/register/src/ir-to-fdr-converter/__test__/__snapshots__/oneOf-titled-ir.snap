@@ -152,6 +152,7 @@
           "availability": undefined,
           "basePath": undefined,
           "baseUrl": "https://api.example.com/v1",
+          "deprecation": undefined,
           "displayName": "Example endpoint using oneOf with titles",
           "docs": "Demonstrates oneOf with title field per OpenAPI spec.",
           "errors": [

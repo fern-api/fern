@@ -9,12 +9,14 @@ export function mergeSdkConfig({
     existingContents,
     legacyPlaceholderSdkName,
     mapped,
-    outputPath
+    outputPath,
+    onNotice
 }: {
     existingContents: string | undefined;
     legacyPlaceholderSdkName?: string;
     mapped: MappingResult;
     outputPath: string;
+    onNotice?: (message: string) => void;
 }): string {
     if (existingContents == null) {
         return ensureTrailingNewline(YAML.stringify(mapped.sdkConfig, { lineWidth: 0 }));
@@ -34,6 +36,32 @@ export function mergeSdkConfig({
         throw configError(`Existing SDK Config at ${outputPath} is invalid: ${errorMessageOrString(error)}`);
     }
 
+    const upgradedHeaders = upgradePreviousHeaderProjections(existing.api?.headers, mapped);
+    if (upgradedHeaders != null) {
+        document.setIn(["api", "headers"], document.createNode(upgradedHeaders));
+        try {
+            existing = validateSdkConfigV1(document.toJS());
+        } catch (error) {
+            throw configError(`Existing SDK Config at ${outputPath} is invalid: ${errorMessageOrString(error)}`);
+        }
+        onNotice?.(
+            `Updated api.headers in ${outputPath}: an earlier CLI version wrote the SDK alias as the header name and dropped its client-default. api.headers is shared by every target in the file.`
+        );
+    }
+    const migratedWebhookSignature = mapped.sdkConfig.api?.webhookSignature;
+    if (existing.api?.webhookSignature == null && migratedWebhookSignature != null) {
+        // An earlier CLI version dropped `webhook-signature`. Restoring it fills a gap rather than overriding a
+        // value; a different scheme already in the file is still reported by the conflict check below.
+        document.setIn(["api", "webhookSignature"], document.createNode(migratedWebhookSignature));
+        try {
+            existing = validateSdkConfigV1(document.toJS());
+        } catch (error) {
+            throw configError(`Existing SDK Config at ${outputPath} is invalid: ${errorMessageOrString(error)}`);
+        }
+        onNotice?.(
+            `Added api.webhookSignature to ${outputPath}: an earlier CLI version dropped the legacy webhook-signature setting. api.webhookSignature is shared by every target in the file.`
+        );
+    }
     const existingRoot = withoutTargets(existing);
     const migratedRoot = withoutTargets(
         existing.sdkName === legacyPlaceholderSdkName
@@ -77,6 +105,39 @@ export function mergeSdkConfig({
         throw configError(`Merged SDK Config at ${outputPath} is invalid: ${errorMessageOrString(error)}`);
     }
     return ensureTrailingNewline(document.toString({ lineWidth: 0 }));
+}
+
+type ApiHeaders = NonNullable<ReturnType<typeof validateSdkConfigV1>["api"]>["headers"];
+
+/**
+ * Earlier CLI versions wrote a Fern header's SDK alias as its name and dropped `client-default`.
+ * Returns the migrated headers when the existing ones are exactly that projection of the same legacy headers,
+ * so staged migrations can keep appending languages. Anything else is left for the conflict check.
+ */
+function upgradePreviousHeaderProjections(existing: ApiHeaders, mapped: MappingResult): ApiHeaders {
+    const migrated = mapped.sdkConfig.api?.headers;
+    const previousNames = mapped.previousHeaderNames;
+    if (existing == null || migrated == null || previousNames == null || existing.length !== migrated.length) {
+        return undefined;
+    }
+    let upgraded = false;
+    for (const [index, header] of migrated.entries()) {
+        const current = existing[index];
+        if (isDeepStrictEqual(current, header)) {
+            continue;
+        }
+        const previousName = previousNames[header.name];
+        if (current == null || previousName == null || current.name !== previousName) {
+            return undefined;
+        }
+        const { name: _name, ...currentRest } = current;
+        const { name: _migratedName, value: _value, ...migratedRest } = header;
+        if (current.value !== undefined || !isDeepStrictEqual(currentRest, migratedRest)) {
+            return undefined;
+        }
+        upgraded = true;
+    }
+    return upgraded ? migrated : undefined;
 }
 
 function duplicateValues(values: string[]): string[] {

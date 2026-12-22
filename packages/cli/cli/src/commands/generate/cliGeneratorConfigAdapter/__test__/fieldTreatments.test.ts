@@ -77,6 +77,16 @@ describe("local overrides", () => {
         ["target.generatorVersion", "Map"],
         ["target.sdkVersion", "Ignore"],
         ["target.apiName", "Ignore"],
+        ["output.distribution.docker.image", "Reject"],
+        ["output.distribution.winget.identifier", "Reject"],
+        ["output.distribution.rpm.gpgKeySecretName", "Reject"],
+        ["output.distribution.apt.repository", "Reject"],
+        ["source.apiImportSettings.errorResponses.name", "Map"],
+        ["client.preferExplicitAuth", "Reject"],
+        ["generation.language.cli.bodyFlags", "Reject"],
+        ["generation.language.cli.profiles.listStyle", "Reject"],
+        ["api.webhookSignature.algorithmHeader.header", "Warn"],
+        ["generation.naming.versionTypeName", "Warn"],
         ["output.publish.registry", "Map"],
         ["output.publish.trustedPublishing", "Map"],
         ["output.publish.tokenEnvironmentVariable", "Map"],
@@ -177,6 +187,37 @@ describe("walker", () => {
         ]);
     });
 
+    it.each([
+        [
+            "an empty credentialHints block",
+            { generation: { language: { cli: { errors: { credentialHints: {} } } } } },
+            "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.errors.credentialHints"
+        ]
+    ])("rejects %s, although it has no field of its own", (_name, overrides, expected) => {
+        expect(codes(classifyFields(cliIr(overrides), RULE_PATHS))).toEqual([expected]);
+    });
+
+    it("maps empty inline error response schemas at root and spec scope", () => {
+        expect(
+            classifyFields(
+                cliIr({
+                    source: {
+                        specs: [
+                            {
+                                specType: "openapi",
+                                specUrl: "./openapi.yml",
+                                id: "main",
+                                apiImportSettings: { errorResponses: { schema: {} } }
+                            }
+                        ],
+                        apiImportSettings: { errorResponses: { schema: {} } }
+                    }
+                }),
+                RULE_PATHS
+            )
+        ).toEqual([]);
+    });
+
     it("returns an error for an unknown non-default field", () => {
         const diagnostics = classifyFields(cliIr(), RULE_PATHS, () => [
             { schemaPath: "api.brandNew", displayPath: "api.brandNew", value: true }
@@ -192,6 +233,19 @@ describe("mapper with classification", () => {
             INPUT
         );
         expect(result.diagnostics.some((diagnostic) => diagnostic.code === "CLI_TARGET_UNSUPPORTED_FIELD")).toBe(true);
+        expect(result.generatorsYml).toEqual({});
+    });
+
+    it("rejects generation.language.cli.specUrls, which the Fern CLI generator cannot honor", () => {
+        const result = mapSdkConfigToGeneratorsYml(
+            cliIr({
+                generation: { language: { cli: { specUrls: { main: "https://api.example.com/openapi.json" } } } }
+            }),
+            INPUT
+        );
+        expect(codes(result.diagnostics)).toEqual([
+            "error CLI_TARGET_UNSUPPORTED_FIELD generation.language.cli.specUrls.main"
+        ]);
         expect(result.generatorsYml).toEqual({});
     });
 

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Add a per-spec `base-url-name` setting for `group-multi-api-environments`. It sets the name of
+    the spec's base URL in each grouped environment and in its endpoints' `url`. Without it, the
+    name is still derived from the hostname of the spec's first server, so changing the hostname
+    (for example `api.acme.com` to `api.us1.acme.com`) renamed the URL from `acme` to `us1`.
+  type: feat

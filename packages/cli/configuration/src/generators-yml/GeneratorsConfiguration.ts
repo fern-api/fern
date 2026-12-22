@@ -82,6 +82,7 @@ export interface APIDefinitionSettings {
     respectOptionalRequestBody: boolean | undefined;
     filter: OpenApiFilterSchema | undefined;
     defaultFormParameterEncoding: "form" | "json" | undefined;
+    explodeMultipartArraysWithBrackets: boolean | undefined;
     exampleGeneration: generatorsYml.OpenApiExampleGenerationSchema | undefined;
     additionalPropertiesDefaultsTo: boolean | undefined;
     typeDatesAsStrings: boolean | undefined;
@@ -91,6 +92,7 @@ export interface APIDefinitionSettings {
     inlineAllOfSchemas: boolean | undefined;
     resolveAliases: generatorsYml.ResolveAliases | undefined;
     groupMultiApiEnvironments: boolean | undefined;
+    baseUrlName: string | undefined;
     groupEnvironmentsByHost: boolean | undefined;
     multiServerStrategy: generatorsYml.MultiServerStrategy | undefined;
     inferDefaultEnvironment: boolean | undefined;

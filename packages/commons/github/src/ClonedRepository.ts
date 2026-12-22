@@ -285,12 +285,6 @@ export class ClonedRepository {
         await this.git.raw(["checkout", "-b", branchName, commitSha]);
     }
 
-    public async commitTree(treeSha: string, parentSha: string, message: string): Promise<string> {
-        await this.git.cwd(this.clonePath);
-        const result = await this.git.raw(["commit-tree", treeSha, "-p", parentSha, "-m", message]);
-        return result.trim();
-    }
-
     public async getHeadSha(): Promise<string> {
         await this.git.cwd(this.clonePath);
         const result = await this.git.revparse(["HEAD"]);
@@ -406,17 +400,6 @@ export class ClonedRepository {
         const headTree = await this.getHeadTreeHash();
         const refTree = await this.getCommitTreeHash(ref);
         return headTree === refTree;
-    }
-
-    // This tag is a moving pointer (fern-generation-base--<generator>) that tracks the latest
-    // clean generation SHA. --force is required because: (1) the tag is intentionally overwritten
-    // each generation, and (2) --force-with-lease doesn't work for tags since git tag -f overwrites
-    // the local ref first, making the lease check always see a stale value.
-    // Only called from replay's PR mode; the caller wraps this in a try/catch.
-    public async createAndPushTag(tagName: string, commitSha: string): Promise<void> {
-        await this.git.cwd(this.clonePath);
-        await this.git.tag(["-f", tagName, commitSha]);
-        await this.git.push("origin", `refs/tags/${tagName}`, ["--force"]);
     }
 
     public async overwriteLocalContents(sourceDirectoryPath: string): Promise<void> {

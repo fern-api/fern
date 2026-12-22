@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    With `group-multi-api-environments: true`, `x-fern-audiences` on OpenAPI servers now applies to the
+    grouped environment, so an audience-filtered build (for example `audiences: [public]`) drops the
+    environments that aren't in that audience. Before, the audiences were lost when the environments were
+    grouped and every build kept every environment. If the APIs' servers for one environment declare
+    different audiences, the environment keeps only the audiences they share, with a warning.
+  type: fix
+- summary: |
+    The CLI now warns when audience filtering removes the `default-environment`, instead of silently
+    generating an SDK with no default environment.
+  type: fix

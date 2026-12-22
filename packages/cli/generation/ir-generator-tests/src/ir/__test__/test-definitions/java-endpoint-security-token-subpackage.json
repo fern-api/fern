@@ -550,6 +550,7 @@
                     "name": "getToken",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": null,
                     "idempotent": false,
@@ -1107,6 +1108,7 @@
                     "name": "getWithOAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1413,6 +1415,7 @@
                     "name": "getWithApiKeyOrOAuth",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -1722,6 +1725,7 @@
                     "name": "getWithBearer",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2026,6 +2030,7 @@
                     "name": "getWithBasic",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": true,
                     "security": [
                         {
@@ -2330,6 +2335,7 @@
                     "name": "getAnonymous",
                     "displayName": null,
                     "subtitle": null,
+                    "deprecation": null,
                     "auth": false,
                     "security": [],
                     "idempotent": false,

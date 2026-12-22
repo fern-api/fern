@@ -1,0 +1,5 @@
+- summary: |
+    A generator group with `untagged-endpoints-in-all-audiences: true` keeps endpoints that have no
+    `audiences` (or `x-fern-audiences`) for every audience in its `audiences` list, so a public build
+    only needs the internal endpoints tagged. Off by default.
+  type: feat

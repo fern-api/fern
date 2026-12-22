@@ -1,0 +1,3 @@
+- summary: |
+    Add `fern beta docs add-domain <domain>`, which adds a custom domain to an instance in your docs config (docs.yml or fern.yml), preserving comments and formatting. Use `--instance <url>` to pick the instance when there is more than one.
+  type: feat

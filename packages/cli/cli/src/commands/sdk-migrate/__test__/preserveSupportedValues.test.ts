@@ -420,14 +420,22 @@ describe("fern sdk migrate auth", () => {
         expect(result.diagnostics).toEqual([]);
     });
 
-    it("omits an OAuth scheme whose token endpoint URL override differs across environments", () => {
+    it("preserves an OAuth scheme whose token endpoint URL override differs across environments", () => {
         const definition = createDefinition({
+            "default-environment": "Production",
             environments: {
                 Production: { urls: { api: "https://api.acme.test", auth: "https://login.acme.test" } },
                 Staging: { urls: { api: "https://api.staging.acme.test", auth: "https://login.staging.acme.test" } }
             },
             auth: { any: ["ApiKey", "OAuth2"] },
-            "auth-schemes": { ApiKey: API_KEY, OAuth2: oauthWithTokenEndpoint("POST /token") }
+            "auth-schemes": {
+                ApiKey: API_KEY,
+                OAuth2: {
+                    ...oauthWithTokenEndpoint("POST /token"),
+                    "client-id-env": "OAUTH_CLIENT_ID",
+                    "client-secret-env": "OAUTH_CLIENT_SECRET"
+                }
+            }
         });
         addService(definition, "auth.yml", {
             "base-path": "",
@@ -436,17 +444,66 @@ describe("fern sdk migrate auth", () => {
 
         const result = mapFernDefinitionToSdkConfigApi(definition);
 
-        expect(result.api.auth?.schemes.map((scheme) => scheme.id)).toEqual(["ApiKey"]);
-        expect(result.api.auth?.requirements).toEqual([{ schemes: ["ApiKey"] }]);
-        expect(result.diagnostics).toEqual([
+        expect(result.api.auth?.schemes).toEqual([
+            expect.objectContaining({ id: "ApiKey" }),
             expect.objectContaining({
-                code: "FERN_API_AUTH_SCHEME_OMITTED",
-                path: ["auth-schemes", "OAuth2"],
-                reason: expect.stringContaining(
-                    "its get-token endpoint 'POST /token' uses environment URL 'auth', which differs across environments (Production: https://login.acme.test, Staging: https://login.staging.acme.test), so flows[].tokenUrl cannot be set"
-                )
+                id: "OAuth2",
+                clientId: { environmentVariable: "OAUTH_CLIENT_ID" },
+                clientSecret: { environmentVariable: "OAUTH_CLIENT_SECRET" },
+                flows: [
+                    expect.objectContaining({
+                        tokenUrl: "https://login.acme.test/token",
+                        environmentTokenUrls: {
+                            Production: "https://login.acme.test/token",
+                            Staging: "https://login.staging.acme.test/token"
+                        }
+                    })
+                ]
             })
         ]);
+        expect(result.api.auth?.requirements).toEqual([{ schemes: ["ApiKey"] }, { schemes: ["OAuth2"] }]);
+        expect(result.diagnostics).toEqual([]);
+    });
+
+    it("declares source-derived environments required by per-environment OAuth token URLs", () => {
+        const definition = createDefinition({
+            "default-environment": "Production",
+            environments: {
+                Production: { urls: { api: "https://api.acme.test", auth: "https://login.acme.test" } },
+                Staging: { urls: { api: "https://api.staging.acme.test", auth: "https://login.staging.acme.test" } }
+            },
+            auth: "OAuth2",
+            "auth-schemes": { OAuth2: oauthWithTokenEndpoint("POST /token") }
+        });
+        addService(definition, "auth.yml", {
+            "base-path": "",
+            endpoints: { getToken: { method: "POST", path: "/token", url: "auth" } }
+        });
+
+        const result = mapFernDefinitionToSdkConfigApi(definition, {
+            auth: false,
+            environments: true,
+            headerNames: []
+        });
+
+        expect(result.api.defaultEnvironment).toBe("Production");
+        expect(result.api.environments).toEqual([
+            {
+                name: "Production",
+                urls: [
+                    { name: "api", url: "https://api.acme.test" },
+                    { name: "auth", url: "https://login.acme.test" }
+                ]
+            },
+            {
+                name: "Staging",
+                urls: [
+                    { name: "api", url: "https://api.staging.acme.test" },
+                    { name: "auth", url: "https://login.staging.acme.test" }
+                ]
+            }
+        ]);
+        expect(result.diagnostics).toEqual([]);
     });
 
     it("drops only refreshUrl when the refresh endpoint's URL override cannot be resolved", () => {
@@ -687,6 +744,25 @@ describe("fern sdk migrate OAuth authorization-code", () => {
                 reason: expect.stringContaining("must be a literal public client ID, not an environment expression")
             })
         ]);
+    });
+});
+
+describe("fern sdk migrate explicit auth preference", () => {
+    it.each([
+        ["fernapi/fern-python-sdk", "python", "prefer_explicit_auth"],
+        ["fernapi/fern-ruby-sdk", "ruby", "preferExplicitAuth"],
+        ["fernapi/fern-php-sdk", "php", "preferExplicitAuth"],
+        ["fernapi/fern-csharp-sdk", "csharp", "prefer-explicit-auth"]
+    ] as const)("maps %s %s config field %s without reporting it as unsupported", (generator, language, field) => {
+        const result = migrate([createGenerator(generator, language, { [field]: true })], createDefinition({}));
+
+        expect(result.sdkConfig.client?.preferExplicitAuth).toBe(true);
+        expect(result.diagnostics).not.toContainEqual(
+            expect.objectContaining({
+                code: "FERN_CONFIG_FIELD_UNSUPPORTED",
+                path: expect.arrayContaining([field])
+            })
+        );
     });
 });
 

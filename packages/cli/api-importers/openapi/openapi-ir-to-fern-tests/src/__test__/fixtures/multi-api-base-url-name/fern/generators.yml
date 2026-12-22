@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/generators-yml.json
+api:
+  specs:
+    - openapi: ../accounts-api.yml
+      namespace: accounts
+      settings:
+        base-url-name: accounts
+    - openapi: ../messaging-api.yml
+      namespace: messaging
+      settings:
+        base-url-name: messaging
+  settings:
+    group-multi-api-environments: true

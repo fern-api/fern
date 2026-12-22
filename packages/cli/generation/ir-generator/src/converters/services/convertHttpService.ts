@@ -164,6 +164,7 @@ export function convertHttpService({
                 name: file.casingsGenerator.generateName(endpointKey),
                 displayName: endpoint["display-name"],
                 subtitle: endpoint.subtitle,
+                deprecation: undefined,
                 auth:
                     typeof endpoint.auth === "boolean"
                         ? endpoint.auth
