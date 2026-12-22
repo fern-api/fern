@@ -4979,8 +4979,8 @@ importers:
         specifier: workspace:*
         version: link:../commons/logging-execa
       '@fern-api/replay':
-        specifier: 0.19.3
-        version: 0.19.3
+        specifier: 0.19.4
+        version: 0.19.4
       '@fern-api/task-context':
         specifier: workspace:*
         version: link:../cli/task-context
@@ -6510,6 +6510,11 @@ packages:
 
   '@fern-api/replay@0.19.3':
     resolution: {integrity: sha512-YPD3Yt2J/lEuEIE1hOsBZv+84nwCeVbIxzFVDdQwE4XhnyZ3MD0lUWw3LaKS+PmpnPcw9VddXBYuE35qxGLIfg==}
+    engines: {node: '>=18'}
+    hasBin: true
+
+  '@fern-api/replay@0.19.4':
+    resolution: {integrity: sha512-6KCvTY94pxLJLyeF5KgCjf6YUemI6nbCwJg1mUoxdgXZ3D5r7uE71vRr9gaiVu30v/EsvW/2RzmDgvhVydCSlQ==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -13465,6 +13470,14 @@ snapshots:
       - supports-color
 
   '@fern-api/replay@0.19.3':
+    dependencies:
+      minimatch: 10.2.5
+      simple-git: 3.36.0
+      yaml: 2.8.3
+    transitivePeerDependencies:
+      - supports-color
+
+  '@fern-api/replay@0.19.4':
     dependencies:
       minimatch: 10.2.5
       simple-git: 3.36.0
