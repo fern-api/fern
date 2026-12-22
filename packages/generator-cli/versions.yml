@@ -1,4 +1,11 @@
 # yaml-language-server: $schema=../../versions-yml.schema.json
+- version: 0.13.3
+  changelogEntry:
+    - summary: |
+        Bump `@fern-api/replay` to 0.19.4 so dismissed commits stay dismissed when a
+        change to `.fernignore` alters their patch hashes.
+      type: fix
+  createdAt: "2026-12-22"
 - version: 0.13.2
   changelogEntry:
     - summary: |
