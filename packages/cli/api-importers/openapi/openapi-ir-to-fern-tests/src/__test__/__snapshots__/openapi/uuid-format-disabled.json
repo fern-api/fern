@@ -1,0 +1,160 @@
+{
+  "absoluteFilePath": "/DUMMY_PATH",
+  "importedDefinitions": {},
+  "namedDefinitionFiles": {
+    "__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "getRecord": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "path-parameters": {
+                    "id": "id",
+                  },
+                  "response": {
+                    "body": {
+                      "id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                      "label": "label",
+                      "nullableId": "nullableId",
+                    },
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/records/{id}",
+              "request": {
+                "name": "GetRecordRequest",
+                "path-parameters": {
+                  "id": "string",
+                },
+                "query-parameters": {
+                  "filter": {
+                    "type": "optional<string>",
+                    "validation": {
+                      "format": "uuid",
+                      "maxLength": undefined,
+                      "minLength": undefined,
+                      "pattern": undefined,
+                    },
+                  },
+                },
+              },
+              "response": {
+                "docs": "A record",
+                "status-code": 200,
+                "type": "Record",
+              },
+              "source": {
+                "openapi": "../../uuid-format-enabled/openapi.yml",
+              },
+            },
+          },
+          "source": {
+            "openapi": "../../uuid-format-enabled/openapi.yml",
+          },
+        },
+        "types": {
+          "Record": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "id": {
+                "type": "string",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": undefined,
+                  "minLength": undefined,
+                  "pattern": undefined,
+                },
+              },
+              "label": "string",
+              "nullableId": {
+                "type": "nullable<string>",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": undefined,
+                  "minLength": undefined,
+                  "pattern": undefined,
+                },
+              },
+            },
+            "source": {
+              "openapi": "../../uuid-format-enabled/openapi.yml",
+            },
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    getRecord:
+      path: /records/{id}
+      method: GET
+      source:
+        openapi: ../../uuid-format-enabled/openapi.yml
+      request:
+        name: GetRecordRequest
+        path-parameters:
+          id: string
+        query-parameters:
+          filter:
+            type: optional<string>
+            validation:
+              format: uuid
+      response:
+        docs: A record
+        type: Record
+        status-code: 200
+      examples:
+        - path-parameters:
+            id: id
+          response:
+            body:
+              id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+              nullableId: nullableId
+              label: label
+  source:
+    openapi: ../../uuid-format-enabled/openapi.yml
+types:
+  Record:
+    properties:
+      id:
+        type: string
+        validation:
+          format: uuid
+      nullableId:
+        type: nullable<string>
+        validation:
+          format: uuid
+      label: string
+    source:
+      openapi: ../../uuid-format-enabled/openapi.yml
+",
+    },
+  },
+  "packageMarkers": {},
+  "rootApiFile": {
+    "contents": {
+      "display-name": "UUID formats",
+      "error-discrimination": {
+        "strategy": "status-code",
+      },
+      "name": "api",
+    },
+    "defaultUrl": undefined,
+    "rawContents": "name: api
+error-discrimination:
+  strategy: status-code
+display-name: UUID formats
+",
+  },
+  "specVersion": "1.0.0",
+}

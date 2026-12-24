@@ -86,6 +86,7 @@ export interface APIDefinitionSettings {
     exampleGeneration: generatorsYml.OpenApiExampleGenerationSchema | undefined;
     additionalPropertiesDefaultsTo: boolean | undefined;
     typeDatesAsStrings: boolean | undefined;
+    typeUuidAsUuid?: boolean;
     preserveSingleSchemaOneOf: boolean | undefined;
     preserveOneOfInAllOf: boolean | undefined;
     anyOfSiblingPropertiesAsObject: boolean | undefined;

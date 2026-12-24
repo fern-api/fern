@@ -2,6 +2,7 @@ import { Examples } from "@fern-api/core-utils";
 import { OpenAPIV3_1 } from "openapi-types";
 
 import { AbstractConverter, AbstractConverterContext, APIError } from "../index.js";
+import { isUuidFormattedStringWithoutMetadata } from "./schema/isUuidFormattedStringWithoutMetadata.js";
 
 const LITERAL_REGEX = /^literal<\s*(?:"(.*)"|(true|false))\s*>$/;
 
@@ -667,7 +668,6 @@ export class ExampleConverter extends AbstractConverter<AbstractConverterContext
             };
         }
 
-        // Check for date formats and use appropriate examples
         const resolvedSchema = this.context.isReferenceObject(this.schema)
             ? this.context.resolveMaybeReference<OpenAPIV3_1.SchemaObject>({
                   schemaOrReference: this.schema,
@@ -676,18 +676,22 @@ export class ExampleConverter extends AbstractConverter<AbstractConverterContext
               })
             : this.schema;
 
-        const dateFallbackExample =
+        const fallbackExample =
             resolvedSchema?.format === "date"
                 ? this.EXAMPLE_DATE
                 : resolvedSchema?.format === "date-time"
                   ? this.EXAMPLE_DATE_TIME
-                  : this.EXAMPLE_STRING;
+                  : this.context.settings.typeUuidAsUuid &&
+                      resolvedSchema != null &&
+                      isUuidFormattedStringWithoutMetadata(resolvedSchema)
+                    ? Examples.UUID
+                    : this.EXAMPLE_STRING;
 
         return {
             isValid: false,
             coerced: false,
             usedProvidedExample: false,
-            validExample: this.maybeResolveSchemaExample<string>(this.schema) ?? dateFallbackExample,
+            validExample: this.maybeResolveSchemaExample<string>(this.schema) ?? fallbackExample,
             errors: [
                 {
                     message: `Example cannot be converted to string: ${JSON.stringify(this.example, null, 2)}`,

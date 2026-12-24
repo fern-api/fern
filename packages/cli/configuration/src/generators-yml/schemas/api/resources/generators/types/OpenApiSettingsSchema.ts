@@ -41,6 +41,8 @@ export interface OpenApiSettingsSchema extends GeneratorsYml.BaseApiSettingsSche
      * Defaults to true.
      */
     "type-dates-as-strings"?: boolean;
+    /** When true, convert OpenAPI strings with `format: uuid` to the UUID primitive. Defaults to false. */
+    "type-uuid-as-uuid"?: boolean;
     /**
      * If true, preserve oneOf structures with a single schema.
      * If false, unwrap oneOf structures with a single schema.

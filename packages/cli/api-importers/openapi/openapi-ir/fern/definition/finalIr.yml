@@ -888,6 +888,7 @@ types:
       datetime: {}
       datetimeRfc2822: {}
       date: {}
+      uuid: {}
       base64: {}
       boolean: BooleanSchema
 

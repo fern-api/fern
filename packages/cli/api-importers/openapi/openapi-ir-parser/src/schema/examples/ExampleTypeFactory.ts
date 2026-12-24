@@ -741,6 +741,7 @@ export class ExampleTypeFactory {
                     datetime: () => typeof fullExample === "string",
                     datetimeRfc2822: () => typeof fullExample === "string",
                     date: () => typeof fullExample === "string",
+                    uuid: () => typeof fullExample === "string",
                     base64: () => typeof fullExample === "string",
                     boolean: () => typeof fullExample === "boolean",
                     _other: () => true
@@ -972,6 +973,13 @@ export class ExampleTypeFactory {
                     this.warnTypeMismatch({ example, expected: "string (date)", schemaType: schema.type, options });
                 }
                 return PrimitiveExample.date(schema.example ?? Examples.DATE);
+            case "uuid":
+                if (example != null && typeof example !== "string") {
+                    this.warnTypeMismatch({ example, expected: "string (uuid)", schemaType: schema.type, options });
+                }
+                return PrimitiveExample.string(
+                    typeof example === "string" ? example : (schema.example ?? Examples.UUID)
+                );
             case "datetime":
                 if (example != null && typeof example === "string") {
                     return PrimitiveExample.datetime(example);

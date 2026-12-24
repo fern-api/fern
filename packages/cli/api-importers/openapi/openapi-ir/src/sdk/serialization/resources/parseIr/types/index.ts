@@ -38,5 +38,6 @@ export * from "./Uint64WithExample.js";
 export * from "./UintWithExample.js";
 export * from "./UnDiscriminatedOneOfSchemaWithExample.js";
 export * from "./UnknownSchemaWithExample.js";
+export * from "./UuidWithExample.js";
 export * from "./WebhookWithExample.js";
 export * from "./WebsocketHandshakeWithExample.js";
