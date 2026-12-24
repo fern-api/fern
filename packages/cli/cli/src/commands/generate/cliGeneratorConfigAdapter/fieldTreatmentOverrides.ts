@@ -205,6 +205,7 @@ const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEnt
         "profiles.regions.*",
         "profiles.activateRemaining",
         "profiles.requireCredential",
+        "profiles.revokeHint",
         "profiles.listStyle",
         "profiles.accountParameter",
         "listItemFields",
@@ -215,7 +216,9 @@ const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEnt
         "bodyFlags",
         "requiredFlags.*",
         "missingRequiredStyle",
-        "nonInteractive"
+        "nonInteractive",
+        "flags.*.name",
+        "flags.*.short"
     ].map((field) => [
         `generation.language.cli.${field}`,
         {
@@ -235,6 +238,13 @@ const ERROR_RESPONSE_FIELDS: Record<string, FieldTreatment> = Object.fromEntries
             }
         ])
     )
+);
+
+const NAMESPACED_ERRORS_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
+    ["source.apiImportSettings", "source.specs[].apiImportSettings"].map((prefix) => [
+        `${prefix}.namespacedErrors`,
+        { treatment: "Map", note: "Written to the equivalent `namespaced-errors` import setting." }
+    ])
 );
 
 const WEBHOOK_ALGORITHM_HEADER_FIELDS: Record<string, FieldTreatment> = Object.fromEntries(
@@ -258,8 +268,17 @@ export const LOCAL_FIELD_ADDITIONS: Record<string, FieldTreatment> = {
     ...UNSUPPORTED_DISTRIBUTION_FIELDS,
     ...SDK_GEN_ONLY_CLI_SETTINGS,
     ...ERROR_RESPONSE_FIELDS,
+    ...NAMESPACED_ERRORS_FIELDS,
     ...WEBHOOK_ALGORITHM_HEADER_FIELDS,
     ...SDK_TYPE_NAMING_FIELDS,
+    "api.auth.schemes[].tokenPresentation": {
+        treatment: "Reject",
+        note: "Not written: the Fern OAuth scheme has no DPoP setting, so the generated client would send a bearer token instead of signed proofs."
+    },
+    "docs.includeAgentsMd": {
+        treatment: "Warn",
+        note: "Not written: the Fern CLI generator writes no AGENTS.md file."
+    },
     "client.preferExplicitAuth": {
         treatment: "Reject",
         note: "Not written: generators.yml has no equivalent client setting, so the generated auth selection would differ."

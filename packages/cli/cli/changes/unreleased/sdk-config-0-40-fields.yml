@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    The SDK Config `cli` target accepts the fields added in `@postman/sdk-config` 0.36.0 to 0.40.0 instead of
+    failing with `CLI_TARGET_UNKNOWN_FIELD`. The sdk-gen-only CLI settings `generation.language.cli.flags` and
+    `generation.language.cli.profiles.revokeHint`, and the OAuth `tokenPresentation: dpop` setting are rejected for the
+    `cli` target, because its translation cannot honor them; `docs.includeAgentsMd` is ignored with a warning, and the
+    `namespacedErrors` import setting is written as `namespaced-errors`.
+  type: fix
