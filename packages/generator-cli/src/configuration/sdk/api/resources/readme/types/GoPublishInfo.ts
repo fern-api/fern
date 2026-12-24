@@ -4,4 +4,6 @@ export interface GoPublishInfo {
     owner: string;
     repo: string;
     version: string;
+    /** Go module path for the pkg.go.dev badge link, including any major-version suffix. */
+    modulePath?: string;
 }

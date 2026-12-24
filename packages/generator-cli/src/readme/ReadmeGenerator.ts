@@ -83,10 +83,11 @@ export class ReadmeGenerator {
                 })
             );
         }
-        if (this.readmeConfig.language?.publishInfo != null) {
+        const language = this.readmeConfig.language;
+        if (language?.publishInfo != null && !this.featureDisabled("INSTALLATION")) {
             blocks.push(
                 await this.generateInstallation({
-                    language: this.readmeConfig.language
+                    language
                 })
             );
         }
@@ -866,6 +867,14 @@ export class ReadmeGenerator {
         writer: Writer;
         go: FernGeneratorCli.GoPublishInfo;
     }): Promise<void> {
+        if (go.owner && go.repo && go.modulePath) {
+            await writer.write(
+                `[![go shield](https://img.shields.io/github/v/release/${go.owner}/${go.repo}?label=pkg.go.dev)]`
+            );
+            await writer.writeLine(`(https://pkg.go.dev/${go.modulePath})`);
+            return;
+        }
+
         await writer.write("[![go shield]");
         await writer.write("(https://img.shields.io/badge/go-docs-blue)]");
         await writer.writeLine(`(https://pkg.go.dev/github.com/${go.owner}/${go.repo})`);
@@ -903,7 +912,7 @@ export class ReadmeGenerator {
         composer: FernGeneratorCli.ComposerPublishInfo;
     }): Promise<void> {
         await writer.write("[![php shield]");
-        await writer.write("(https://img.shields.io/badge/php-packagist-pink)]");
+        await writer.write(`(https://img.shields.io/packagist/v/${composer.packageName})]`);
         await writer.writeLine(`(https://packagist.org/packages/${composer.packageName})`);
     }
 
@@ -920,11 +929,19 @@ export class ReadmeGenerator {
     }
 
     private async writeShieldForSwiftPackageManager({
-        writer
+        writer,
+        spm
     }: {
         writer: Writer;
         spm: FernGeneratorCli.SwiftPackageManagerPublishInfo;
     }): Promise<void> {
+        if (spm.githubOwner && spm.githubRepo) {
+            const repository = `${spm.githubOwner}/${spm.githubRepo}`;
+            await writer.write(`[![SwiftPM shield](https://img.shields.io/github/v/release/${repository}?label=spi)]`);
+            await writer.writeLine(`(https://swiftpackageindex.com/${repository})`);
+            return;
+        }
+
         await writer.write("![SwiftPM compatible]");
         await writer.writeLine("(https://img.shields.io/badge/SwiftPM-compatible-orange.svg)");
     }

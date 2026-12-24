@@ -1,7 +1,7 @@
 # IMDB Inc PHP Library
 
 [![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=Imdb%2FPHP)
-[![php shield](https://img.shields.io/badge/php-packagist-pink)](https://packagist.org/packages/imdb/imdb-php-sdk)
+[![php shield](https://img.shields.io/packagist/v/example/custom-php-sdk)](https://packagist.org/packages/example/custom-php-sdk)
 
 The IMDB Inc PHP library provides convenient access to the IMDB Inc APIs from PHP.
 
@@ -13,7 +13,7 @@ The IMDB Inc PHP library provides convenient access to the IMDB Inc APIs from PH
 ## Installation
 
 ```sh
-composer require imdb/imdb-php-sdk
+composer require example/custom-php-sdk
 ```
 
 ## Contributing
