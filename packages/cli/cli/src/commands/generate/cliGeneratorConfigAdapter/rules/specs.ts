@@ -20,6 +20,7 @@ export const SETTINGS_KEYS: Partial<Record<keyof ApiImportSettings, string>> = {
     ignoreTags: "ignore-tags",
     inferDiscriminatedUnionBaseProperties: "infer-discriminated-union-base-properties",
     inlineAllOfSchemas: "inline-all-of-schemas",
+    namespacedErrors: "namespaced-errors",
     objectQueryParameters: "object-query-parameters",
     onlyIncludeReferencedSchemas: "only-include-referenced-schemas",
     pathParameterOrder: "path-parameter-order",

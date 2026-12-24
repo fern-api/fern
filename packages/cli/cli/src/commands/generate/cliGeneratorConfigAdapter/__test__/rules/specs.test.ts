@@ -181,6 +181,22 @@ describe("specs rule", () => {
         expect(api(result).settings).toEqual({ "respect-per-spec-base-path": true });
     });
 
+    it("writes namespacedErrors as namespaced-errors at root and spec scope", () => {
+        const result = map({
+            specs: [
+                spec({ specUrl: "./a.yml", apiImportSettings: { namespacedErrors: false } }),
+                spec({ specUrl: "./b.yml" })
+            ],
+            apiImportSettings: { namespacedErrors: true }
+        });
+        expect(api(result).specs).toEqual([
+            { openapi: "./a.yml", settings: { "namespaced-errors": false } },
+            { openapi: "./b.yml", settings: { "namespaced-errors": true } }
+        ]);
+        expect(api(result).settings).toEqual({ "namespaced-errors": true });
+        expect(result.diagnostics).toEqual([]);
+    });
+
     it("writes inferDiscriminatedUnionBaseProperties as infer-discriminated-union-base-properties", () => {
         const result = map({ specs: [spec({ apiImportSettings: { inferDiscriminatedUnionBaseProperties: true } })] });
         expect(api(result).specs).toEqual([

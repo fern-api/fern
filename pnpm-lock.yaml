@@ -109,8 +109,8 @@ catalogs:
       specifier: ^1.14.9
       version: 1.14.9
     '@postman/sdk-config':
-      specifier: 0.35.0
-      version: 0.35.0
+      specifier: 0.40.0
+      version: 0.40.0
     '@redocly/openapi-core':
       specifier: ^1.4.1
       version: 1.34.11
@@ -1469,7 +1469,7 @@ importers:
         version: 7.10.1(@types/node@22.19.17)
       '@postman/sdk-config':
         specifier: 'catalog:'
-        version: 0.35.0
+        version: 0.40.0
       '@sentry/cli':
         specifier: 'catalog:'
         version: 2.58.5
@@ -3165,7 +3165,7 @@ importers:
         version: 0.0.1167
       '@postman/sdk-config':
         specifier: 'catalog:'
-        version: 0.35.0
+        version: 0.40.0
       chalk:
         specifier: 'catalog:'
         version: 5.6.2
@@ -3355,7 +3355,7 @@ importers:
         version: 0.0.1167
       '@postman/sdk-config':
         specifier: 'catalog:'
-        version: 0.35.0
+        version: 0.40.0
       axios:
         specifier: 'catalog:'
         version: 1.16.0
@@ -3495,7 +3495,7 @@ importers:
         version: link:../workspace/loader
       '@postman/sdk-config':
         specifier: 'catalog:'
-        version: 0.35.0
+        version: 0.40.0
       axios:
         specifier: 'catalog:'
         version: 1.16.0
@@ -7362,8 +7362,8 @@ packages:
   '@posthog/types@1.415.1':
     resolution: {integrity: sha512-7Qs2wcqipl8KcFpIkIKE1Wcj1djX4dEB3cfq907HrNpKK7/xKh3U4N4bkOD6h9+8j3SxWWrj9JNpE8CZXsE35w==}
 
-  '@postman/sdk-config@0.35.0':
-    resolution: {integrity: sha512-/WsJ88emv7QZAN2n8vFplRjFYTuTQrYdw2p8jCIoB7AEBhjIvjtFn1V+bP01N86qoNS5BRPJCUqxYCFMLwwcYQ==}
+  '@postman/sdk-config@0.40.0':
+    resolution: {integrity: sha512-6FQ3M70AHUHMZH48gmBZXWOI66pznjoB2oa8997ucrl2m1efQIkqdlPr9Jmqs703eeV8WgYTQlcqXjqyzs/Aow==}
     engines: {node: '>=24'}
 
   '@prisma/instrumentation@7.6.0':
@@ -14434,7 +14434,7 @@ snapshots:
 
   '@posthog/types@1.415.1': {}
 
-  '@postman/sdk-config@0.35.0':
+  '@postman/sdk-config@0.40.0':
     dependencies:
       semver: 7.8.4
       zod: 4.3.6
