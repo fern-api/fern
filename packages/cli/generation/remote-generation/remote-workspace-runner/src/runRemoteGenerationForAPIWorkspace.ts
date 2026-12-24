@@ -140,6 +140,7 @@ export async function runRemoteGenerationForAPIWorkspace({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     verify,
     noReplay,
     disableTelemetry,
@@ -184,6 +185,7 @@ export async function runRemoteGenerationForAPIWorkspace({
     automationMode?: boolean;
     autoMerge?: boolean;
     skipIfNoDiff?: boolean;
+    changelogEntry?: string;
     /**
      * `--verify` CLI flag. When true, Fiddle runs the generator-cli pipeline's
      * VerificationStep against the language-specific validator after the generator
@@ -394,6 +396,7 @@ export async function runRemoteGenerationForAPIWorkspace({
                             autoMerge === true ||
                             generatorsYml.isGithubAutoMergeEnabled(generatorInvocation.raw?.github),
                         skipIfNoDiff,
+                        changelogEntry,
                         verify,
                         noReplay,
                         disableTelemetry,
@@ -817,6 +820,7 @@ async function generateOne({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     verify,
     noReplay,
     disableTelemetry,
@@ -863,6 +867,7 @@ async function generateOne({
     automationMode: boolean | undefined;
     autoMerge: boolean | undefined;
     skipIfNoDiff: boolean | undefined;
+    changelogEntry: string | undefined;
     verify: boolean | undefined;
     noReplay: boolean | undefined;
     disableTelemetry: boolean | undefined;
@@ -971,6 +976,7 @@ async function generateOne({
             automationMode,
             autoMerge,
             skipIfNoDiff,
+            changelogEntry,
             verify,
             noReplay,
             disableTelemetry,

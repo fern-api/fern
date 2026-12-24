@@ -1081,6 +1081,11 @@ function addGenerateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext)
                     description:
                         "Skip the .fernignore file and generate all files. For remote generation, uploads an empty .fernignore. For local generation, skips reading .fernignore from the output directory."
                 })
+                .option("changelog-entry", {
+                    type: "string",
+                    description:
+                        "Markdown body for the changelog entry of the version passed with --version (explicit versions only)."
+                })
                 .option("skip-if-no-diff", {
                     boolean: true,
                     default: false,
@@ -1230,6 +1235,16 @@ function addGenerateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext)
                     { code: CliError.Code.ConfigError }
                 );
             }
+            if (
+                argv["changelog-entry"] != null &&
+                (argv.version == null || argv.version.trim().toLowerCase() === "auto")
+            ) {
+                return cliContext.failWithoutThrowing(
+                    "The --changelog-entry flag requires an explicit version with --version (not AUTO).",
+                    undefined,
+                    { code: CliError.Code.ConfigError }
+                );
+            }
             if (argv["dynamic-ir-only"] && argv.docs != null) {
                 return cliContext.failWithoutThrowing(
                     "The --dynamic-ir-only flag can only be used for API generation, not docs generation.",
@@ -1320,6 +1335,7 @@ function addGenerateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext)
                     retryRateLimited: argv["retry-rate-limited"],
                     requireEnvVars: argv["require-env-vars"],
                     skipIfNoDiff: argv["skip-if-no-diff"],
+                    changelogEntry: argv["changelog-entry"],
                     autoMerge: argv["auto-merge"],
                     generateTests: argv["generate-tests"],
                     pack: shouldPackage,
@@ -1397,6 +1413,7 @@ function addGenerateCommand(cli: Argv<GlobalCliOptions>, cliContext: CliContext)
                 retryRateLimited: argv["retry-rate-limited"],
                 requireEnvVars: argv["require-env-vars"],
                 skipIfNoDiff: argv["skip-if-no-diff"],
+                changelogEntry: argv["changelog-entry"],
                 autoMerge: argv["auto-merge"],
                 generateTests: argv["generate-tests"],
                 pack: shouldPackage,

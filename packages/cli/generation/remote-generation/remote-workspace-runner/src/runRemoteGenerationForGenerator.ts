@@ -102,6 +102,7 @@ export async function runRemoteGenerationForGenerator({
     automationMode,
     autoMerge,
     skipIfNoDiff,
+    changelogEntry,
     verify,
     noReplay,
     disableTelemetry,
@@ -144,6 +145,7 @@ export async function runRemoteGenerationForGenerator({
     automationMode?: boolean;
     autoMerge?: boolean;
     skipIfNoDiff?: boolean;
+    changelogEntry?: string;
     /**
      * Whether the user passed `--verify`. When true, Fiddle runs the generator-cli
      * pipeline's VerificationStep against the language-specific validator after the
@@ -331,7 +333,14 @@ export async function runRemoteGenerationForGenerator({
     const previewRequestedOutput: FernSdkGenApiRequestedOutput | undefined = isDryRunPreview
         ? { type: "download" }
         : undefined;
-    const githubOptions = getFernSdkGenApiGithubOptions({ replay, verify, skipIfNoDiff, autoMerge, noReplay });
+    const githubOptions = getFernSdkGenApiGithubOptions({
+        replay,
+        verify,
+        skipIfNoDiff,
+        autoMerge,
+        noReplay,
+        changelogEntry
+    });
     const legacyRequestedOutput =
         sdkGenApiRoute != null && sdkConfigTarget == null
             ? mapFernSdkGenApiOutput(generatorInvocation, githubOptions).requestedOutput
@@ -768,6 +777,11 @@ export async function runRemoteGenerationForGenerator({
         result = await (sdkGenApiBatch?.run(parametersWithProvenance) ??
             runFernSdkGenApiBuild(parametersWithProvenance));
     } else {
+        if (changelogEntry != null) {
+            interactiveTaskContext.logger.warn(
+                `--changelog-entry is not supported for ${generatorInvocation.name} on legacy Fiddle generation and will be ignored.`
+            );
+        }
         const job = await createAndStartJob({
             projectConfig,
             workspace,
@@ -950,12 +964,14 @@ function getFernSdkGenApiGithubOptions({
     replay,
     verify,
     skipIfNoDiff,
+    changelogEntry,
     autoMerge,
     noReplay
 }: {
     replay: generatorsYml.ReplayConfigSchema | undefined;
     verify?: boolean;
     skipIfNoDiff?: boolean;
+    changelogEntry?: string;
     autoMerge?: boolean;
     noReplay?: boolean;
 }): FernSdkGenApiGithubOptions | undefined {
@@ -965,6 +981,7 @@ function getFernSdkGenApiGithubOptions({
         ...(effectiveReplay != null ? { replay: effectiveReplay } : {}),
         ...(verify === true ? { verify: true } : {}),
         ...(skipIfNoDiff === true ? { skipIfNoDiff: true } : {}),
+        ...(changelogEntry != null && changelogEntry.trim().length > 0 ? { changelogEntry } : {}),
         ...(autoMerge === true ? { autoMerge: true } : {})
     };
     return Object.keys(options).length > 0 ? options : undefined;

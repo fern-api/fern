@@ -27,7 +27,7 @@ describe("LocalTaskHandler - explicit version changelog", () => {
     let outputDir: string;
     let tmpOutputDir: string;
 
-    function createHandler(version: string | undefined): LocalTaskHandler {
+    function createHandler(version: string | undefined, changelogEntry?: string): LocalTaskHandler {
         return new LocalTaskHandler({
             context: createMockContext(),
             absolutePathToTmpOutputDirectory: AbsoluteFilePath.of(tmpOutputDir),
@@ -40,7 +40,8 @@ describe("LocalTaskHandler - explicit version changelog", () => {
             version,
             ai: undefined,
             isWhitelabel: false,
-            generatorLanguage: undefined
+            generatorLanguage: undefined,
+            changelogEntry
         });
     }
 
@@ -80,6 +81,28 @@ describe("LocalTaskHandler - explicit version changelog", () => {
         const changelog = await readFile(join(outputDir, "changelog.md"), "utf-8");
         expect(changelog).toContain("# Changelog");
         expect(changelog).toContain("## [0.1.0]");
+    });
+
+    it("writes the --changelog-entry markdown as the body of the explicit version entry", async () => {
+        await mkdir(join(outputDir, ".git"), { recursive: true });
+        await writeFile(join(outputDir, "changelog.md"), PRIOR_CHANGELOG);
+
+        await createHandler("2.0.0", "### Added\n- New `widgets.list` endpoint\n").copyGeneratedFiles();
+
+        const changelog = await readFile(join(outputDir, "changelog.md"), "utf-8");
+        expect(changelog).toMatch(
+            /## \[2\.0\.0\] - \d{4}-\d{2}-\d{2}\n### Added\n- New `widgets\.list` endpoint\n\n## \[1\.0\.0\]/
+        );
+    });
+
+    it("keeps an existing entry for the version instead of writing --changelog-entry", async () => {
+        await mkdir(join(outputDir, ".git"), { recursive: true });
+        await writeFile(join(outputDir, "changelog.md"), PRIOR_CHANGELOG);
+
+        await createHandler("1.0.0", "- Should not be written").copyGeneratedFiles();
+
+        const changelog = await readFile(join(outputDir, "changelog.md"), "utf-8");
+        expect(changelog).toBe(PRIOR_CHANGELOG);
     });
 
     it("does not duplicate an entry when regenerating with the same version", async () => {

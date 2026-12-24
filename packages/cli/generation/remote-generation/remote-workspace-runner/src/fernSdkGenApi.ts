@@ -122,6 +122,8 @@ export interface FernSdkGenApiGithubOptions {
     skipIfNoDiff?: boolean;
     /** Applied only to GitHub pull-request output. */
     autoMerge?: boolean;
+    /** Markdown body for the changelog entry of an explicit (non-AUTO) version. */
+    changelogEntry?: string;
 }
 
 export type FernSdkGenApiRequestedOutput =
