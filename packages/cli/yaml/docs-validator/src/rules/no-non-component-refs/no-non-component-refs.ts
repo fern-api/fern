@@ -2,7 +2,7 @@ import { relative } from "@fern-api/fs-utils";
 import { readFile } from "fs/promises";
 
 import { Rule, RuleViolation } from "../../Rule.js";
-import { isInYamlComment } from "../isInYamlComment.js";
+import { canContainYamlComments, isInYamlComment } from "../isInYamlComment.js";
 
 export const NoNonComponentRefsRule: Rule = {
     name: "no-non-component-refs",
@@ -52,10 +52,16 @@ export const NoNonComponentRefsRule: Rule = {
 
                                     // Find all $ref references in the OpenAPI spec
                                     const refMatches = contents.matchAll(/["']?\$ref["']?\s*:\s*["']([^"']+)["']/g);
+                                    const checkComments = canContainYamlComments(spec.absoluteFilepath, contents);
 
                                     for (const match of refMatches) {
                                         const ref = match[1];
-                                        if (!ref || (match.index != null && isInYamlComment(contents, match.index))) {
+                                        if (
+                                            !ref ||
+                                            (checkComments &&
+                                                match.index != null &&
+                                                isInYamlComment(contents, match.index))
+                                        ) {
                                             continue;
                                         }
 

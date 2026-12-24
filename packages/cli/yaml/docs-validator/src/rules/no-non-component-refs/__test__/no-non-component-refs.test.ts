@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RuleContext } from "../../../Rule.js";
-import { isInYamlComment } from "../../isInYamlComment.js";
+import { canContainYamlComments, isInYamlComment } from "../../isInYamlComment.js";
 import { NoNonComponentRefsRule } from "../no-non-component-refs.js";
 
 describe("NoNonComponentRefsRule", () => {
@@ -101,6 +101,22 @@ info:
             const commentIndex = contents.lastIndexOf("$ref");
             expect(isInYamlComment(contents, realIndex)).toBe(false);
             expect(isInYamlComment(contents, commentIndex)).toBe(true);
+        });
+    });
+
+    describe("canContainYamlComments", () => {
+        it("should skip comment checks for JSON specs", () => {
+            expect(canContainYamlComments("/specs/openapi.json", '{"openapi":"3.0.0"}')).toBe(false);
+            expect(canContainYamlComments("/specs/OPENAPI.JSON", '\n  [{"a":1}]')).toBe(false);
+        });
+
+        it("should keep comment checks for YAML specs", () => {
+            expect(canContainYamlComments("/specs/openapi.yml", "openapi: 3.0.0")).toBe(true);
+            expect(canContainYamlComments("/specs/openapi.yaml", "openapi: 3.0.0")).toBe(true);
+        });
+
+        it("should keep comment checks for YAML content in a .json file", () => {
+            expect(canContainYamlComments("/specs/openapi.json", "# comment\nopenapi: 3.0.0")).toBe(true);
         });
     });
 });
