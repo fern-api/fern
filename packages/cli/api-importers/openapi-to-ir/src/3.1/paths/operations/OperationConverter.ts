@@ -394,6 +394,39 @@ export class OperationConverter extends AbstractOperationConverter {
         return foundAny ? audiencesByQueryParameter : undefined;
     }
 
+    /**
+     * Expands `default` into the wildcard error responses it stands for. An operation-level
+     * `default` covers every status code the operation does not declare; when the operation
+     * also declares a 2xx response, that remainder is the error space, so `default` is
+     * imported as a `4XX` and a `5XX` wildcard error (skipping a wildcard the operation
+     * already declares). A `default` on an operation without a 2xx response is ambiguous
+     * (it may describe the success body) and is left out, as before.
+     */
+    private getResponseEntries(responses: OpenAPIV3_1.ResponsesObject): {
+        statusCode: string;
+        breadcrumb: string;
+        response: OpenAPIV3_1.ResponseObject | OpenAPIV3_1.ReferenceObject;
+    }[] {
+        const entries = Object.entries(responses)
+            .filter(([statusCode]) => statusCode !== "default")
+            .map(([statusCode, response]) => ({ statusCode, breadcrumb: statusCode, response }));
+        const defaultResponse = responses.default;
+        if (defaultResponse == null) {
+            return entries;
+        }
+        const declared = new Set(entries.map(({ statusCode }) => statusCode.toUpperCase()));
+        const hasSuccessResponse = [...declared].some((statusCode) => /^2(\d\d|XX)$/.test(statusCode));
+        if (!hasSuccessResponse) {
+            return entries;
+        }
+        for (const wildcard of ["4XX", "5XX"]) {
+            if (!declared.has(wildcard)) {
+                entries.push({ statusCode: wildcard, breadcrumb: "default", response: defaultResponse });
+            }
+        }
+        return entries;
+    }
+
     protected convertResponseBody({
         breadcrumbs,
         group,
@@ -414,7 +447,7 @@ export class OperationConverter extends AbstractOperationConverter {
         // We'll need to update it to parse all successful responses.
         let hasSuccessfulResponse = false;
         let hasNoContentResponse = false;
-        for (const [statusCode, response] of Object.entries(this.operation.responses)) {
+        for (const { statusCode, breadcrumb, response } of this.getResponseEntries(this.operation.responses)) {
             const isWildcardStatusCode = /^[45]XX$/i.test(statusCode);
             let statusCodeNum: number;
             let isErrorResponse = false;
@@ -445,7 +478,7 @@ export class OperationConverter extends AbstractOperationConverter {
             if (statusCodeNum >= 200 && statusCodeNum < 300) {
                 const resolvedResponse = this.context.resolveMaybeReference<OpenAPIV3_1.ResponseObject>({
                     schemaOrReference: response,
-                    breadcrumbs: [...breadcrumbs, statusCode]
+                    breadcrumbs: [...breadcrumbs, breadcrumb]
                 });
 
                 if (resolvedResponse == null) {
@@ -454,7 +487,7 @@ export class OperationConverter extends AbstractOperationConverter {
 
                 const responseBodyConverter = new ResponseBodyConverter({
                     context: this.context,
-                    breadcrumbs: [...breadcrumbs, statusCode],
+                    breadcrumbs: [...breadcrumbs, breadcrumb],
                     responseBody: resolvedResponse,
                     group: group ?? [],
                     method,
@@ -525,7 +558,7 @@ export class OperationConverter extends AbstractOperationConverter {
             if (isErrorResponse) {
                 const resolvedResponse = this.context.resolveMaybeReference<OpenAPIV3_1.ResponseObject>({
                     schemaOrReference: response,
-                    breadcrumbs: [...breadcrumbs, statusCode]
+                    breadcrumbs: [...breadcrumbs, breadcrumb]
                 });
 
                 if (resolvedResponse == null) {
@@ -534,7 +567,7 @@ export class OperationConverter extends AbstractOperationConverter {
 
                 const responseErrorConverter = new ResponseErrorConverter({
                     context: this.context,
-                    breadcrumbs: [...breadcrumbs, statusCode],
+                    breadcrumbs: [...breadcrumbs, breadcrumb],
                     responseError: resolvedResponse,
                     group: group ?? [],
                     method,
