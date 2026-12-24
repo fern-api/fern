@@ -41,6 +41,87 @@ describe("loadOpenAPI", () => {
         await rm(tempDir, { recursive: true, force: true });
     });
 
+    it("ignores an override for an operation the spec does not define, with a warning", async () => {
+        const specPath = join(tempDir, "openapi.yml");
+        const overridesPath = join(tempDir, "overrides.yml");
+        await writeFile(specPath, yaml.dump(BASE_SPEC));
+        await writeFile(
+            overridesPath,
+            yaml.dump({
+                paths: {
+                    "/pets": { get: { "x-fern-sdk-method-name": "list" } },
+                    "/owners": { get: { "x-fern-pagination": { cursor: "$request.after" } } }
+                }
+            })
+        );
+        const warn = vi.fn();
+
+        const result = (await loadOpenAPI({
+            context: { ...context, logger: { ...context.logger, warn } },
+            absolutePathToOpenAPI: AbsoluteFilePath.of(specPath),
+            absolutePathToOpenAPIOverrides: AbsoluteFilePath.of(overridesPath),
+            absolutePathToOpenAPIOverlays: undefined
+        })) as { paths: Record<string, Record<string, unknown>> };
+
+        expect(result.paths["/pets"]?.get).toMatchObject({ "x-fern-sdk-method-name": "list" });
+        expect(result.paths["/owners"]?.get).toBeUndefined();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("GET /owners"));
+    });
+
+    it("still generates an override-only operation that names an SDK method, and warns", async () => {
+        const specPath = join(tempDir, "openapi.yml");
+        const overridesPath = join(tempDir, "overrides.yml");
+        await writeFile(specPath, yaml.dump(BASE_SPEC));
+        await writeFile(
+            overridesPath,
+            yaml.dump({ paths: { "/owners": { get: { "x-fern-sdk-method-name": "listOwners" } } } })
+        );
+        const warn = vi.fn();
+
+        const result = (await loadOpenAPI({
+            context: { ...context, logger: { ...context.logger, warn } },
+            absolutePathToOpenAPI: AbsoluteFilePath.of(specPath),
+            absolutePathToOpenAPIOverrides: AbsoluteFilePath.of(overridesPath),
+            absolutePathToOpenAPIOverlays: undefined
+        })) as { paths: Record<string, Record<string, unknown>> };
+
+        expect(result.paths["/owners"]?.get).toMatchObject({ "x-fern-sdk-method-name": "listOwners" });
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("GET /owners"));
+    });
+
+    it("keeps a later override for an operation an earlier override added", async () => {
+        const specPath = join(tempDir, "openapi.yml");
+        const addPath = join(tempDir, "add.yml");
+        const annotatePath = join(tempDir, "annotate.yml");
+        await writeFile(specPath, yaml.dump(BASE_SPEC));
+        await writeFile(
+            addPath,
+            yaml.dump({
+                paths: {
+                    "/owners": { get: { operationId: "listOwners", responses: { "200": { description: "OK" } } } }
+                }
+            })
+        );
+        await writeFile(
+            annotatePath,
+            yaml.dump({ paths: { "/owners": { get: { "x-fern-sdk-method-name": "list" } } } })
+        );
+        const warn = vi.fn();
+
+        const result = (await loadOpenAPI({
+            context: { ...context, logger: { ...context.logger, warn } },
+            absolutePathToOpenAPI: AbsoluteFilePath.of(specPath),
+            absolutePathToOpenAPIOverrides: [AbsoluteFilePath.of(addPath), AbsoluteFilePath.of(annotatePath)],
+            absolutePathToOpenAPIOverlays: undefined
+        })) as { paths: Record<string, Record<string, unknown>> };
+
+        expect(result.paths["/owners"]?.get).toMatchObject({
+            operationId: "listOwners",
+            "x-fern-sdk-method-name": "list"
+        });
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     it("loads a spec without overrides", async () => {
         const specPath = join(tempDir, "openapi.yml");
         await writeFile(specPath, yaml.dump(BASE_SPEC));

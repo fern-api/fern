@@ -123,7 +123,8 @@ export async function loadOpenAPI({
             absoluteFilePathToOverrides: overridesFilepath,
             context,
             data: result,
-            allowNullKeys: OPENAPI_EXAMPLES_KEYS
+            allowNullKeys: OPENAPI_EXAMPLES_KEYS,
+            dropUnmatchedOperations: true
         });
 
         // If this override introduced any `description: { $ref: "./*.md" }` pointers,
