@@ -14,6 +14,22 @@ function normalizeRedirectPath(path: string): string {
     return path;
 }
 
+/**
+ * A `/foo/` → `/foo` redirect only drops the trailing slash. Fern applies it to the slashed
+ * request alone (the slash-less path is the page itself), so it is not a loop.
+ */
+function isTrailingSlashStripRedirect(redirect: RedirectConfig): boolean {
+    const source = redirect.source.split("?")[0] ?? redirect.source;
+    const destination = redirect.destination.split("?")[0] ?? redirect.destination;
+    return (
+        source !== "/" &&
+        source.endsWith("/") &&
+        destination.startsWith("/") &&
+        !destination.endsWith("/") &&
+        normalizeRedirectPath(source) === destination
+    );
+}
+
 function isStaticRedirect(redirect: RedirectConfig): boolean {
     // Check if the redirect contains dynamic segments (path-to-regexp patterns)
     return !redirect.source.includes(":") && !redirect.destination.includes(":");
@@ -23,7 +39,9 @@ export function detectCircularRedirects(redirects: RedirectConfig[]): RuleViolat
     const violations: RuleViolation[] = [];
 
     // Filter to only static redirects for circular detection
-    const staticRedirects = redirects.filter(isStaticRedirect);
+    const staticRedirects = redirects.filter(
+        (redirect) => isStaticRedirect(redirect) && !isTrailingSlashStripRedirect(redirect)
+    );
 
     // Build a map of source -> destination for static redirects
     const redirectMap = new Map<string, { destination: string; index: number }>();
@@ -39,7 +57,7 @@ export function detectCircularRedirects(redirects: RedirectConfig[]): RuleViolat
     // Check for self-redirects (source === destination)
     for (let i = 0; i < redirects.length; i++) {
         const redirect = redirects[i];
-        if (redirect) {
+        if (redirect && !isTrailingSlashStripRedirect(redirect)) {
             const normalizedSource = normalizeRedirectPath(redirect.source);
             const normalizedDestination = normalizeRedirectPath(redirect.destination);
 
