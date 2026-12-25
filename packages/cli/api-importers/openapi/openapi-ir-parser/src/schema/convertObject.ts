@@ -769,10 +769,11 @@ export function getAllProperties({
 
 /**
  * Returns the breadcrumbs that name the type generated for an inline property schema.
- * Normally these are the property's breadcrumbs, but an inline enum, object or union whose
- * generated name equals a top-level component schema (e.g. `Judge.output` and a component
- * `JudgeOutput`) gets an "Inline" breadcrumb. Otherwise both types are declared under the
- * same name, and one silently replaces the other.
+ * Normally these are the property's breadcrumbs. With `resolveSchemaCollisions`, an inline enum,
+ * object or union whose generated name equals a top-level component schema (e.g. `Judge.output`
+ * and a component `JudgeOutput`) gets an "Inline" breadcrumb. Otherwise both types are declared
+ * under the same name, and one silently replaces the other. This is opt-in because it renames
+ * types in SDKs that are already published.
  */
 function getInlineTypeBreadcrumbs({
     propertyBreadcrumbs,
@@ -783,7 +784,11 @@ function getInlineTypeBreadcrumbs({
     propertySchema: OpenAPIV3.SchemaObject | OpenAPIV3.ReferenceObject;
     context: SchemaParserContext;
 }): string[] {
-    if (isReferenceObject(propertySchema) || !declaresNamedType(propertySchema)) {
+    if (
+        !context.options.resolveSchemaCollisions ||
+        isReferenceObject(propertySchema) ||
+        !declaresNamedType(propertySchema)
+    ) {
         return propertyBreadcrumbs;
     }
     let breadcrumbs = propertyBreadcrumbs;

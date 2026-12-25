@@ -10,7 +10,7 @@ const SOURCE: Source = Source.openapi({ file: "test.yaml" });
 
 function createContext(
     schemas: Record<string, OpenAPIV3.SchemaObject>,
-    options: Partial<ParseOpenAPIOptions> = {}
+    options: Partial<ParseOpenAPIOptions> = { resolveSchemaCollisions: true }
 ): OpenAPIV3ParserContext {
     return new OpenAPIV3ParserContext({
         document: {
@@ -95,7 +95,7 @@ describe("inline property types whose name equals a component schema", () => {
                     properties: { type: { type: "string", const: "dog" } as OpenAPIV3.SchemaObject }
                 }
             },
-            { coerceConstsTo: "enums" }
+            { resolveSchemaCollisions: true, coerceConstsTo: "enums" }
         );
         expect(getInlinePropertyTypeNames(context, "Pet").type).toBe("PetTypeInline");
     });
@@ -123,5 +123,35 @@ describe("inline property types whose name equals a component schema", () => {
             }
         });
         expect(getInlinePropertyTypeNames(context, "Box").content).toBe("BoxContentInline");
+    });
+
+    it("keeps the name unless resolveSchemaCollisions is set", () => {
+        const schemas: Record<string, OpenAPIV3.SchemaObject> = {
+            JudgeOutput: { type: "object", properties: { score: { type: "integer" } } },
+            Judge: {
+                type: "object",
+                properties: { output: { type: "object", properties: { text: { type: "string" } } } }
+            }
+        };
+        expect(getInlinePropertyTypeNames(createContext(schemas, {}), "Judge").output).toBe("JudgeOutput");
+        expect(getInlinePropertyTypeNames(createContext(schemas), "Judge").output).toBe("JudgeOutputInline");
+    });
+
+    it.each([
+        { "x-fern-type-name": "Verdict" },
+        { "x-fern-ignore": true }
+    ])("keeps the name when the component is not declared under it because of %j", (extension) => {
+        const context = createContext({
+            JudgeOutput: {
+                type: "object",
+                properties: { score: { type: "integer" } },
+                ...extension
+            } as OpenAPIV3.SchemaObject,
+            Judge: {
+                type: "object",
+                properties: { output: { type: "object", properties: { text: { type: "string" } } } }
+            }
+        });
+        expect(getInlinePropertyTypeNames(context, "Judge").output).toBe("JudgeOutput");
     });
 });

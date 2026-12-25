@@ -284,12 +284,14 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
 
     public hasComponentSchemaWithGeneratedName(generatedName: string): boolean {
         this.componentSchemaGeneratedNames ??= new Set(
-            Object.entries(this.document.components?.schemas ?? {}).flatMap(([schemaId, schema]) => {
-                const generatedTypeName = getGeneratedTypeName([schemaId], this.options.preserveSchemaIds);
-                // x-fern-type-name declares the component under that name instead.
-                const typeNameOverride = getExtension<string>(schema, FernOpenAPIExtension.TYPE_NAME);
-                return typeNameOverride != null ? [generatedTypeName, typeNameOverride] : [generatedTypeName];
-            })
+            Object.entries(this.document.components?.schemas ?? {})
+                .filter(([_, schema]) => getExtension<boolean>(schema, FernOpenAPIExtension.IGNORE) !== true)
+                .map(
+                    ([schemaId, schema]) =>
+                        // x-fern-type-name declares the component under that name instead.
+                        getExtension<string>(schema, FernOpenAPIExtension.TYPE_NAME) ??
+                        getGeneratedTypeName([schemaId], this.options.preserveSchemaIds)
+                )
         );
         return this.componentSchemaGeneratedNames.has(generatedName);
     }
