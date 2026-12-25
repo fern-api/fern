@@ -39,7 +39,8 @@ function createMockContext(logger: Logger): SchemaParserContext {
         markSchemaWithDiscriminantValue: () => {
             /* noop */
         },
-        getNamespace: () => undefined
+        getNamespace: () => undefined,
+        hasComponentSchemaWithGeneratedName: () => false
     };
     ctx.DUMMY = ctx;
     return ctx;

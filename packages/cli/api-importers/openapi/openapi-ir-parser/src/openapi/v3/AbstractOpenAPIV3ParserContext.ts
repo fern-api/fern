@@ -8,6 +8,7 @@ import { getExtension } from "../../getExtension.js";
 import type { ParseOpenAPIOptions } from "../../options.js";
 import type { SchemaParserContext } from "../../schema/SchemaParserContext.js";
 import { getReferenceOccurrences } from "../../schema/utils/getReferenceOccurrences.js";
+import { getGeneratedTypeName } from "../../schema/utils/getSchemaName.js";
 import { isReferenceObject } from "../../schema/utils/isReferenceObject.js";
 import { getSharedErrorResponsesSchemaName } from "../../utils/getErrorResponsesSchemaName.js";
 import { FernOpenAPIExtension } from "./extensions/fernExtensions.js";
@@ -41,6 +42,8 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
     public readonly filter: OpenAPIFilter;
     public readonly namespace: string | undefined;
     private readonly schemaNamespaceMapping: Map<SchemaId, string | undefined> | undefined;
+    // Type names of the top-level component schemas (generated or set by x-fern-type-name), built on first use.
+    private componentSchemaGeneratedNames: Set<string> | undefined;
     constructor({
         document,
         taskContext,
@@ -277,6 +280,20 @@ export abstract class AbstractOpenAPIV3ParserContext implements SchemaParserCont
 
     public getNamespace(schemaId: SchemaId): string | undefined {
         return this.schemaNamespaceMapping?.get(schemaId);
+    }
+
+    public hasComponentSchemaWithGeneratedName(generatedName: string): boolean {
+        this.componentSchemaGeneratedNames ??= new Set(
+            Object.entries(this.document.components?.schemas ?? {})
+                .filter(([_, schema]) => getExtension<boolean>(schema, FernOpenAPIExtension.IGNORE) !== true)
+                .map(
+                    ([schemaId, schema]) =>
+                        // x-fern-type-name declares the component under that name instead.
+                        getExtension<string>(schema, FernOpenAPIExtension.TYPE_NAME) ??
+                        getGeneratedTypeName([schemaId], this.options.preserveSchemaIds)
+                )
+        );
+        return this.componentSchemaGeneratedNames.has(generatedName);
     }
 
     public abstract markSchemaAsReferencedByNonRequest(schemaId: SchemaId): void;
