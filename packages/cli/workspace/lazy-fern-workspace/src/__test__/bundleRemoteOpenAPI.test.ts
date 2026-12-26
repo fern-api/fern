@@ -109,6 +109,43 @@ paths:
         expect(bundled).toMatchObject({ servers: [{ url: "https://api.example.com/api" }] });
     });
 
+    it.each(["3.0.3", "3.1.0"])("uses the final URL of each document for OpenAPI %s servers", async (openapi) => {
+        const root = "https://docs.example.com/openapi.json";
+        const reference = "https://specs.example.com/pets.json";
+        const loadRemote = async (url: string) => {
+            const document =
+                url === root
+                    ? {
+                          openapi,
+                          info: { title: "Petstore", version: "1" },
+                          servers: [{ url: "/root" }],
+                          paths: { "/pets": { $ref: reference } }
+                      }
+                    : {
+                          servers: [{ url: "/v1" }],
+                          get: { servers: [{ url: "./{stage}" }], responses: { 200: { description: "OK" } } }
+                      };
+            return {
+                body: JSON.stringify(document),
+                mimeType: "application/json",
+                url: url === reference ? "https://api.example.com/paths/pets.json" : url
+            };
+        };
+
+        expect(await bundleRemoteOpenAPI(root, loadRemote)).toMatchObject({
+            servers: [{ url: "https://docs.example.com/root" }],
+            paths: {
+                "/pets": {
+                    servers: [{ url: "https://api.example.com/v1" }],
+                    get: { servers: [{ url: "https://api.example.com/paths/{stage}" }] }
+                }
+            }
+        });
+        expect(await bundleRemoteOpenAPI(root, loadRemote, { resolveRelativeServers: false })).toMatchObject({
+            paths: { "/pets": { servers: [{ url: "/v1" }], get: { servers: [{ url: "./{stage}" }] } } }
+        });
+    });
+
     it("keeps relative servers URLs as written when asked to, for overrides and overlays to match", async () => {
         const loadRemote = vi.fn(async () => ({ body: RELATIVE_SERVER_DOCUMENT, mimeType: "application/json" }));
 

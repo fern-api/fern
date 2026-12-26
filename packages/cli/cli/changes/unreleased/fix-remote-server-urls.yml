@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    Resolve relative server URLs in external OpenAPI path items and operations against the document that defines them instead of the root specification.
+  type: fix
