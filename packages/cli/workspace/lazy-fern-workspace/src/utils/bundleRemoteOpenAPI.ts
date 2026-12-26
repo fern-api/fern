@@ -1,6 +1,7 @@
 import { DEFAULT_OPENAPI_BUNDLE_OPTIONS } from "@fern-api/api-workspace-commons";
-import { isHttpUrl } from "@fern-api/core-utils";
-import { BaseResolver, bundle, Source } from "@redocly/openapi-core";
+import { isHttpUrl, isPlainObject } from "@fern-api/core-utils";
+import { BaseResolver, bundle, Config, Source } from "@redocly/openapi-core";
+import type { Oas3Decorator } from "@redocly/openapi-core/lib/visitors";
 import { resolveRelativeServerUrls } from "./resolveRelativeServerUrls.js";
 import { type RemoteTextResource, safeFetchRemoteText } from "./safeRemoteUrl.js";
 
@@ -24,6 +25,31 @@ class SafeRemoteOpenAPIResolver extends BaseResolver {
     }
 }
 
+// Redocly inlines external path items but retains their server objects. Record the source while
+// the visitor still has it, without adding metadata to the bundled document or changing shared config.
+function trackServerSources(sources: WeakMap<Record<string, unknown>, string>): Config {
+    const trackSource: Oas3Decorator = () => ({
+        Server(server, { location }) {
+            if (isPlainObject(server)) {
+                sources.set(server, location.source.absoluteRef);
+            }
+        }
+    });
+    const { rawConfig } = DEFAULT_OPENAPI_BUNDLE_OPTIONS.config;
+    const { styleguide } = rawConfig;
+    return new Config({
+        ...rawConfig,
+        styleguide: {
+            ...styleguide,
+            plugins: [
+                ...(styleguide.plugins ?? []),
+                { id: "fern-server-sources", decorators: { oas3: { trackSource } } }
+            ],
+            decorators: { ...styleguide.decorators, trackSource: "on" }
+        }
+    });
+}
+
 /**
  * Bundles a remote OpenAPI document and all relative references into one in-memory document. Relative
  * `servers` URLs are resolved against the URL the document was served from (after redirects), because the
@@ -36,8 +62,10 @@ export async function bundleRemoteOpenAPI(
     { resolveRelativeServers = true }: { resolveRelativeServers?: boolean } = {}
 ): Promise<unknown> {
     const resolver = new SafeRemoteOpenAPIResolver(loadRemote);
+    const sources = new WeakMap<Record<string, unknown>, string>();
     const result = await bundle({
         ...DEFAULT_OPENAPI_BUNDLE_OPTIONS,
+        config: resolveRelativeServers ? trackServerSources(sources) : DEFAULT_OPENAPI_BUNDLE_OPTIONS.config,
         ref: url,
         externalRefResolver: resolver
     });
@@ -48,5 +76,8 @@ export async function bundleRemoteOpenAPI(
     if (!resolveRelativeServers) {
         return result.bundle.parsed;
     }
-    return resolveRelativeServerUrls(result.bundle.parsed, resolver.finalUrls.get(url) ?? url);
+    return resolveRelativeServerUrls(result.bundle.parsed, (server) => {
+        const source = sources.get(server) ?? url;
+        return resolver.finalUrls.get(source) ?? source;
+    });
 }
