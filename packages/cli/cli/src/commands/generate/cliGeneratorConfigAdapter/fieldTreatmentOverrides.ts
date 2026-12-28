@@ -218,7 +218,8 @@ const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEnt
         "missingRequiredStyle",
         "nonInteractive",
         "flags.*.name",
-        "flags.*.short"
+        "flags.*.short",
+        "flags.*.values.*"
     ].map((field) => [
         `generation.language.cli.${field}`,
         {

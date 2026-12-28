@@ -51,7 +51,7 @@ keeps the generator's default, and a debug note lists them:
 | `rootGroup` | None |
 
 `generation.language.cli.specUrls` is rejected: the Fern CLI generator has no `spec` command, so it cannot honor the
-setting. Use hosted generation for it. The same goes for `generation.language.cli.flags` (renamed global flags) and
+setting. Use hosted generation for it. The same goes for `generation.language.cli.flags` (renamed global flags and their choices) and
 `generation.language.cli.profiles.revokeHint`, which only the sdk-gen CLI generator reads.
 
 `api.auth.schemes[].tokenPresentation: dpop` is rejected too: the Fern OAuth scheme cannot sign requests with DPoP
