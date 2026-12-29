@@ -5,6 +5,8 @@ const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:\/\//i;
 const LEADING_VARIABLE_SCHEME = /^\{[^}]+\}:\/\//;
 const HTTP_METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 
+type DocumentUrl = string | ((server: Record<string, unknown>) => string);
+
 /**
  * True for a `servers` URL that only means something relative to where the document was loaded from.
  * Server variables are replaced by their defaults first, so `{scheme}://api.example.com` and a variable
@@ -23,7 +25,7 @@ export function isRelativeServerUrl(url: string, variables?: unknown): boolean {
  * document was loaded from, as the OpenAPI spec defines for relative server URLs. Server variables such
  * as `{version}` are kept as written. Returns a new document and leaves the input unchanged.
  */
-export function resolveRelativeServerUrls(document: unknown, documentUrl: string): unknown {
+export function resolveRelativeServerUrls(document: unknown, documentUrl: DocumentUrl): unknown {
     if (!isPlainObject(document)) {
         return document;
     }
@@ -44,7 +46,7 @@ export function resolveRelativeServerUrls(document: unknown, documentUrl: string
     };
 }
 
-function resolvePathItem(pathItem: unknown, documentUrl: string): unknown {
+function resolvePathItem(pathItem: unknown, documentUrl: DocumentUrl): unknown {
     if (!isPlainObject(pathItem)) {
         return pathItem;
     }
@@ -62,17 +64,23 @@ function resolvePathItem(pathItem: unknown, documentUrl: string): unknown {
     };
 }
 
-function resolveServers(owner: Record<string, unknown>, documentUrl: string): { servers?: unknown[] } {
+function resolveServers(owner: Record<string, unknown>, documentUrl: DocumentUrl): { servers?: unknown[] } {
     const { servers } = owner;
     if (!Array.isArray(servers)) {
         return {};
     }
     return {
-        servers: servers.map((server: unknown) =>
-            isPlainObject(server) && typeof server.url === "string" && isRelativeServerUrl(server.url, server.variables)
-                ? { ...server, url: resolveAgainst(inlineLeadingVariable(server.url, server.variables), documentUrl) }
-                : server
-        )
+        servers: servers.map((server: unknown) => {
+            if (
+                !isPlainObject(server) ||
+                typeof server.url !== "string" ||
+                !isRelativeServerUrl(server.url, server.variables)
+            ) {
+                return server;
+            }
+            const base = typeof documentUrl === "string" ? documentUrl : documentUrl(server);
+            return { ...server, url: resolveAgainst(inlineLeadingVariable(server.url, server.variables), base) };
+        })
     };
 }
 
