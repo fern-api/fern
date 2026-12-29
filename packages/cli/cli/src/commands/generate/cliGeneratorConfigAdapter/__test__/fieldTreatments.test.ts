@@ -95,6 +95,7 @@ describe("local overrides", () => {
         ["generation.language.cli.flags.*.name", "Reject"],
         ["generation.language.cli.flags.*.short", "Reject"],
         ["generation.language.cli.flags.*.values.*", "Reject"],
+        ["generation.language.cli.flags.*.only", "Reject"],
         ["output.publish.registry", "Map"],
         ["output.publish.trustedPublishing", "Map"],
         ["output.publish.tokenEnvironmentVariable", "Map"],

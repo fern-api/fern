@@ -219,7 +219,8 @@ const SDK_GEN_ONLY_CLI_SETTINGS: Record<string, FieldTreatment> = Object.fromEnt
         "nonInteractive",
         "flags.*.name",
         "flags.*.short",
-        "flags.*.values.*"
+        "flags.*.values.*",
+        "flags.*.only"
     ].map((field) => [
         `generation.language.cli.${field}`,
         {
