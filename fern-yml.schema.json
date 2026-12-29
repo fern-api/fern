@@ -1073,6 +1073,9 @@
                       "message"
                     ],
                     "additionalProperties": false
+                  },
+                  "og-background-image": {
+                    "type": "string"
                   }
                 },
                 "required": [
