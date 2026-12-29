@@ -65,7 +65,15 @@ describe("SDK Config migration", () => {
         expect(result.sdkConfig.targets[0]).not.toHaveProperty("generatorVersion");
         expect(result.sdkConfig.sdkVersion).toBeUndefined();
         expect(result.sdkConfig.apiVersion).toBeUndefined();
-        expect(result.sdkConfig.client).toBeUndefined();
+        // @postman/sdk-config 0.42.0 writes Fern's own retry behaviour into the migrated config.
+        expect(result.sdkConfig.client).toEqual({
+            retry: {
+                maxAttempts: 3,
+                retryDelayMs: 1000,
+                maxDelayMs: 60000,
+                methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+            }
+        });
         expect(result.sdkConfig.package).toBeUndefined();
         expect(result.sdkConfig.docs).toBeUndefined();
         expect(result.sdkConfig.generation).toBeUndefined();
