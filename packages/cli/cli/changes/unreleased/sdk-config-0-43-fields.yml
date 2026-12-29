@@ -7,3 +7,8 @@
     `cli` target, because its translation cannot honor them; `docs.includeAgentsMd` is ignored with a warning, and the
     `namespacedErrors` import setting is written as `namespaced-errors`.
   type: fix
+
+- summary: |
+    Migrating a Fern config to SDK Config now writes Fern's retry behaviour into `client.retry` (all methods, 3 attempts,
+    1s to 60s), so the migrated SDKs retry like the Fern ones.
+  type: fix
