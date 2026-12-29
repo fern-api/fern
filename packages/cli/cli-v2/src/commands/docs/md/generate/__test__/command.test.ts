@@ -14,7 +14,10 @@ vi.mock("@fern-api/library-docs-generator", () => ({
 import { runLibraryDocsGeneration } from "@fern-api/library-docs-generator";
 
 type MockWorkspace = {
-    docs: { raw: { libraries?: Record<string, unknown> }; absoluteFilePath?: string } | null;
+    docs: {
+        raw: { instances: unknown[]; libraries?: Record<string, unknown>; tabs?: unknown };
+        absoluteFilePath?: string;
+    } | null;
     org: string;
     absoluteFilePath?: string;
 };
@@ -51,7 +54,7 @@ describe("GenerateCommand", () => {
     it("throws when docs has no libraries configured", async () => {
         const cmd = new GenerateCommand();
         const context = makeContext({
-            docs: { raw: { libraries: undefined }, absoluteFilePath: "/tmp/docs.yml" },
+            docs: { raw: { instances: [], libraries: undefined }, absoluteFilePath: "/tmp/docs.yml" },
             org: "test-org"
         });
         await expect(cmd.handle(context, {} as GenerateCommand.Args)).rejects.toThrow(CliError);
@@ -61,7 +64,11 @@ describe("GenerateCommand", () => {
         const cmd = new GenerateCommand();
         const context = makeContext({
             docs: {
-                raw: { libraries: { "my-sdk": { input: { git: "x" }, output: { path: "./out" }, lang: "python" } } },
+                raw: {
+                    instances: [],
+                    libraries: { "my-sdk": { input: { git: "x" }, output: { path: "./out" }, lang: "python" } },
+                    tabs: { sdk: { "display-name": "SDK Reference", "skip-slug": true } }
+                },
                 absoluteFilePath: "/tmp/proj/fern/docs.yml"
             },
             org: "test-org",
@@ -79,13 +86,18 @@ describe("GenerateCommand", () => {
         expect(call.tokenValue).toBe("tok-123");
         // docsDirectoryPath should be the *directory* of docs.yml, not the file itself.
         expect(call.docsDirectoryPath).toBe("/tmp/proj/fern");
+        // The orchestrator reads camelCase keys when computing tab slug prefixes.
+        expect(call.docsConfig.tabs).toEqual({ sdk: { displayName: "SDK Reference", skipSlug: true } });
     });
 
     it("propagates errors thrown by the orchestrator", async () => {
         const cmd = new GenerateCommand();
         const context = makeContext({
             docs: {
-                raw: { libraries: { x: { input: { git: "x" }, output: { path: "./out" }, lang: "python" } } },
+                raw: {
+                    instances: [],
+                    libraries: { x: { input: { git: "x" }, output: { path: "./out" }, lang: "python" } }
+                },
                 absoluteFilePath: "/tmp/docs.yml"
             },
             org: "test-org"

@@ -679,8 +679,8 @@ async function generateComparisons({
     return results;
 }
 
-function getProductionUrlInfo(docsConfig: {
-    instances: Array<{ url: string; "custom-domain"?: string }> | undefined;
+export function getProductionUrlInfo(docsConfig: {
+    instances: Array<{ url: string; customDomain?: string | string[] }> | undefined;
 }): ProductionUrlInfo {
     if (docsConfig.instances == null || docsConfig.instances.length === 0) {
         throw new CliError({ message: "No docs instances configured in docs.yml", code: CliError.Code.InternalError });
@@ -691,7 +691,10 @@ function getProductionUrlInfo(docsConfig: {
         throw new CliError({ message: "No docs instances configured in docs.yml", code: CliError.Code.InternalError });
     }
 
-    const instanceUrl = firstInstance["custom-domain"] ?? firstInstance.url;
+    const customDomain = Array.isArray(firstInstance.customDomain)
+        ? firstInstance.customDomain[0]
+        : firstInstance.customDomain;
+    const instanceUrl = customDomain ?? firstInstance.url;
 
     let normalizedUrl = instanceUrl;
     if (!normalizedUrl.startsWith("https://") && !normalizedUrl.startsWith("http://")) {
