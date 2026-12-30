@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../../fern-changes-yml.schema.json
+
+- summary: |
+    `fern check` no longer reports a redirect that only drops a trailing slash
+    (`source: /foo/`, `destination: /foo`) as an infinite loop. Fern docs apply such a
+    redirect only to the slashed URL.
+  type: fix
