@@ -329,6 +329,14 @@ export abstract class AbstractOperationConverter extends AbstractConverter<
             return { group, method };
         }
 
+        const nonEmptyGroup = group.filter((segment) => segment.length > 0);
+        if (nonEmptyGroup.length > 0) {
+            return {
+                group: nonEmptyGroup,
+                method: this.computeGroupNameFromTagAndOperationId().method
+            };
+        }
+
         return undefined;
     }
 

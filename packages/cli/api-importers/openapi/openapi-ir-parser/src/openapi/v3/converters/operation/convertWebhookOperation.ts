@@ -228,7 +228,7 @@ function convertWebhookExamples(payloadExamples: NamedFullExample[] | undefined)
     return webhookExampleCalls;
 }
 
-function generateWebhookOperationId({
+export function generateWebhookOperationId({
     path,
     method,
     sdkMethodName
