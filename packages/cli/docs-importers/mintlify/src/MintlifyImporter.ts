@@ -40,12 +40,15 @@ export class MintlifyImporter extends DocsImporter<MintlifyImporter.Args> {
 
         builder.setTitle({ title: mint.name });
 
-        const relativePathToFavicon = RelativeFilePath.of(mint.favicon.substring(1));
-        builder.setFavicon({ favicon: relativePathToFavicon });
-        builder.addAsset({
-            absoluteFilePathToAsset: join(dirname(args.absolutePathToMintJson), relativePathToFavicon),
-            relativeFilePathFromDocsYml: relativePathToFavicon
-        });
+        // parseMintJson only requires navigation to be an array. Legacy mint.json files omit favicon.
+        if (typeof mint.favicon === "string" && mint.favicon.length > 0) {
+            const relativePathToFavicon = RelativeFilePath.of(mint.favicon.substring(1));
+            builder.setFavicon({ favicon: relativePathToFavicon });
+            builder.addAsset({
+                absoluteFilePathToAsset: join(dirname(args.absolutePathToMintJson), relativePathToFavicon),
+                relativeFilePathFromDocsYml: relativePathToFavicon
+            });
+        }
 
         const logo = convertLogo({ logo: mint.logo, builder, absolutePathToMintJson: args.absolutePathToMintJson });
         if (logo != null) {

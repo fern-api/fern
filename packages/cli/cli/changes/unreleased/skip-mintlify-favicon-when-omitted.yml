@@ -1,0 +1,3 @@
+- summary: |
+    Skip favicon import when a legacy mint.json omits favicon, instead of throwing while reading favicon.substring during fern init --mintlify.
+  type: fix
