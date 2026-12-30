@@ -4,7 +4,7 @@ import { readFile } from "fs/promises";
 import yaml from "js-yaml";
 
 import { Rule, RuleViolation } from "../../Rule.js";
-import { isInYamlComment } from "../isInYamlComment.js";
+import { canContainYamlComments, isInYamlComment } from "../isInYamlComment.js";
 
 /**
  * Validates that a reference path exists in the OpenAPI specification
@@ -128,6 +128,7 @@ export const ValidLocalReferencesRule: Rule = {
                                 // Find all $ref references in the OpenAPI spec
                                 const refMatches = contents.matchAll(/["']?\$ref["']?\s*:\s*["']([^"']+)["']/g);
                                 const allRefs = new Set<string>();
+                                const checkComments = canContainYamlComments(spec.absoluteFilepath, contents);
 
                                 for (const match of refMatches) {
                                     const ref = match[1];
@@ -135,7 +136,7 @@ export const ValidLocalReferencesRule: Rule = {
                                         ref &&
                                         ref.startsWith("#/") &&
                                         match.index != null &&
-                                        !isInYamlComment(contents, match.index)
+                                        !(checkComments && isInYamlComment(contents, match.index))
                                     ) {
                                         allRefs.add(ref);
                                     }
