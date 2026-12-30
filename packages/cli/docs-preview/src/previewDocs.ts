@@ -34,6 +34,7 @@ import {
     AbsoluteFilePath,
     convertToFernHostAbsoluteFilePath,
     doesPathExist,
+    join,
     RelativeFilePath,
     relative
 } from "@fern-api/fs-utils";
@@ -42,11 +43,12 @@ import { getOriginalName } from "@fern-api/ir-utils";
 import { Project } from "@fern-api/project-loader";
 import { convertIrToFdrApi } from "@fern-api/register";
 import { CliError, TaskContext } from "@fern-api/task-context";
-
 import { readFile } from "fs/promises";
 import grayMatter from "gray-matter";
 import { v4 as uuidv4 } from "uuid";
+import { getLocalStorageFolder } from "./downloadLocalDocsBundle.js";
 
+const API_CACHE_FOLDER_NAME = "docs-dev-api-cache";
 const frontmatterPositionCache = new Map<string, number | undefined>();
 const frontmatterSidebarTitleCache = new Map<string, string | undefined>();
 const frontmatterSlugCache = new Map<string, string | undefined>();
@@ -367,6 +369,10 @@ export async function getPreviewDocsDefinition({
     }
 
     const ossWorkspaces = await filterOssWorkspaces(project);
+    const apiCacheDirectory = join(getLocalStorageFolder(), RelativeFilePath.of(API_CACHE_FOLDER_NAME));
+    for (const ossWorkspace of ossWorkspaces) {
+        ossWorkspace.enablePersistentResultCaching({ directory: apiCacheDirectory });
+    }
 
     // Apply global theme if configured. Requires FERN_TOKEN env var; warns and proceeds
     // without the theme if the token is absent (common in local dev without cloud auth).
