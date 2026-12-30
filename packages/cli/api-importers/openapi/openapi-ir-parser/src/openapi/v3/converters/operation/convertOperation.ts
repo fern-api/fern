@@ -1,3 +1,4 @@
+import { tokenizeOperationId } from "@fern-api/core-utils";
 import {
     EndpointSdkName,
     EndpointWithExample,
@@ -5,7 +6,7 @@ import {
     SdkGroupName,
     WebhookWithExample
 } from "@fern-api/openapi-ir";
-import { camelCase } from "lodash-es";
+import { camelCase, isEqual } from "lodash-es";
 import { OpenAPIV3 } from "openapi-types";
 
 import { getExtension } from "../../../../getExtension.js";
@@ -25,7 +26,7 @@ import { hasTextEventStream } from "../endpoint/getApplicationJsonSchema.js";
 import { convertAsyncSyncOperation } from "./convertAsyncSyncOperation.js";
 import { convertHttpOperation } from "./convertHttpOperation.js";
 import { convertStreamingOperation } from "./convertStreamingOperation.js";
-import { convertWebhookOperation } from "./convertWebhookOperation.js";
+import { convertWebhookOperation, generateWebhookOperationId } from "./convertWebhookOperation.js";
 
 export type ConvertedOperation =
     | ConvertedAsyncAndSyncOperation
@@ -74,7 +75,13 @@ export function convertOperation({
         return undefined;
     }
 
-    const sdkMethodName = getSdkGroupAndMethod(operation, context);
+    const sdkMethodName = getSdkGroupAndMethod({
+        operation,
+        context,
+        method: pathItemContext.method,
+        path: pathItemContext.path,
+        convertToWebhook
+    });
     const pagination = getFernPaginationExtension(context.document, operation);
 
     const operationContext: OperationContext = {
@@ -156,20 +163,115 @@ export function convertOperation({
     return { type: "http", value: convertedHttpOperations };
 }
 
-function getSdkGroupAndMethod(
-    operation: OpenAPIV3.OperationObject,
-    context: AbstractOpenAPIV3ParserContext
-): EndpointSdkName | undefined {
+const NON_ALPHANUMERIC_EXCEPT_BRACES_REGEX = /[^a-zA-Z0-9{}]+/;
+const BRACE_REGEX = /[{}]/g;
+
+function sanitizeEndpointId(operationId: string): string {
+    return operationId.includes(".") ? camelCase(operationId) : operationId;
+}
+
+function inferDefaultMethodName({
+    operation,
+    context,
+    method,
+    path,
+    convertToWebhook
+}: {
+    operation: OpenAPIV3.OperationObject;
+    context: AbstractOpenAPIV3ParserContext;
+    method: HttpMethod;
+    path: string;
+    convertToWebhook: boolean;
+}): string {
+    const operationId = convertToWebhook
+        ? (operation.operationId ?? generateWebhookOperationId({ path, method, sdkMethodName: undefined }))
+        : operation.operationId;
+    if (operationId == null) {
+        if (operation.summary != null) {
+            return camelCase(operation.summary);
+        }
+        return camelCase(`${method}_${path.split("/").join("_")}`);
+    }
+
+    const tags = context.options.ignoreTags ? [] : context.resolveTagsToTagIds(operation.tags);
+    const tag = convertToWebhook ? tags[0] : tags.filter((t) => t !== context.namespace)[0];
+    if (tag == null) {
+        return convertToWebhook ? operationId : sanitizeEndpointId(operationId);
+    }
+
+    const respectWordBoundaries = context.options.respectOperationIdWordBoundaries;
+    const tagTokens = tokenizeOperationId(tag, respectWordBoundaries);
+    const operationIdTokens = tokenizeOperationId(operationId, respectWordBoundaries);
+
+    if (isEqual(tagTokens, operationIdTokens)) {
+        return tag;
+    }
+
+    if (!convertToWebhook) {
+        const pathSegment = path.split(NON_ALPHANUMERIC_EXCEPT_BRACES_REGEX).join("_").replaceAll(BRACE_REGEX, "_");
+        const operationIdSuffix = `${pathSegment}_${method.toLowerCase()}`;
+        if (operationId.endsWith(operationIdSuffix)) {
+            return camelCase(operationId.slice(0, -1 * operationIdSuffix.length));
+        }
+    }
+
+    const tagIsPrefix = tagTokens.every((tagToken, index) => tagToken === operationIdTokens[index]);
+    if (tagIsPrefix && tagTokens.length < operationIdTokens.length) {
+        const methodTokens = operationIdTokens.slice(tagTokens.length);
+        if (methodTokens[0] != null && !/^\d/.test(methodTokens[0])) {
+            return camelCase(methodTokens.join("_"));
+        }
+    }
+
+    return convertToWebhook ? operationId : sanitizeEndpointId(operationId);
+}
+
+function getSdkGroupAndMethod({
+    operation,
+    context,
+    method,
+    path,
+    convertToWebhook
+}: {
+    operation: OpenAPIV3.OperationObject;
+    context: AbstractOpenAPIV3ParserContext;
+    method: HttpMethod;
+    path: string;
+    convertToWebhook: boolean;
+}): EndpointSdkName | undefined {
     const sdkMethodName = getExtension<string>(operation, FernOpenAPIExtension.SDK_METHOD_NAME);
-    const sdkGroupName = getExtension(operation, FernOpenAPIExtension.SDK_GROUP_NAME) ?? [];
+    const sdkGroupName = getExtension(operation, FernOpenAPIExtension.SDK_GROUP_NAME);
+    const rawGroupName: SdkGroupName =
+        typeof sdkGroupName === "string"
+            ? sdkGroupName.length > 0
+                ? [sdkGroupName]
+                : []
+            : Array.isArray(sdkGroupName)
+              ? sdkGroupName.filter((name): name is string => typeof name === "string" && name.length > 0)
+              : [];
+
     if (sdkMethodName != null) {
-        let groupName: SdkGroupName = typeof sdkGroupName === "string" ? [sdkGroupName] : sdkGroupName;
-        groupName = context.resolveGroupName(groupName);
+        const groupName = context.resolveGroupName(rawGroupName);
         return {
             groupName,
             methodName: sdkMethodName
         };
     }
+
+    if (rawGroupName.length > 0) {
+        const groupName = context.resolveGroupName(rawGroupName);
+        return {
+            groupName,
+            methodName: inferDefaultMethodName({
+                operation,
+                context,
+                method,
+                path,
+                convertToWebhook
+            })
+        };
+    }
+
     return undefined;
 }
 

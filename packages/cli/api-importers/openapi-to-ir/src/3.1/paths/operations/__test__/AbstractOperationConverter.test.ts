@@ -1,5 +1,5 @@
 import { getParseOptions } from "@fern-api/openapi-ir-parser";
-import { OpenAPIV3 } from "openapi-types";
+import { OpenAPIV3, OpenAPIV3_1 } from "openapi-types";
 import { describe, expect, it } from "vitest";
 
 import { GroupNameAndLocation } from "../../../../types/GroupNameAndLocation.js";
@@ -13,6 +13,10 @@ class TestOperationConverter extends AbstractOperationConverter {
 
     public computeGroupName(): GroupNameAndLocation {
         return this.computeGroupNameFromTagAndOperationId();
+    }
+
+    public computeGroupNameWithExtensions(): GroupNameAndLocation {
+        return this.computeGroupNameAndLocationFromExtensions() ?? this.computeGroupNameFromTagAndOperationId();
     }
 }
 
@@ -131,6 +135,143 @@ describe("computeGroupNameFromTagAndOperationId", () => {
                     respectOperationIdWordBoundaries: true
                 })
             ).toEqual({ group: ["users"], method: "Sharing_ListFolderMembers" });
+        });
+    });
+
+    describe("with x-fern-sdk-group-name extension", () => {
+        function computeGroupNameWithExtensions({
+            operation,
+            method = OpenAPIV3.HttpMethods.GET,
+            path = "/things/{id}",
+            respectOperationIdWordBoundaries = false
+        }: {
+            operation: Record<string, unknown>;
+            method?: OpenAPIV3.HttpMethods;
+            path?: string;
+            respectOperationIdWordBoundaries?: boolean;
+        }): GroupNameAndLocation {
+            const context = {
+                settings: getParseOptions({ overrides: { respectOperationIdWordBoundaries } }),
+                errorCollector: { collect: () => undefined }
+            } as unknown as OpenAPIConverterContext3_1;
+            const converter = new TestOperationConverter({
+                context,
+                breadcrumbs: [],
+                operation: operation as OpenAPIV3_1.OperationObject,
+                method,
+                path
+            });
+            return converter.computeGroupNameWithExtensions();
+        }
+
+        it("applies array x-fern-sdk-group-name without x-fern-sdk-method-name using operationId", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": ["beta", "things"]
+                    }
+                })
+            ).toEqual({ group: ["beta", "things"], method: "getThing" });
+        });
+
+        it("applies string x-fern-sdk-group-name without x-fern-sdk-method-name", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": "things"
+                    }
+                })
+            ).toEqual({ group: ["things"], method: "getThing" });
+        });
+
+        it("preserves inferred method name with tag prefix stripped when x-fern-sdk-group-name is set", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        tags: ["legacy"],
+                        operationId: "legacy_getThing",
+                        "x-fern-sdk-group-name": ["beta", "things"]
+                    },
+                    respectOperationIdWordBoundaries: true
+                })
+            ).toEqual({ group: ["beta", "things"], method: "getThing" });
+        });
+
+        it("falls back to summary and path-based method names when operationId is absent", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        summary: "Get thing",
+                        "x-fern-sdk-group-name": ["beta", "things"]
+                    }
+                })
+            ).toEqual({ group: ["beta", "things"], method: "getThing" });
+
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        "x-fern-sdk-group-name": ["beta", "things"]
+                    },
+                    method: OpenAPIV3.HttpMethods.GET,
+                    path: "/things/{id}"
+                })
+            ).toEqual({ group: ["beta", "things"], method: "getThingsId" });
+        });
+
+        it("uses explicit x-fern-sdk-method-name when both extensions are provided", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": ["beta", "things"],
+                        "x-fern-sdk-method-name": "fetchThing"
+                    }
+                })
+            ).toEqual({ group: ["beta", "things"], method: "fetchThing" });
+        });
+
+        it("keeps existing behavior when only x-fern-sdk-method-name or empty group is provided", () => {
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        tags: ["legacy"],
+                        operationId: "getThing",
+                        "x-fern-sdk-method-name": "fetchThing"
+                    }
+                })
+            ).toEqual({ group: [], method: "fetchThing" });
+
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        tags: ["legacy"],
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": []
+                    }
+                })
+            ).toEqual({ group: ["legacy"], method: "getThing" });
+
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        tags: ["legacy"],
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": ""
+                    }
+                })
+            ).toEqual({ group: ["legacy"], method: "getThing" });
+
+            expect(
+                computeGroupNameWithExtensions({
+                    operation: {
+                        tags: ["legacy"],
+                        operationId: "getThing",
+                        "x-fern-sdk-group-name": [""]
+                    }
+                })
+            ).toEqual({ group: ["legacy"], method: "getThing" });
         });
     });
 });
