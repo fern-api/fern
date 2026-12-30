@@ -165,6 +165,10 @@ export abstract class AbstractAsyncAPIParserContext<TDocument extends object> im
      * The following methods are no-ops by default, but are part of the SchemaParserContext interface.
      * If you need special logic, you can override them in your subclass.
      */
+    public hasComponentSchemaWithGeneratedName(generatedName: string): boolean {
+        return false;
+    }
+
     public markSchemaAsReferencedByNonRequest(schemaId: string): void {
         return;
     }

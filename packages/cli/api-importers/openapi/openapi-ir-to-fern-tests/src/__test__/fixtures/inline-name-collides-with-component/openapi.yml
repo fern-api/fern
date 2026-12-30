@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /judges:
+    get:
+      operationId: getJudge
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Judge"
+components:
+  schemas:
+    JudgeOutput:
+      type: object
+      properties:
+        score: {type: integer}
+    Judge:
+      type: object
+      properties:
+        output:
+          oneOf:
+            - $ref: "#/components/schemas/TextOut"
+            - $ref: "#/components/schemas/NumOut"
+          discriminator:
+            propertyName: kind
+            mapping:
+              text: "#/components/schemas/TextOut"
+              num: "#/components/schemas/NumOut"
+        result:
+          $ref: "#/components/schemas/JudgeOutput"
+    TextOut:
+      type: object
+      required: [kind]
+      properties: {kind: {type: string, enum: [text]}, t: {type: string}}
+    NumOut:
+      type: object
+      required: [kind]
+      properties: {kind: {type: string, enum: [num]}, n: {type: integer}}

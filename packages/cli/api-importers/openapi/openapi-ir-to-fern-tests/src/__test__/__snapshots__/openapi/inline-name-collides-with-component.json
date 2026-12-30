@@ -1,0 +1,184 @@
+{
+  "absoluteFilePath": "/DUMMY_PATH",
+  "importedDefinitions": {},
+  "namedDefinitionFiles": {
+    "__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "getJudge": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "response": {
+                    "body": {
+                      "output": {
+                        "kind": "text",
+                        "t": "t",
+                      },
+                      "result": {
+                        "score": 1,
+                      },
+                    },
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/judges",
+              "response": {
+                "docs": "ok",
+                "status-code": 200,
+                "type": "Judge",
+              },
+              "source": {
+                "openapi": "../openapi.yml",
+              },
+            },
+          },
+          "source": {
+            "openapi": "../openapi.yml",
+          },
+        },
+        "types": {
+          "Judge": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "output": "optional<JudgeOutputInline>",
+              "result": "optional<JudgeOutput>",
+            },
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+          },
+          "JudgeOutput": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "score": "optional<integer>",
+            },
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+          },
+          "JudgeOutputInline": {
+            "availability": undefined,
+            "base-properties": {},
+            "default-variant": undefined,
+            "discriminant": {
+              "context": "data",
+              "value": "kind",
+            },
+            "docs": undefined,
+            "encoding": undefined,
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+            "union": {
+              "num": "NumOut",
+              "text": "TextOut",
+            },
+          },
+          "NumOut": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "n": "optional<integer>",
+            },
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+          },
+          "TextOut": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "t": "optional<string>",
+            },
+            "source": {
+              "openapi": "../openapi.yml",
+            },
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    getJudge:
+      path: /judges
+      method: GET
+      source:
+        openapi: ../openapi.yml
+      response:
+        docs: ok
+        type: Judge
+        status-code: 200
+      examples:
+        - response:
+            body:
+              output:
+                t: t
+                kind: text
+              result:
+                score: 1
+  source:
+    openapi: ../openapi.yml
+types:
+  JudgeOutput:
+    properties:
+      score: optional<integer>
+    source:
+      openapi: ../openapi.yml
+  JudgeOutputInline:
+    discriminant:
+      value: kind
+      context: data
+    base-properties: {}
+    union:
+      text: TextOut
+      num: NumOut
+    source:
+      openapi: ../openapi.yml
+  Judge:
+    properties:
+      output: optional<JudgeOutputInline>
+      result: optional<JudgeOutput>
+    source:
+      openapi: ../openapi.yml
+  TextOut:
+    properties:
+      t: optional<string>
+    source:
+      openapi: ../openapi.yml
+  NumOut:
+    properties:
+      'n': optional<integer>
+    source:
+      openapi: ../openapi.yml
+",
+    },
+  },
+  "packageMarkers": {},
+  "rootApiFile": {
+    "contents": {
+      "display-name": "t",
+      "error-discrimination": {
+        "strategy": "status-code",
+      },
+      "name": "api",
+    },
+    "defaultUrl": undefined,
+    "rawContents": "name: api
+error-discrimination:
+  strategy: status-code
+display-name: t
+",
+  },
+  "specVersion": "1",
+}

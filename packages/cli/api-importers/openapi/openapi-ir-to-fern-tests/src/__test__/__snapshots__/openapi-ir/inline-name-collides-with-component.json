@@ -1,0 +1,291 @@
+{
+  "specVersion": "1",
+  "title": "t",
+  "servers": [],
+  "websocketServers": [],
+  "tags": {
+    "tagsById": {}
+  },
+  "hasEndpointsMarkedInternal": false,
+  "endpoints": [
+    {
+      "audiences": [],
+      "operationId": "getJudge",
+      "tags": [],
+      "pathParameters": [],
+      "queryParameters": [],
+      "headers": [],
+      "generatedRequestName": "GetJudgeRequest",
+      "response": {
+        "description": "ok",
+        "schema": {
+          "generatedName": "GetJudgeResponse",
+          "schema": "Judge",
+          "source": {
+            "file": "../openapi.yml",
+            "type": "openapi"
+          },
+          "type": "reference"
+        },
+        "fullExamples": [],
+        "source": {
+          "file": "../openapi.yml",
+          "type": "openapi"
+        },
+        "statusCode": 200,
+        "type": "json"
+      },
+      "errors": {},
+      "servers": [],
+      "authed": false,
+      "method": "GET",
+      "path": "/judges",
+      "examples": [
+        {
+          "pathParameters": [],
+          "queryParameters": [],
+          "headers": [],
+          "response": {
+            "value": {
+              "properties": {
+                "output": {
+                  "value": {
+                    "value": {
+                      "t": {
+                        "value": {
+                          "value": "t",
+                          "type": "string"
+                        },
+                        "type": "primitive"
+                      },
+                      "kind": {
+                        "value": {
+                          "value": "text",
+                          "type": "string"
+                        },
+                        "type": "primitive"
+                      }
+                    },
+                    "type": "discriminated"
+                  },
+                  "type": "oneOf"
+                },
+                "result": {
+                  "properties": {
+                    "score": {
+                      "value": {
+                        "value": 1,
+                        "type": "int"
+                      },
+                      "type": "primitive"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "type": "withoutStreaming"
+          },
+          "codeSamples": [],
+          "type": "full"
+        }
+      ],
+      "source": {
+        "file": "../openapi.yml",
+        "type": "openapi"
+      }
+    }
+  ],
+  "webhooks": [],
+  "channels": {},
+  "groupedSchemas": {
+    "rootSchemas": {
+      "JudgeOutput": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "judgeOutputScore",
+            "key": "score",
+            "schema": {
+              "generatedName": "JudgeOutputScore",
+              "value": {
+                "schema": {
+                  "type": "int"
+                },
+                "generatedName": "JudgeOutputScore",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "JudgeOutput",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../openapi.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      },
+      "Judge": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "judgeOutput",
+            "key": "output",
+            "schema": {
+              "generatedName": "JudgeOutputInline",
+              "value": {
+                "value": {
+                  "commonProperties": [],
+                  "discriminantProperty": "kind",
+                  "discriminatorContext": "data",
+                  "generatedName": "JudgeOutputInline",
+                  "schemas": {
+                    "text": {
+                      "generatedName": "ComponentsSchemasTextOut",
+                      "schema": "TextOut",
+                      "source": {
+                        "file": "../openapi.yml",
+                        "type": "openapi"
+                      },
+                      "type": "reference"
+                    },
+                    "num": {
+                      "generatedName": "ComponentsSchemasNumOut",
+                      "schema": "NumOut",
+                      "source": {
+                        "file": "../openapi.yml",
+                        "type": "openapi"
+                      },
+                      "type": "reference"
+                    }
+                  },
+                  "groupName": [],
+                  "source": {
+                    "file": "../openapi.yml",
+                    "type": "openapi"
+                  },
+                  "type": "discriminated"
+                },
+                "type": "oneOf"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "judgeResult",
+            "key": "result",
+            "schema": {
+              "generatedName": "JudgeResult",
+              "value": {
+                "generatedName": "JudgeResult",
+                "schema": "JudgeOutput",
+                "source": {
+                  "file": "../openapi.yml",
+                  "type": "openapi"
+                },
+                "type": "reference"
+              },
+              "type": "optional"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "Judge",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../openapi.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      },
+      "TextOut": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "textOutT",
+            "key": "t",
+            "schema": {
+              "generatedName": "TextOutT",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "generatedName": "TextOutT",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "TextOut",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../openapi.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      },
+      "NumOut": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "numOutN",
+            "key": "n",
+            "schema": {
+              "generatedName": "NumOutN",
+              "value": {
+                "schema": {
+                  "type": "int"
+                },
+                "generatedName": "NumOutN",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "NumOut",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../openapi.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      }
+    },
+    "namespacedSchemas": {}
+  },
+  "variables": {},
+  "nonRequestReferencedSchemas": {},
+  "securitySchemes": {},
+  "globalHeaders": [],
+  "idempotencyHeaders": [],
+  "groups": {}
+}
