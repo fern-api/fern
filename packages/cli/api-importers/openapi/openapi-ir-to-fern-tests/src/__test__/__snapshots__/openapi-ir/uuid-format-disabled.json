@@ -1,0 +1,214 @@
+{
+  "specVersion": "1.0.0",
+  "title": "UUID formats",
+  "servers": [],
+  "websocketServers": [],
+  "tags": {
+    "tagsById": {}
+  },
+  "hasEndpointsMarkedInternal": false,
+  "endpoints": [
+    {
+      "audiences": [],
+      "operationId": "getRecord",
+      "tags": [],
+      "pathParameters": [
+        {
+          "name": "id",
+          "schema": {
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "generatedName": "GetRecordRequestId",
+            "groupName": [],
+            "type": "primitive"
+          },
+          "source": {
+            "file": "../../uuid-format-enabled/openapi.yml",
+            "type": "openapi"
+          }
+        }
+      ],
+      "queryParameters": [
+        {
+          "name": "filter",
+          "schema": {
+            "generatedName": "GetRecordRequestFilter",
+            "value": {
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "generatedName": "GetRecordRequestFilter",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "groupName": [],
+            "type": "optional"
+          },
+          "source": {
+            "file": "../../uuid-format-enabled/openapi.yml",
+            "type": "openapi"
+          }
+        }
+      ],
+      "headers": [],
+      "generatedRequestName": "GetRecordRequest",
+      "response": {
+        "description": "A record",
+        "schema": {
+          "generatedName": "GetRecordResponse",
+          "schema": "Record",
+          "source": {
+            "file": "../../uuid-format-enabled/openapi.yml",
+            "type": "openapi"
+          },
+          "type": "reference"
+        },
+        "fullExamples": [],
+        "source": {
+          "file": "../../uuid-format-enabled/openapi.yml",
+          "type": "openapi"
+        },
+        "statusCode": 200,
+        "type": "json"
+      },
+      "errors": {},
+      "servers": [],
+      "authed": false,
+      "method": "GET",
+      "path": "/records/{id}",
+      "examples": [
+        {
+          "pathParameters": [
+            {
+              "name": "id",
+              "value": {
+                "value": {
+                  "value": "id",
+                  "type": "string"
+                },
+                "type": "primitive"
+              }
+            }
+          ],
+          "queryParameters": [],
+          "headers": [],
+          "response": {
+            "value": {
+              "properties": {
+                "id": {
+                  "value": {
+                    "value": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "nullableId": {
+                  "value": {
+                    "value": "nullableId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "label": {
+                  "value": {
+                    "value": "label",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                }
+              },
+              "type": "object"
+            },
+            "type": "withoutStreaming"
+          },
+          "codeSamples": [],
+          "type": "full"
+        }
+      ],
+      "source": {
+        "file": "../../uuid-format-enabled/openapi.yml",
+        "type": "openapi"
+      }
+    }
+  ],
+  "webhooks": [],
+  "channels": {},
+  "groupedSchemas": {
+    "rootSchemas": {
+      "Record": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "recordId",
+            "key": "id",
+            "schema": {
+              "schema": {
+                "format": "uuid",
+                "example": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                "type": "string"
+              },
+              "generatedName": "RecordId",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordNullableId",
+            "key": "nullableId",
+            "schema": {
+              "generatedName": "RecordNullableId",
+              "value": {
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "generatedName": "RecordNullableId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "nullable"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordLabel",
+            "key": "label",
+            "schema": {
+              "schema": {
+                "type": "string"
+              },
+              "generatedName": "RecordLabel",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "Record",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../../uuid-format-enabled/openapi.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      }
+    },
+    "namespacedSchemas": {}
+  },
+  "variables": {},
+  "nonRequestReferencedSchemas": {},
+  "securitySchemes": {},
+  "globalHeaders": [],
+  "idempotencyHeaders": [],
+  "groups": {}
+}

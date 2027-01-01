@@ -1,0 +1,192 @@
+{
+  "absoluteFilePath": "/DUMMY_PATH",
+  "importedDefinitions": {},
+  "namedDefinitionFiles": {
+    "__package__.yml": {
+      "absoluteFilepath": "/DUMMY_PATH",
+      "contents": {
+        "service": {
+          "auth": false,
+          "base-path": "",
+          "endpoints": {
+            "getRecord": {
+              "auth": undefined,
+              "docs": undefined,
+              "examples": [
+                {
+                  "path-parameters": {
+                    "id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                  },
+                  "response": {
+                    "body": {
+                      "defaultedId": "defaultedId",
+                      "id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                      "label": "label",
+                      "maxLengthId": "maxLengthId",
+                      "minLengthId": "minLengthId",
+                      "nullableId": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                      "patternedId": "patternedId",
+                    },
+                  },
+                },
+              ],
+              "method": "GET",
+              "pagination": undefined,
+              "path": "/records/{id}",
+              "request": {
+                "name": "GetRecordRequest",
+                "path-parameters": {
+                  "id": "uuid",
+                },
+                "query-parameters": {
+                  "filter": "optional<uuid>",
+                },
+              },
+              "response": {
+                "docs": "A record",
+                "status-code": 200,
+                "type": "Record",
+              },
+              "source": {
+                "openapi": "../with-metadata.yml",
+              },
+            },
+          },
+          "source": {
+            "openapi": "../with-metadata.yml",
+          },
+        },
+        "types": {
+          "Record": {
+            "docs": undefined,
+            "inline": undefined,
+            "properties": {
+              "defaultedId": {
+                "default": "109156be-c4fb-41ea-b1b4-efe1671c5836",
+                "type": "optional<string>",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": undefined,
+                  "minLength": undefined,
+                  "pattern": undefined,
+                },
+              },
+              "id": "uuid",
+              "label": "string",
+              "maxLengthId": {
+                "type": "optional<string>",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": 36,
+                  "minLength": undefined,
+                  "pattern": undefined,
+                },
+              },
+              "minLengthId": {
+                "type": "optional<string>",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": undefined,
+                  "minLength": 36,
+                  "pattern": undefined,
+                },
+              },
+              "nullableId": "nullable<uuid>",
+              "patternedId": {
+                "type": "optional<string>",
+                "validation": {
+                  "format": "uuid",
+                  "maxLength": undefined,
+                  "minLength": undefined,
+                  "pattern": "^a",
+                },
+              },
+            },
+            "source": {
+              "openapi": "../with-metadata.yml",
+            },
+          },
+        },
+      },
+      "rawContents": "service:
+  auth: false
+  base-path: ''
+  endpoints:
+    getRecord:
+      path: /records/{id}
+      method: GET
+      source:
+        openapi: ../with-metadata.yml
+      request:
+        name: GetRecordRequest
+        path-parameters:
+          id: uuid
+        query-parameters:
+          filter: optional<uuid>
+      response:
+        docs: A record
+        type: Record
+        status-code: 200
+      examples:
+        - path-parameters:
+            id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+          response:
+            body:
+              id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+              nullableId: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+              label: label
+              defaultedId: defaultedId
+              patternedId: patternedId
+              minLengthId: minLengthId
+              maxLengthId: maxLengthId
+  source:
+    openapi: ../with-metadata.yml
+types:
+  Record:
+    properties:
+      id: uuid
+      nullableId: nullable<uuid>
+      label: string
+      defaultedId:
+        type: optional<string>
+        default: 109156be-c4fb-41ea-b1b4-efe1671c5836
+        validation:
+          format: uuid
+      patternedId:
+        type: optional<string>
+        validation:
+          format: uuid
+          pattern: ^a
+      minLengthId:
+        type: optional<string>
+        validation:
+          format: uuid
+          minLength: 36
+      maxLengthId:
+        type: optional<string>
+        validation:
+          format: uuid
+          maxLength: 36
+    source:
+      openapi: ../with-metadata.yml
+",
+    },
+  },
+  "packageMarkers": {},
+  "rootApiFile": {
+    "contents": {
+      "display-name": "UUID formats",
+      "error-discrimination": {
+        "strategy": "status-code",
+      },
+      "name": "api",
+    },
+    "defaultUrl": undefined,
+    "rawContents": "name: api
+error-discrimination:
+  strategy: status-code
+display-name: UUID formats
+",
+  },
+  "specVersion": "1.0.0",
+}

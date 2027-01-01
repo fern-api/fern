@@ -87,6 +87,11 @@ export interface ParseOpenAPIOptions {
      * If false, convert strings with format date to dates.
      */
     typeDatesAsStrings: boolean;
+    /**
+     * If true, promote UUID-formatted strings to UUID where their metadata can be preserved.
+     * If false, keep them as strings with UUID format validation.
+     */
+    typeUuidAsUuid: boolean;
 
     /**
      * If true, preserve the oneOf structure when there is only one schema in the oneOf array.
@@ -290,6 +295,7 @@ export const DEFAULT_PARSE_OPENAPI_SETTINGS: ParseOpenAPIOptions = {
     respectForwardCompatibleEnums: false,
     additionalPropertiesDefaultsTo: false,
     typeDatesAsStrings: false,
+    typeUuidAsUuid: false,
     preserveSingleSchemaOneOf: false,
     preserveOneOfInAllOf: false,
     anyOfSiblingPropertiesAsObject: false,

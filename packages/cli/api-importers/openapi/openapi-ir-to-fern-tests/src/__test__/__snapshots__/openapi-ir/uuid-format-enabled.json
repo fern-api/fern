@@ -1,0 +1,321 @@
+{
+  "specVersion": "1.0.0",
+  "title": "UUID formats",
+  "servers": [],
+  "websocketServers": [],
+  "tags": {
+    "tagsById": {}
+  },
+  "hasEndpointsMarkedInternal": false,
+  "endpoints": [
+    {
+      "audiences": [],
+      "operationId": "getRecord",
+      "tags": [],
+      "pathParameters": [
+        {
+          "name": "id",
+          "schema": {
+            "schema": {
+              "type": "uuid"
+            },
+            "generatedName": "GetRecordRequestId",
+            "groupName": [],
+            "type": "primitive"
+          },
+          "source": {
+            "file": "../with-metadata.yml",
+            "type": "openapi"
+          }
+        }
+      ],
+      "queryParameters": [
+        {
+          "name": "filter",
+          "schema": {
+            "generatedName": "GetRecordRequestFilter",
+            "value": {
+              "schema": {
+                "type": "uuid"
+              },
+              "generatedName": "GetRecordRequestFilter",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "groupName": [],
+            "type": "optional"
+          },
+          "source": {
+            "file": "../with-metadata.yml",
+            "type": "openapi"
+          }
+        }
+      ],
+      "headers": [],
+      "generatedRequestName": "GetRecordRequest",
+      "response": {
+        "description": "A record",
+        "schema": {
+          "generatedName": "GetRecordResponse",
+          "schema": "Record",
+          "source": {
+            "file": "../with-metadata.yml",
+            "type": "openapi"
+          },
+          "type": "reference"
+        },
+        "fullExamples": [],
+        "source": {
+          "file": "../with-metadata.yml",
+          "type": "openapi"
+        },
+        "statusCode": 200,
+        "type": "json"
+      },
+      "errors": {},
+      "servers": [],
+      "authed": false,
+      "method": "GET",
+      "path": "/records/{id}",
+      "examples": [
+        {
+          "pathParameters": [
+            {
+              "name": "id",
+              "value": {
+                "value": {
+                  "value": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                  "type": "string"
+                },
+                "type": "primitive"
+              }
+            }
+          ],
+          "queryParameters": [],
+          "headers": [],
+          "response": {
+            "value": {
+              "properties": {
+                "id": {
+                  "value": {
+                    "value": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "nullableId": {
+                  "value": {
+                    "value": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "label": {
+                  "value": {
+                    "value": "label",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "defaultedId": {
+                  "value": {
+                    "value": "defaultedId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "patternedId": {
+                  "value": {
+                    "value": "patternedId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "minLengthId": {
+                  "value": {
+                    "value": "minLengthId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                },
+                "maxLengthId": {
+                  "value": {
+                    "value": "maxLengthId",
+                    "type": "string"
+                  },
+                  "type": "primitive"
+                }
+              },
+              "type": "object"
+            },
+            "type": "withoutStreaming"
+          },
+          "codeSamples": [],
+          "type": "full"
+        }
+      ],
+      "source": {
+        "file": "../with-metadata.yml",
+        "type": "openapi"
+      }
+    }
+  ],
+  "webhooks": [],
+  "channels": {},
+  "groupedSchemas": {
+    "rootSchemas": {
+      "Record": {
+        "allOf": [],
+        "properties": [
+          {
+            "conflict": {},
+            "generatedName": "recordId",
+            "key": "id",
+            "schema": {
+              "schema": {
+                "type": "uuid"
+              },
+              "generatedName": "RecordId",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordNullableId",
+            "key": "nullableId",
+            "schema": {
+              "generatedName": "RecordNullableId",
+              "value": {
+                "schema": {
+                  "type": "uuid"
+                },
+                "generatedName": "RecordNullableId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "nullable"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordLabel",
+            "key": "label",
+            "schema": {
+              "schema": {
+                "type": "string"
+              },
+              "generatedName": "RecordLabel",
+              "groupName": [],
+              "type": "primitive"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordDefaultedId",
+            "key": "defaultedId",
+            "schema": {
+              "generatedName": "RecordDefaultedId",
+              "value": {
+                "schema": {
+                  "default": "109156be-c4fb-41ea-b1b4-efe1671c5836",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "generatedName": "RecordDefaultedId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordPatternedId",
+            "key": "patternedId",
+            "schema": {
+              "generatedName": "RecordPatternedId",
+              "value": {
+                "schema": {
+                  "pattern": "^a",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "generatedName": "RecordPatternedId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordMinLengthId",
+            "key": "minLengthId",
+            "schema": {
+              "generatedName": "RecordMinLengthId",
+              "value": {
+                "schema": {
+                  "format": "uuid",
+                  "minLength": 36,
+                  "type": "string"
+                },
+                "generatedName": "RecordMinLengthId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          },
+          {
+            "conflict": {},
+            "generatedName": "recordMaxLengthId",
+            "key": "maxLengthId",
+            "schema": {
+              "generatedName": "RecordMaxLengthId",
+              "value": {
+                "schema": {
+                  "format": "uuid",
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                "generatedName": "RecordMaxLengthId",
+                "groupName": [],
+                "type": "primitive"
+              },
+              "groupName": [],
+              "type": "optional"
+            },
+            "audiences": []
+          }
+        ],
+        "allOfPropertyConflicts": [],
+        "generatedName": "Record",
+        "groupName": [],
+        "additionalProperties": false,
+        "source": {
+          "file": "../with-metadata.yml",
+          "type": "openapi"
+        },
+        "type": "object"
+      }
+    },
+    "namespacedSchemas": {}
+  },
+  "variables": {},
+  "nonRequestReferencedSchemas": {},
+  "securitySchemes": {},
+  "globalHeaders": [],
+  "idempotencyHeaders": [],
+  "groups": {}
+}

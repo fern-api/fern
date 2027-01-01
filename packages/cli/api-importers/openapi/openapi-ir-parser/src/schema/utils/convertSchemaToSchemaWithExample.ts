@@ -309,6 +309,10 @@ function convertToPrimitiveSchemaValue(primitiveSchema: PrimitiveSchemaValue): P
             return PrimitiveSchemaValueWithExample.date({
                 example: undefined
             });
+        case "uuid":
+            return PrimitiveSchemaValueWithExample.uuid({
+                example: undefined
+            });
         case "datetime":
             return PrimitiveSchemaValueWithExample.datetime({
                 example: undefined

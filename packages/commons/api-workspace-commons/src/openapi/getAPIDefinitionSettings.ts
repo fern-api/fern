@@ -53,6 +53,7 @@ const FIELD_MAPPINGS: Partial<MappableFields> = {
     exampleGeneration: "exampleGeneration",
     additionalPropertiesDefaultsTo: "additionalPropertiesDefaultsTo",
     typeDatesAsStrings: "typeDatesAsStrings",
+    typeUuidAsUuid: "typeUuidAsUuid",
     preserveSingleSchemaOneOf: "preserveSingleSchemaOneOf",
     preserveOneOfInAllOf: "preserveOneOfInAllOf",
     anyOfSiblingPropertiesAsObject: "anyOfSiblingPropertiesAsObject",

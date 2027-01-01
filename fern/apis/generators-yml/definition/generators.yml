@@ -574,6 +574,12 @@ types:
           If false, convert strings with format date to dates.
           Defaults to true.
         default: true
+      type-uuid-as-uuid:
+        type: optional<boolean>
+        docs: |
+          When true, convert OpenAPI strings with `format: uuid` to the UUID primitive. Defaults to false.
+          Schemas with a string default, pattern, minLength, or maxLength remain strings to preserve that metadata.
+        default: false
       preserve-single-schema-oneof:
         type: optional<boolean>
         docs: |

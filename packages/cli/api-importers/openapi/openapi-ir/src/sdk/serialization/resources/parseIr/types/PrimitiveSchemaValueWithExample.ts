@@ -14,6 +14,7 @@ import { IntWithExample } from "./IntWithExample.js";
 import { StringSchemaWithExample } from "./StringSchemaWithExample.js";
 import { Uint64WithExample } from "./Uint64WithExample.js";
 import { UintWithExample } from "./UintWithExample.js";
+import { UuidWithExample } from "./UuidWithExample.js";
 
 export const PrimitiveSchemaValueWithExample: core.serialization.Schema<
     serializers.PrimitiveSchemaValueWithExample.Raw,
@@ -30,6 +31,7 @@ export const PrimitiveSchemaValueWithExample: core.serialization.Schema<
         datetime: DatetimeWithExample,
         datetimeRfc2822: DatetimeWithExample,
         date: DateWithExample,
+        uuid: UuidWithExample,
         base64: Base64WithExample,
         boolean: BooleanWithExample,
     })
@@ -56,6 +58,8 @@ export const PrimitiveSchemaValueWithExample: core.serialization.Schema<
                     return FernOpenapiIr.PrimitiveSchemaValueWithExample.datetimeRfc2822(value);
                 case "date":
                     return FernOpenapiIr.PrimitiveSchemaValueWithExample.date(value);
+                case "uuid":
+                    return FernOpenapiIr.PrimitiveSchemaValueWithExample.uuid(value);
                 case "base64":
                     return FernOpenapiIr.PrimitiveSchemaValueWithExample.base64(value);
                 case "boolean":
@@ -79,6 +83,7 @@ export declare namespace PrimitiveSchemaValueWithExample {
         | PrimitiveSchemaValueWithExample.Datetime
         | PrimitiveSchemaValueWithExample.DatetimeRfc2822
         | PrimitiveSchemaValueWithExample.Date
+        | PrimitiveSchemaValueWithExample.Uuid
         | PrimitiveSchemaValueWithExample.Base64
         | PrimitiveSchemaValueWithExample.Boolean;
 
@@ -120,6 +125,10 @@ export declare namespace PrimitiveSchemaValueWithExample {
 
     export interface Date extends DateWithExample.Raw {
         type: "date";
+    }
+
+    export interface Uuid extends UuidWithExample.Raw {
+        type: "uuid";
     }
 
     export interface Base64 extends Base64WithExample.Raw {

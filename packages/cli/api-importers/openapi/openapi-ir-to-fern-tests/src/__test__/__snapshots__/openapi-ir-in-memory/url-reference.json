@@ -64,6 +64,7 @@
     "respectForwardCompatibleEnums": false,
     "additionalPropertiesDefaultsTo": false,
     "typeDatesAsStrings": false,
+    "typeUuidAsUuid": false,
     "preserveSingleSchemaOneOf": false,
     "preserveOneOfInAllOf": false,
     "anyOfSiblingPropertiesAsObject": false,

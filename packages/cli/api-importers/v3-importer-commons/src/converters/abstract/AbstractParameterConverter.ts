@@ -3,6 +3,7 @@ import { OpenAPIV3_1 } from "openapi-types";
 
 import { AbstractConverter, AbstractConverterContext } from "../../index.js";
 import { ExampleConverter } from "../ExampleConverter.js";
+import { isUuidFormattedStringWithoutMetadata } from "../schema/isUuidFormattedStringWithoutMetadata.js";
 import { SchemaConverter } from "../schema/SchemaConverter.js";
 
 export declare namespace AbstractParameterConverter {
@@ -167,7 +168,11 @@ export abstract class AbstractParameterConverter<
             return undefined;
         }
 
-        if (schema.type === "string" && schema.example == null) {
+        if (
+            schema.type === "string" &&
+            schema.example == null &&
+            !(this.context.settings.typeUuidAsUuid && isUuidFormattedStringWithoutMetadata(schema))
+        ) {
             return {
                 ...schema,
                 example: this.parameter.name

@@ -13,6 +13,7 @@ export type PrimitiveSchemaValue =
     | FernOpenapiIr.PrimitiveSchemaValue.Datetime
     | FernOpenapiIr.PrimitiveSchemaValue.DatetimeRfc2822
     | FernOpenapiIr.PrimitiveSchemaValue.Date_
+    | FernOpenapiIr.PrimitiveSchemaValue.Uuid
     | FernOpenapiIr.PrimitiveSchemaValue.Base64
     | FernOpenapiIr.PrimitiveSchemaValue.Boolean;
 
@@ -57,6 +58,10 @@ export namespace PrimitiveSchemaValue {
         type: "date";
     }
 
+    export interface Uuid extends _Utils {
+        type: "uuid";
+    }
+
     export interface Base64 extends _Utils {
         type: "base64";
     }
@@ -80,6 +85,7 @@ export namespace PrimitiveSchemaValue {
         datetime: () => _Result;
         datetimeRfc2822: () => _Result;
         date: () => _Result;
+        uuid: () => _Result;
         base64: () => _Result;
         boolean: (value: FernOpenapiIr.BooleanSchema) => _Result;
         _other: (value: { type: string }) => _Result;
@@ -211,6 +217,18 @@ export const PrimitiveSchemaValue = {
         };
     },
 
+    uuid: (): FernOpenapiIr.PrimitiveSchemaValue.Uuid => {
+        return {
+            type: "uuid",
+            _visit: function <_Result>(
+                this: FernOpenapiIr.PrimitiveSchemaValue.Uuid,
+                visitor: FernOpenapiIr.PrimitiveSchemaValue._Visitor<_Result>,
+            ) {
+                return FernOpenapiIr.PrimitiveSchemaValue._visit(this, visitor);
+            },
+        };
+    },
+
     base64: (): FernOpenapiIr.PrimitiveSchemaValue.Base64 => {
         return {
             type: "base64",
@@ -261,6 +279,8 @@ export const PrimitiveSchemaValue = {
                 return visitor.datetimeRfc2822();
             case "date":
                 return visitor.date();
+            case "uuid":
+                return visitor.uuid();
             case "base64":
                 return visitor.base64();
             case "boolean":

@@ -1,0 +1,39 @@
+openapi: 3.1.0
+info:
+  title: UUID formats
+  version: 1.0.0
+paths:
+  /records/{id}:
+    get:
+      operationId: getRecord
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: filter
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: A record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Record"
+components:
+  schemas:
+    Record:
+      type: object
+      required: [id, nullableId, label]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+        nullableId:
+          anyOf:
+            - { type: string, format: uuid }
+            - { type: "null" }
+        label:
+          type: string
